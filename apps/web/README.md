@@ -3,10 +3,12 @@
 ## Phase 2 · 特色物产
 
 - 书面模型：[`docs/specialty-product-model.md`](./docs/specialty-product-model.md)
-- 类型 / 来源枚举：`app/types/specialtyProduct.ts`
+- 验收：[`docs/specialty-product-acceptance.md`](./docs/specialty-product-acceptance.md)
+- 类型：`app/types/specialtyProduct.ts`（`sourceType` / `recordStatus` / `dataMode` 三维独立；`media[]` / `originIds` / `producerIds` 全国可扩展）
 - 品类体系：`app/data/liaoning-categories.json`
-- 种子（全部 `sourceType=DEMO` + 省/市/县 adcode）：`app/data/liaoning-catalog-seed.json`
+- 种子（辽宁 DEMO；`producerIds`/`originIds`/`media` 本阶段为空）：`app/data/liaoning-catalog-seed.json`
 - 按 adcode 过滤：`app/services/product/ProductCatalogService.ts`（经 `MapDataService.listProductsForSelection`）
+- 关系规则：详情生产者只读 `producerIds`；产地只读 `originIds`；禁止 seed 反查自动关联
 
 ## Setup
 

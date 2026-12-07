@@ -34,7 +34,8 @@ const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
     <p class="eyebrow">特色物产 · 目录草稿</p>
     <h1>物产库</h1>
     <p class="soft lead">
-      共 {{ products.length }} 种辽宁 DEMO 物产。筛选主键为行政区划 adcode；当前中国标准时间 {{ currentMonth }} 月。非正式统计。
+      共 {{ products.length }} 种辽宁 DEMO 物产。城市筛选按 cityAdcode 精确匹配；名称仅展示。
+      sourceType / recordStatus / dataMode 为三个独立维度。当前中国标准时间 {{ currentMonth }} 月。非正式统计。
     </p>
 
     <div class="filters card">

@@ -6,12 +6,24 @@ import {
   type ProductFilterInput
 } from '../services/product/ProductCatalogService'
 import type {
+  DataMode,
   ProductCategory,
+  RecordStatus,
   SourceType,
   SpecialtyProduct
 } from '../types/specialtyProduct'
-import { SOURCE_TYPE_LABELS } from '../types/specialtyProduct'
-import { cityToSlug, slugToCity } from '../utils/cities'
+import {
+  DATA_MODE_LABELS,
+  RECORD_STATUS_LABELS,
+  SOURCE_TYPE_LABELS
+} from '../types/specialtyProduct'
+import {
+  adcodeToCityName,
+  cityToAdcode,
+  cityToSlug,
+  slugToCity,
+  slugToCityAdcode
+} from '../utils/cities'
 import { normalizeAdcode } from '../utils/adcode'
 import type { AdminFilterLevel } from '../services/product/ProductCatalogService'
 
@@ -67,14 +79,12 @@ export function useCatalog() {
     return '当季·待核验'
   }
 
-  const reviewLabel = (product: SpecialtyProduct) => {
-    if (product.recordStatus === 'draft') return '草稿 · 待人工审核'
-    if (product.recordStatus === 'published') return '已发布'
-    if (product.recordStatus === 'archived') return '已归档'
-    return product.recordStatus
-  }
+  /** Dimension 2 only — never derived from sourceType / dataMode. */
+  const reviewLabel = (product: SpecialtyProduct) => RECORD_STATUS_LABELS[product.recordStatus]
 
   const sourceLabel = (type: SourceType) => SOURCE_TYPE_LABELS[type]
+  const recordLabel = (status: RecordStatus) => RECORD_STATUS_LABELS[status]
+  const modeLabel = (mode: DataMode) => DATA_MODE_LABELS[mode]
 
   const getProduct = (id: string) => products.find((p) => p.id === id)
 
@@ -82,19 +92,50 @@ export function useCatalog() {
 
   const getCategory = (id: string) => categoryTree.find((c) => c.id === id)
 
-  /** Display-name city helper (产区页 slug). Prefer adcode filters for map. */
-  const productsForCity = (city: string) => products.filter((p) => p.cityName === city)
+  /**
+   * City-scoped products by prefecture adcode (exact).
+   * Do not use cityName string equality as the filter key.
+   */
+  const productsForCityAdcode = (cityAdcode: string) =>
+    filterSpecialtyProducts(products, {
+      level: 'city',
+      adcode: normalizeAdcode(cityAdcode)
+    })
 
-  const productsForCitySlug = (slug: string) => productsForCity(slugToCity(slug))
+  /** Resolve display city name → adcode, then filter. */
+  const productsForCity = (city: string) => {
+    const code = cityToAdcode(city)
+    if (!code) return [] as SpecialtyProduct[]
+    return productsForCityAdcode(code)
+  }
+
+  const productsForCitySlug = (slug: string) => {
+    const code = slugToCityAdcode(slug)
+    if (!code) return [] as SpecialtyProduct[]
+    return productsForCityAdcode(code)
+  }
 
   const productsForAdcode = (level: AdminFilterLevel, adcode: string | null | undefined) =>
     filterSpecialtyProducts(products, { level, adcode: adcode ? normalizeAdcode(adcode) : null })
 
   const filterProducts = (input: ProductFilterInput) => filterSpecialtyProducts(products, input)
 
-  const producersForProduct = (productId: string) =>
-    producers.filter((p) => p.products.includes(productId))
+  /**
+   * Explicit product → producer relations only via SpecialtyProduct.producerIds.
+   * Never reverse-scan producers-seed `products[]` to invent links.
+   */
+  const producersForProduct = (productOrId: SpecialtyProduct | string) => {
+    const product = typeof productOrId === 'string' ? getProduct(productOrId) : productOrId
+    if (!product?.producerIds?.length) return [] as Producer[]
+    return product.producerIds
+      .map((id) => getProducer(id))
+      .filter(Boolean) as Producer[]
+  }
 
+  /**
+   * Producer directory helper (producer seed own field). Not used to backfill
+   * specialty-detail relations; specialty pages must use producerIds.
+   */
   const productsForProducer = (producer: Producer) =>
     producer.products.map((id) => getProduct(id)).filter(Boolean) as SpecialtyProduct[]
 
@@ -103,9 +144,11 @@ export function useCatalog() {
   const byMonth = (month: number) =>
     products.filter((p) => p.seasonStatus !== 'unknown' && p.seasonMonths.includes(month))
 
-  const cities = [...new Set(products.map((p) => p.cityName))].sort((a, b) =>
-    a.localeCompare(b, 'zh-CN')
-  )
+  const cityRows = [...new Map(products.map((p) => [p.cityAdcode, p.cityName])).entries()]
+    .map(([adcode, name]) => ({ adcode, name, slug: cityToSlug(name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+
+  const cities = cityRows.map((c) => c.name)
 
   /** Leaf category paths for list filters (e.g. 果蔬·浆果). */
   const categories = [...new Set(products.map((p) => p.categoryPath))].sort((a, b) =>
@@ -129,11 +172,14 @@ export function useCatalog() {
     seasonLabel,
     reviewLabel,
     sourceLabel,
+    recordLabel,
+    modeLabel,
     getProduct,
     getProducer,
     getCategory,
     productsForCity,
     productsForCitySlug,
+    productsForCityAdcode,
     productsForAdcode,
     filterProducts,
     producersForProduct,
@@ -141,7 +187,11 @@ export function useCatalog() {
     inSeasonNow,
     byMonth,
     cities,
+    cityRows,
     cityToSlug,
-    slugToCity
+    slugToCity,
+    cityToAdcode,
+    slugToCityAdcode,
+    adcodeToCityName
   }
 }

@@ -141,13 +141,18 @@ def migrate_product(raw: dict) -> dict:
         "cityName": city_short,
         "countyName": county_name,
         "originIds": [],
-        "producerIds": [],
-        "sourceType": "DEMO",
-        "sourceNote": "辽宁试点 DEMO 目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+        # Explicit relations only — never reverse-fill from producers seed.
+        "producerIds": list(raw.get("producerIds") or []),
+        # Three independent dimensions (do not derive across).
+        "sourceType": raw.get("sourceType") or "DEMO",
+        "sourceNote": raw.get("sourceNote")
+        or "辽宁试点 DEMO 目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
         "sources": raw.get("sources") or [],
-        "recordStatus": record_status,
-        "dataMode": "DEMO",
+        "recordStatus": raw.get("recordStatus") or record_status,
+        "dataMode": raw.get("dataMode") or "DEMO",
         "catalogNotes": notes,
+        # National media slot; empty = no field capture (UI must not invent stock covers).
+        "media": list(raw.get("media") or []),
     }
 
 

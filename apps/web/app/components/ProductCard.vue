@@ -5,21 +5,6 @@ const props = defineProps<{ product: SpecialtyProduct; dense?: boolean }>()
 const { seasonLabel } = useCatalog()
 const season = computed(() => seasonLabel(props.product))
 
-/** Editorial category washes — illustrative, not claimed field photos */
-const toneByCategory: Record<string, string> = {
-  '果蔬·浆果': 'linear-gradient(145deg, #f3d9d4 0%, #e8c4bc 55%, #d9a89f 100%)',
-  '果蔬·果品': 'linear-gradient(145deg, #efe0c8 0%, #e2cb9f 55%, #c9ad78 100%)',
-  '水产品': 'linear-gradient(145deg, #d5e4ea 0%, #b9d0db 55%, #8fb0c0 100%)',
-  '粮油·粳米': 'linear-gradient(145deg, #ebe4d4 0%, #ddd1b5 55%, #c4b48e 100%)',
-  '地方加工食品·酒类': 'linear-gradient(145deg, #e8d9c8 0%, #d4b896 55%, #b89268 100%)'
-}
-
-const mediaTone = computed(
-  () =>
-    toneByCategory[props.product.categoryPath] ||
-    'linear-gradient(145deg, #e4ebe8 0%, #cfdad5 55%, #b3c3bc 100%)'
-)
-
 const placeLabel = computed(() => {
   const p = props.product
   return `${p.cityName}${p.countyName ? ` · ${p.countyName}` : ''}`
@@ -28,13 +13,18 @@ const placeLabel = computed(() => {
 
 <template>
   <NuxtLink :to="`/wuchan/${product.id}`" class="product-card card" :class="{ dense }">
-    <div class="media" :style="{ background: mediaTone }" aria-hidden="true">
+    <div class="media" aria-hidden="true">
       <span class="media-label">{{ product.categoryPath.split('·')[0] }}</span>
+      <span class="media-hint">暂无产地实拍</span>
     </div>
     <div class="body">
       <div class="meta">
         <span>{{ placeLabel }}</span>
+      </div>
+      <div class="dims">
         <SourceTypeBadge :source-type="product.sourceType" compact />
+        <RecordStatusBadge :status="product.recordStatus" compact />
+        <DataModeBadge :mode="product.dataMode" compact />
       </div>
       <h3>{{ product.name }}</h3>
       <p class="soft">{{ product.categoryPath }}</p>
@@ -61,9 +51,14 @@ const placeLabel = computed(() => {
 .media {
   aspect-ratio: 16 / 10;
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.35rem;
   padding: 0.75rem 0.9rem;
+  background:
+    linear-gradient(160deg, rgba(232, 236, 233, 0.95) 0%, rgba(214, 222, 217, 0.9) 100%);
+  border-bottom: 1px solid var(--line);
 }
 
 .media-label {
@@ -71,6 +66,11 @@ const placeLabel = computed(() => {
   letter-spacing: 0.06em;
   color: rgba(26, 34, 31, 0.55);
   font-weight: 500;
+}
+
+.media-hint {
+  font-size: 0.7rem;
+  color: rgba(26, 34, 31, 0.42);
 }
 
 .body {
@@ -82,9 +82,16 @@ const placeLabel = computed(() => {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.45rem;
   color: var(--ink-muted);
   font-size: 0.8rem;
+}
+
+.dims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
 }
 
 h3 {

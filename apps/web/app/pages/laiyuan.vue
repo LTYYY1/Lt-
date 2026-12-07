@@ -20,11 +20,12 @@ const bySourceType = computed(() =>
     <p class="eyebrow">证据与诚实规则</p>
     <h1>来源说明</h1>
     <p class="soft lead">
-      本站为辽宁试点目录草稿。媒体荣誉称号 ≠ 官方认证；名录/地标状态 ≠ 生产者在产证明；季节参考 ≠ 可售库存。物产全站须标 DEMO / 公开来源 / 生产者提交 / 平台已核验。
+      本站为辽宁试点目录草稿。媒体荣誉称号 ≠ 官方认证；名录/地标状态 ≠ 生产者在产证明；季节参考 ≠ 可售库存。
+      运营三维独立：sourceType（来源）、recordStatus（发布状态）、dataMode（DEMO/PRODUCTION），禁止混为一个标签。
     </p>
 
     <section class="panel card">
-      <h2>来源类型分布（物产）</h2>
+      <h2>来源类型分布（物产 · sourceType）</h2>
       <ul class="source-type-list">
         <li v-for="row in bySourceType" :key="row.type">
           <SourceTypeBadge :source-type="row.type" />

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-const { inSeasonNow, currentMonth, products, cities, meta, cityToSlug, producers } = useCatalog()
+const { inSeasonNow, currentMonth, meta, cityRows, productsForCityAdcode, producers } = useCatalog()
 const featured = computed(() => inSeasonNow.slice(0, 8))
 const regionalSample = computed(() =>
-  cities.map((city) => ({
-    city,
-    slug: cityToSlug(city),
-    count: products.filter((p) => p.cityName === city).length
+  cityRows.map((row) => ({
+    city: row.name,
+    slug: row.slug,
+    adcode: row.adcode,
+    count: productsForCityAdcode(row.adcode).length
   }))
 )
 const producerSample = computed(() => producers.slice(0, 4))
@@ -65,7 +66,7 @@ useHead({
           <p class="eyebrow">认识物产</p>
           <h2>{{ currentMonth }}月在季参考</h2>
           <p class="soft section-lead">
-            从地方走进物产内容。辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录草稿 {{ meta.totalProducts }} 种 · {{ cities.length }} 城）。季节参考不等于生产者库存。
+            从地方走进物产内容。辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录草稿 {{ meta.totalProducts }} 种 · {{ cityRows.length }} 城）。季节参考不等于生产者库存。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/jijie">查看全年日历</NuxtLink>
@@ -88,7 +89,7 @@ useHead({
           <p class="eyebrow">走进产地 · 辽宁试点</p>
           <h2>十四城探索入口</h2>
           <p class="soft section-lead">
-            城市是连接地图与物产的探索入口（亦可在地图下钻后打开产区页）。进入后继续找物产与生产者——不是货架陈列。
+            城市入口按市级 adcode 打开 DEMO 目录（不是真实产地页）。真实产地 / 生产者只走物产上的显式关系字段。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
@@ -101,7 +102,7 @@ useHead({
           :to="`/chandi/${item.slug}`"
         >
           <strong>{{ item.city }}</strong>
-          <span>探索产区 · {{ item.count }} 种物产</span>
+          <span>目录 {{ item.count }} 种 · adcode {{ item.adcode }}</span>
         </NuxtLink>
       </div>
     </section>

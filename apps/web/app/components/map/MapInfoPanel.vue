@@ -105,7 +105,9 @@ const isCountyEmpty = computed(
               · {{ item.county || item.city }}
               <template v-if="item.categoryName"> · {{ item.categoryName }}</template>
             </span>
-            <SourceTypeBadge v-if="item.sourceType" :source-type="item.sourceType" compact />
+            <span class="dims">
+              <SourceTypeBadge v-if="item.sourceType" :source-type="item.sourceType" compact />
+            </span>
           </li>
         </ul>
         <p v-if="catalogMatchCount != null && catalogMatchCount > overviewProducts.length" class="note muted">

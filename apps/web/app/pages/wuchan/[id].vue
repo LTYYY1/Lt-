@@ -1,31 +1,16 @@
 <script setup lang="ts">
+import { primaryFieldMedia } from '../../types/specialtyProduct'
+
 const route = useRoute()
-const {
-  getProduct,
-  producersForProduct,
-  cityToSlug
-} = useCatalog()
+const { getProduct, producersForProduct, cityToSlug } = useCatalog()
 
 const product = computed(() => getProduct(String(route.params.id)))
+/** Explicit producerIds only — empty means show none (no seed reverse-fill). */
 const relatedProducers = computed(() =>
-  product.value ? producersForProduct(product.value.id) : []
+  product.value ? producersForProduct(product.value) : []
 )
 const hasOrigins = computed(() => (product.value?.originIds?.length || 0) > 0)
-
-const imageByCategory: Record<string, string> = {
-  '果蔬·浆果': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=1400&q=80',
-  '果蔬·果品': 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=1400&q=80',
-  '水产品': 'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1400&q=80',
-  '粮油·粳米': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=1400&q=80',
-  '地方加工食品·酒类': 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=1400&q=80'
-}
-
-const cover = computed(() =>
-  product.value
-    ? imageByCategory[product.value.categoryPath] ||
-      'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1400&q=80'
-    : ''
-)
+const fieldCover = computed(() => (product.value ? primaryFieldMedia(product.value) : null))
 
 const placeLabel = computed(() => {
   if (!product.value) return ''
@@ -54,9 +39,22 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
 
     <div class="layout">
       <div class="main">
-        <figure class="cover card">
-          <img :src="cover" :alt="`${product.name}示意配图`" />
-          <figcaption class="muted">Unsplash（示意配图，非该产地实拍）</figcaption>
+        <figure v-if="fieldCover" class="cover card">
+          <img
+            :src="fieldCover.url"
+            :alt="fieldCover.caption || `${product.name}产地影像`"
+          />
+          <figcaption class="muted">
+            {{ fieldCover.caption || '产地影像' }}
+            <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
+          </figcaption>
+        </figure>
+        <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
+          <div class="placeholder-plane">
+            <strong>暂无产地实拍影像</strong>
+            <span>示意占位 · 非产地实拍 · 未用通用素材冒充完整感</span>
+          </div>
+          <figcaption class="muted">media[] 为空；有真实影像字段且 isFieldCapture=true 时才展示实拍</figcaption>
         </figure>
 
         <section class="panel card">
@@ -69,6 +67,10 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
             <div v-if="product.variety">
               <dt>品种</dt>
               <dd>{{ product.variety }}</dd>
+            </div>
+            <div v-else>
+              <dt>品种</dt>
+              <dd class="muted">待补充</dd>
             </div>
             <div>
               <dt>季节参考</dt>
@@ -87,12 +89,12 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
               </dd>
             </div>
             <div>
-              <dt>行政区划</dt>
+              <dt>行政区划（筛选主键 adcode）</dt>
               <dd>
                 {{ product.provinceName }} / {{ product.cityName }}
                 <template v-if="product.countyName"> / {{ product.countyName }}</template>
                 <span class="muted">
-                  · adcode {{ product.provinceAdcode }} / {{ product.cityAdcode }}
+                  · {{ product.provinceAdcode }} / {{ product.cityAdcode }}
                   <template v-if="product.countyAdcode"> / {{ product.countyAdcode }}</template>
                   <template v-else> / 区县未挂接</template>
                 </span>
@@ -125,6 +127,25 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
 
       <aside class="side">
         <section class="panel card">
+          <h3>运营维度（独立）</h3>
+          <dl class="facts">
+            <div>
+              <dt>sourceType</dt>
+              <dd><SourceTypeBadge :source-type="product.sourceType" /></dd>
+            </div>
+            <div>
+              <dt>recordStatus</dt>
+              <dd><RecordStatusBadge :status="product.recordStatus" /></dd>
+            </div>
+            <div>
+              <dt>dataMode</dt>
+              <dd><DataModeBadge :mode="product.dataMode" /></dd>
+            </div>
+          </dl>
+          <p class="note muted">三者互不推导：DEMO 来源 ≠ 草稿状态 ≠ DEMO 模式。</p>
+        </section>
+
+        <section class="panel card">
           <h3>真实产地关联</h3>
           <template v-if="hasOrigins">
             <p class="soft">已关联 {{ product.originIds.length }} 处产地（下阶段展开）。</p>
@@ -132,28 +153,30 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
           <div v-else class="empty" role="status">
             <strong>待补充</strong>
             <span>
-              本阶段仅预留产地关系（originIds 为空）。不会用上级城市或其他区县物产顶替。
+              仅通过 originIds 关联真实产地。当前为空，不会用上级城市或其他区县物产顶替。
             </span>
           </div>
           <p class="admin-line muted">
-            展示归属：{{ placeLabel }}
+            行政区展示归属：{{ placeLabel }}（adcode {{ product.cityAdcode }}）
           </p>
           <NuxtLink class="btn btn-outline" :to="`/chandi/${cityToSlug(product.cityName)}`">
-            打开市级产区入口
+            打开市级目录入口（非真实产地页）
           </NuxtLink>
         </section>
 
         <section class="panel card">
-          <h3>相关生产者</h3>
+          <h3>关联生产者</h3>
           <ul v-if="relatedProducers.length" class="list">
             <li v-for="p in relatedProducers" :key="p.id">
               <NuxtLink :to="`/shengchanzhe/${p.id}`">{{ p.name }}</NuxtLink>
-              <span class="tag" :class="p.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
-                {{ p.uiLabel }}
-              </span>
             </li>
           </ul>
-          <p v-else class="muted">暂无关联样例生产者（producerIds 待真实生产者阶段填充）</p>
+          <div v-else class="empty" role="status">
+            <strong>暂无关联生产者</strong>
+            <span>
+              仅展示 product.producerIds 中的真实关系。本阶段全部为空，不使用样例/虚构生产者反查补空。
+            </span>
+          </div>
         </section>
 
         <section class="panel card">
@@ -204,6 +227,29 @@ h1 {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
+}
+
+.cover-placeholder .placeholder-plane {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1.25rem 1.4rem;
+  background:
+    linear-gradient(160deg, #e8ece9 0%, #d6ded9 55%, #c5d0c9 100%);
+  color: var(--ink-soft);
+}
+
+.cover-placeholder strong {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.cover-placeholder span {
+  font-size: 0.88rem;
+  max-width: 28rem;
+  line-height: 1.5;
 }
 
 .cover figcaption {
