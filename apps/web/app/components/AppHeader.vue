@@ -59,20 +59,25 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 
 <style scoped>
 .header {
-  position: sticky;
   top: 0;
   z-index: 20;
   backdrop-filter: blur(12px);
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
+/* Overlay the dark hero so white nav text stays readable at top of home */
 .header:not(.solid) {
-  background: linear-gradient(180deg, rgba(12, 18, 16, 0.42), transparent);
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  background: linear-gradient(180deg, rgba(12, 18, 16, 0.55) 0%, rgba(12, 18, 16, 0.28) 55%, transparent 100%);
   color: #fff;
   border-bottom: 1px solid transparent;
 }
 
+/* After scroll (or on inner pages): sticky bar on light page chrome */
 .header.solid {
+  position: sticky;
   background: rgba(246, 247, 245, 0.94);
   border-bottom: 1px solid var(--line);
   color: var(--ink);

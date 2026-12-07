@@ -10,9 +10,12 @@ const cityCounts = computed(() =>
 )
 
 function scrollToPilot() {
-  if (import.meta.client) {
-    document.getElementById('liaoning-pilot')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+  if (!import.meta.client) return
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById('liaoning-pilot')?.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block: 'start'
+  })
 }
 </script>
 

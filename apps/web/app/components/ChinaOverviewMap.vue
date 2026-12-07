@@ -26,12 +26,16 @@ function onKeySelect(province: ProvinceEntry, event: KeyboardEvent) {
 
 <template>
   <div class="map-module">
-    <div class="map-frame" role="img" aria-label="中国省级行政区示意总览图，非官方边界">
+    <div class="map-frame" role="group" aria-labelledby="china-map-caption">
+      <p id="china-map-caption" class="visually-hidden">
+        中国省级行政区示意总览图，非官方边界。使用下方省域按钮选择探索。
+      </p>
       <svg
         class="schematic"
         viewBox="0 0 800 560"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
+        focusable="false"
       >
         <!-- Intentionally stylized landmass — editorial illustration, not GIS boundaries -->
         <defs>
