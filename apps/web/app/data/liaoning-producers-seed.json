@@ -10,7 +10,8 @@
       "河蟹",
       "大米",
       "南果梨"
-    ]
+    ],
+    "legacyProductsField": "producers[].products[] is a legacy/editorial seed field only; operational product↔producer relations use SpecialtyProduct.producerIds only. List and detail pages must not read producers[].products[] for associations."
   },
   "producers": [
     {
@@ -28,7 +29,7 @@
         "precisionNote": "县域示意坐标，非基地GPS，不可作产地鉴定"
       },
       "videoUrl": null,
-      "videoNote": "样例无稳定公共演示视频；上线前由运营补授权素材或外链",
+      "videoNote": "暂无稳定的公开演示视频。有授权素材或外链后会在此补充，不伪造实拍。",
       "externalLinks": [
         {
           "title": "辽宁日报报道中出现的合作社公开信息（非官网）",
@@ -56,12 +57,12 @@
         "precisionNote": "仅到县级示意"
       },
       "videoUrl": null,
-      "videoNote": "无公共演示视频",
+      "videoNote": "暂无公开演示视频。",
       "externalLinks": [],
       "products": [
         "ln-dd-donggang-strawberry"
       ],
-      "shortStory": "出现在地理标志专用标志核准使用主体等公开转载名单类材料中的线索名称，用于知识库 Source 演示。是否真实在产、是否入驻须另行核验。",
+      "shortStory": "出现在地理标志专用标志核准使用主体等公开转载名单类材料中的线索名称。是否真实在产、是否入驻须另行核验；本条仅作发现站样例。",
       "storySource": "公开名录线索；编辑整理样例"
     },
     {

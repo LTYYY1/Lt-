@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "title": "辽宁 DEMO 品类体系（可全国扩展）",
+    "version": "2026-12-07",
+    "note": "品类是物产属性，不是独立站点目录。先覆盖辽宁 DEMO，parentId 支持树形扩展。"
+  },
+  "categories": [
+    { "id": "cat-fruit-veg", "name": "果蔬", "parentId": null, "sort": 10, "mapFilterGroup": "果蔬" },
+    { "id": "cat-fruit-berry", "name": "浆果", "parentId": "cat-fruit-veg", "sort": 11, "mapFilterGroup": "果蔬" },
+    { "id": "cat-fruit-fruit", "name": "果品", "parentId": "cat-fruit-veg", "sort": 12, "mapFilterGroup": "果蔬" },
+    { "id": "cat-fruit-nut", "name": "坚果", "parentId": "cat-fruit-veg", "sort": 13, "mapFilterGroup": "果蔬" },
+    { "id": "cat-fruit-melon", "name": "瓜类", "parentId": "cat-fruit-veg", "sort": 14, "mapFilterGroup": "果蔬" },
+    { "id": "cat-fruit-veggie", "name": "蔬菜", "parentId": "cat-fruit-veg", "sort": 15, "mapFilterGroup": "果蔬" },
+    { "id": "cat-fruit-mushroom", "name": "食用菌", "parentId": "cat-fruit-veg", "sort": 16, "mapFilterGroup": "果蔬" },
+    { "id": "cat-aquatic", "name": "水产品", "parentId": null, "sort": 20, "mapFilterGroup": "水产品" },
+    { "id": "cat-grain", "name": "粮油", "parentId": null, "sort": 30, "mapFilterGroup": "粮油" },
+    { "id": "cat-grain-rice", "name": "粳米", "parentId": "cat-grain", "sort": 31, "mapFilterGroup": "粮油" },
+    { "id": "cat-grain-misc", "name": "杂粮", "parentId": "cat-grain", "sort": 32, "mapFilterGroup": "粮油" },
+    { "id": "cat-grain-oil", "name": "油料", "parentId": "cat-grain", "sort": 33, "mapFilterGroup": "粮油" },
+    { "id": "cat-grain-tuber", "name": "薯类", "parentId": "cat-grain", "sort": 34, "mapFilterGroup": "粮油" },
+    { "id": "cat-grain-bean", "name": "豆类", "parentId": "cat-grain", "sort": 35, "mapFilterGroup": "粮油" },
+    { "id": "cat-processed", "name": "地方加工食品", "parentId": null, "sort": 40, "mapFilterGroup": "加工" },
+    { "id": "cat-processed-wine", "name": "酒类", "parentId": "cat-processed", "sort": 41, "mapFilterGroup": "加工" },
+    { "id": "cat-processed-seasoning", "name": "调味品", "parentId": "cat-processed", "sort": 42, "mapFilterGroup": "加工" },
+    { "id": "cat-livestock", "name": "畜产品", "parentId": null, "sort": 50, "mapFilterGroup": null },
+    { "id": "cat-herb", "name": "中药材", "parentId": null, "sort": 60, "mapFilterGroup": null },
+    { "id": "cat-other", "name": "其他", "parentId": null, "sort": 70, "mapFilterGroup": null },
+    { "id": "cat-other-bee", "name": "蜂产品", "parentId": "cat-other", "sort": 71, "mapFilterGroup": null },
+    { "id": "cat-other-flower", "name": "花卉", "parentId": "cat-other", "sort": 72, "mapFilterGroup": null }
+  ]
+}

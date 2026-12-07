@@ -1,7 +1,21 @@
 /**
  * Map business data facade — decoupled from AMap rendering.
  * DEMO: Liaoning pilot coverage only. No invented nationwide official statistics.
+ * Phase 2: specialty-product queries by adcode (see ProductCatalogService).
  */
+
+import {
+  filterSpecialtyProducts,
+  matchesAdcodeScope,
+  type ProductFilterInput
+} from '../product/ProductCatalogService'
+import type { SpecialtyProduct } from '../../types/specialtyProduct'
+import {
+  cityAdcodeOf as cityAdcodeOfUtil,
+  exactAdcode as exactAdcodeUtil,
+  normalizeAdcode as normalizeAdcodeUtil,
+  provinceAdcodeOf as provinceAdcodeOfUtil
+} from '../../utils/adcode'
 
 export type MapMode = 'DEMO' | 'PRODUCTION'
 
@@ -26,7 +40,9 @@ export type MapSelection = {
   /** Parent province adcode when below province */
   provinceAdcode?: string
   coverage: ProvinceCoverage
-  /** Existing Liaoning city page slug when name matches catalog cities */
+  /** Prefecture city adcode for catalog entry (ops key). */
+  cityAdcode?: string | null
+  /** @deprecated Prefer cityAdcode for routing; slug is display/legacy only. */
   citySlug?: string | null
 }
 
@@ -145,14 +161,16 @@ export function isPilotAdcode(adcode: string | number | undefined | null) {
 }
 
 export function normalizeAdcode(adcode: string | number | undefined | null) {
-  if (adcode == null || adcode === '') return ''
-  return String(adcode).replace(/\D/g, '').padEnd(6, '0').slice(0, 6)
+  return normalizeAdcodeUtil(adcode)
+}
+
+/** Exact six-digit code only — never pads incomplete params. */
+export function exactAdcode(adcode: string | number | undefined | null) {
+  return exactAdcodeUtil(adcode)
 }
 
 export function provinceAdcodeOf(adcode: string | number | undefined | null) {
-  const code = normalizeAdcode(adcode)
-  if (!code) return ''
-  return `${code.slice(0, 2)}0000`
+  return provinceAdcodeOfUtil(adcode)
 }
 
 export function shortNameOf(name: string) {
@@ -174,10 +192,17 @@ export function buildSelection(partial: {
   adcode: string
   name: string
   provinceAdcode?: string
+  cityAdcode?: string | null
   citySlug?: string | null
 }): MapSelection {
   const adcode = normalizeAdcode(partial.adcode)
   const provinceAdcode = normalizeAdcode(partial.provinceAdcode || provinceAdcodeOf(adcode))
+  const cityAdcode =
+    partial.cityAdcode != null && partial.cityAdcode !== ''
+      ? normalizeAdcode(partial.cityAdcode)
+      : partial.level === 'city' || partial.level === 'county'
+        ? cityAdcodeOfUtil(adcode)
+        : null
   return {
     level: partial.level,
     adcode,
@@ -185,6 +210,7 @@ export function buildSelection(partial: {
     shortName: shortNameOf(partial.name),
     provinceAdcode: partial.level === 'country' ? undefined : provinceAdcode,
     coverage: coverageForAdcode(adcode),
+    cityAdcode: cityAdcode || null,
     citySlug: partial.citySlug ?? null
   }
 }
@@ -246,6 +272,24 @@ export async function fetchDistrict(opts: {
   }
 }
 
+/**
+ * Filter specialty products for the current map selection (adcode primary key).
+ */
+export function listProductsForSelection(
+  products: SpecialtyProduct[],
+  selection: Pick<MapSelection, 'level' | 'adcode' | 'coverage'> | null,
+  opts?: { mapFilterGroup?: string | null; q?: string | null }
+) {
+  if (!selection || selection.coverage !== 'pilot') return [] as SpecialtyProduct[]
+  const input: ProductFilterInput = {
+    level: selection.level,
+    adcode: selection.adcode,
+    mapFilterGroup: opts?.mapFilterGroup || null,
+    q: opts?.q || null
+  }
+  return filterSpecialtyProducts(products, input)
+}
+
 export const MapDataService = {
   PROVINCE_RECORDS,
   MAP_CATEGORY_FILTERS,
@@ -255,12 +299,16 @@ export const MapDataService = {
   searchProvinces,
   isPilotAdcode,
   normalizeAdcode,
+  exactAdcode,
   provinceAdcodeOf,
   shortNameOf,
   matchLiaoningCityName,
   coverageForAdcode,
   buildSelection,
-  fetchDistrict
+  fetchDistrict,
+  listProductsForSelection,
+  matchesAdcodeScope,
+  filterSpecialtyProducts
 }
 
 export default MapDataService

@@ -1,28 +1,41 @@
 <script setup lang="ts">
-const { products, cities, categories, currentMonth, isInSeason } = useCatalog()
+const { products, cities, categories, categoryTree, currentMonth, isInSeason, filterProducts } =
+  useCatalog()
 
 const city = ref('')
 const category = ref('')
 const onlySeason = ref(false)
 const q = ref('')
 
-const filtered = computed(() =>
-  products.filter((p) => {
-    if (city.value && p.city !== city.value) return false
-    if (category.value && p.category !== category.value) return false
-    if (onlySeason.value && !isInSeason(p)) return false
-    if (q.value && !`${p.name}${p.city}${p.county || ''}`.includes(q.value.trim())) return false
-    return true
+const cityAdcodeByName = computed(() => {
+  const map = new Map<string, string>()
+  for (const p of products) {
+    if (!map.has(p.cityName)) map.set(p.cityName, p.cityAdcode)
+  }
+  return map
+})
+
+const filtered = computed(() => {
+  const cityCode = city.value ? cityAdcodeByName.value.get(city.value) : null
+  return filterProducts({
+    level: cityCode ? 'city' : 'all',
+    adcode: cityCode || null,
+    categoryId: category.value || null,
+    q: q.value || null,
+    onlyInSeasonMonth: onlySeason.value ? currentMonth : null
   })
-)
+})
+
+const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
 </script>
 
 <template>
   <div class="container page">
-    <p class="eyebrow">目录草稿</p>
+    <p class="eyebrow">特色物产 · 辽宁试点</p>
     <h1>物产库</h1>
     <p class="soft lead">
-      共 {{ products.length }} 种辽宁物产样例。当前中国标准时间 {{ currentMonth }} 月。过滤结果仅作浏览参考。
+      共 {{ products.length }} 种辽宁试点样例物产，可按城市、品类与本月在季筛选。每条都会标明信息来自样例还是公开整理，以及当前发布状态。
+      现在是中国标准时间 {{ currentMonth }} 月；本页不是产量或库存统计。
     </p>
 
     <div class="filters card">
@@ -34,11 +47,13 @@ const filtered = computed(() =>
         <span>城市</span>
         <select v-model="city">
           <option value="">全部城市</option>
-          <option v-for="c in cities" :key="c" :value="c">{{ c }}</option>
+          <option v-for="c in cities" :key="c" :value="c">
+            {{ c }} · {{ cityAdcodeByName.get(c) }}
+          </option>
         </select>
       </label>
       <label>
-        <span>品类</span>
+        <span>品类路径</span>
         <select v-model="category">
           <option value="">全部品类</option>
           <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
@@ -50,7 +65,12 @@ const filtered = computed(() =>
       </label>
     </div>
 
-    <p class="count muted">显示 {{ filtered.length }} 条</p>
+    <p class="cat-rail muted">
+      品类体系（辽宁试点样例，可扩展）：
+      <span v-for="c in rootCategories" :key="c.id">{{ c.name }}</span>
+    </p>
+
+    <p class="count muted">显示 {{ filtered.length }} 条 · 每条均标注来源类型</p>
     <div class="grid-products">
       <ProductCard v-for="item in filtered" :key="item.id" :product="item" />
     </div>
@@ -74,7 +94,7 @@ h1 {
   grid-template-columns: 1.4fr 1fr 1.2fr auto;
   gap: 0.85rem;
   padding: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 
 label {
@@ -101,6 +121,14 @@ select {
   align-self: end;
   min-height: 2.5rem;
   gap: 0.5rem;
+}
+
+.cat-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.8rem;
 }
 
 .count {

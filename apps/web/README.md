@@ -1,5 +1,17 @@
 # 中国物产发现平台 · 辽宁试点（Nuxt）
 
+## Phase 2 · 特色物产
+
+- 书面模型：[`docs/specialty-product-model.md`](./docs/specialty-product-model.md)
+- 验收：[`docs/specialty-product-acceptance.md`](./docs/specialty-product-acceptance.md)
+- 类型：`app/types/specialtyProduct.ts`（三维独立；独立 `MediaRecord`+`MediaLink`；`originIds`/`producerIds`）
+- 媒体种子：`app/data/media-seed.json`（空）；产地预留：`app/data/origins-seed.json`（空）
+- 品类：`app/data/liaoning-categories.json`
+- 物产种子（辽宁 DEMO）：`app/data/liaoning-catalog-seed.json`
+- 过滤：adcode（`ProductCatalogService` / `MapDataService.listProductsForSelection`）
+- 市级目录：`/chandi/{cityAdcode}`（旧 slug 301）
+- 关系：详情业务链物产→产地→生产者；禁止 seed 反查
+
 ## Setup
 
 ```bash

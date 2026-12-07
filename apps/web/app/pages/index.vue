@@ -1,11 +1,12 @@
 <script setup lang="ts">
-const { inSeasonNow, currentMonth, products, cities, meta, cityToSlug, producers } = useCatalog()
+const { inSeasonNow, currentMonth, meta, cityRows, productsForCityAdcode, producers } = useCatalog()
 const featured = computed(() => inSeasonNow.slice(0, 8))
 const regionalSample = computed(() =>
-  cities.map((city) => ({
-    city,
-    slug: cityToSlug(city),
-    count: products.filter((p) => p.city === city).length
+  cityRows.map((row) => ({
+    city: row.name,
+    slug: row.slug,
+    adcode: row.adcode,
+    count: productsForCityAdcode(row.adcode).length
   }))
 )
 const producerSample = computed(() => producers.slice(0, 4))
@@ -31,10 +32,11 @@ useHead({
       <div class="hero-media" aria-hidden="true" />
       <div class="hero-scrim" />
       <div class="container hero-copy anim-rise">
-        <p class="hero-kicker">中国物产 · {{ currentMonth }}月 · <span class="pilot-tag">辽宁试点</span></p>
+        <p class="hero-kicker">中国物产发现平台 · {{ currentMonth }}月 · <span class="pilot-tag">辽宁试点</span></p>
         <h1>今天，中国哪里有好物？</h1>
         <p class="hero-lead">
-          地图只是入口：发现一个地方，认识那里的特色物产，再找到真实生产者。当前仅辽宁试点可走通路径——不作虚假全国繁荣。
+          发现中国好物，走进真实产地。地图只是入口：先认识一处地方的特色物产，再按兴趣了解产地与生产者。
+          当前仅辽宁试点可走通路径——不作虚假的全国繁荣。
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#china-map">从地图发现地方</a>
@@ -65,7 +67,7 @@ useHead({
           <p class="eyebrow">认识物产</p>
           <h2>{{ currentMonth }}月在季参考</h2>
           <p class="soft section-lead">
-            从地方走进物产内容。辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录草稿 {{ meta.totalProducts }} 种 · {{ cities.length }} 城）。季节参考不等于生产者库存。
+            从地方走进物产内容。辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录草稿 {{ meta.totalProducts }} 种 · {{ cityRows.length }} 城）。季节参考不等于生产者库存。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/jijie">查看全年日历</NuxtLink>
@@ -88,7 +90,7 @@ useHead({
           <p class="eyebrow">走进产地 · 辽宁试点</p>
           <h2>十四城探索入口</h2>
           <p class="soft section-lead">
-            城市是连接地图与物产的探索入口（亦可在地图下钻后打开产区页）。进入后继续找物产与生产者——不是货架陈列。
+            从城市进入试点样例目录，继续认识当地好物。目录不是真实产地页；产地与生产者只在各条物产里、且仅在已建立关联时出现。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
@@ -98,10 +100,10 @@ useHead({
           v-for="item in regionalSample"
           :key="item.city"
           class="city-chip card"
-          :to="`/chandi/${item.slug}`"
+          :to="`/chandi/${item.adcode}`"
         >
           <strong>{{ item.city }}</strong>
-          <span>探索产区 · {{ item.count }} 种物产</span>
+          <span>目录 {{ item.count }} 种 · 区划 {{ item.adcode }}</span>
         </NuxtLink>
       </div>
     </section>
@@ -113,7 +115,7 @@ useHead({
           <p class="eyebrow">真实生产者（核心）</p>
           <h2>样例生产者入口</h2>
           <p class="soft section-lead">
-            发现路径的终点是可核验的真实生产者。下列均为<strong>样例 / 公开资料整理</strong>，不是平台已核验入驻主体；视频位如实说明，不伪造实拍。
+            每一种物产背后，都有生产它的人。这里收录的是样例或公开资料整理的生产者信息，并不代表他们已经在平台完成入驻或核验。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">全部生产者</NuxtLink>

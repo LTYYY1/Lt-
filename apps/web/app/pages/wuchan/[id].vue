@@ -1,90 +1,289 @@
 <script setup lang="ts">
+import { SOURCE_TYPE_LABELS } from '../../types/specialtyProduct'
+
 const route = useRoute()
 const {
   getProduct,
-  producersForProduct,
-  cityToSlug
+  originSlotsForProduct,
+  producerSlotsForProduct,
+  productFieldCover
 } = useCatalog()
 
 const product = computed(() => getProduct(String(route.params.id)))
-const relatedProducers = computed(() =>
-  product.value ? producersForProduct(product.value.id) : []
+const originSlots = computed(() =>
+  product.value ? originSlotsForProduct(product.value) : []
+)
+const producerSlots = computed(() =>
+  product.value ? producerSlotsForProduct(product.value) : []
+)
+const fieldCover = computed(() =>
+  product.value ? productFieldCover(product.value.id) : null
 )
 
-const imageByCategory: Record<string, string> = {
-  '果蔬·浆果': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=1400&q=80',
-  '果蔬·果品': 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=1400&q=80',
-  '水产品': 'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1400&q=80',
-  '粮油·粳米': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=1400&q=80',
-  '地方加工食品·酒类': 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=1400&q=80'
+const placeLabel = computed(() => {
+  if (!product.value) return ''
+  return `${product.value.cityName}${product.value.countyName ? ` · ${product.value.countyName}` : ''}`
+})
+
+const seasonText = computed(() => {
+  if (!product.value?.seasonMonths?.length) return ''
+  return `${product.value.seasonMonths.join('、')} 月`
+})
+
+const seasonStatusText = computed(() => {
+  if (!product.value) return ''
+  if (product.value.seasonStatus === 'sourced') return '有公开来源可循'
+  if (product.value.seasonStatus === 'estimated') return '仍待核验'
+  return '季节尚未核验'
+})
+
+/** Compose intro only from existing fields when seed summary is placeholder. */
+const productIntro = computed(() => {
+  const p = product.value
+  if (!p) return ''
+  if (p.summary && p.summary !== '资料待补') return p.summary
+
+  const parts: string[] = []
+  parts.push(`${p.name}属于「${p.categoryPath}」，产自${p.provinceName}${placeLabel.value}。`)
+  if (p.variety) parts.push(`主要品种记载为${p.variety}。`)
+  else parts.push('具体品种仍待补充。')
+  if (p.seasonMonths?.length) {
+    parts.push(
+      `季节参考约在${p.seasonMonths.join('、')}月（${seasonStatusText.value}；仅供发现，不等于某位生产者当前可售）。`
+    )
+  } else {
+    parts.push('季节参考仍待补充。')
+  }
+  return parts.join('')
+})
+
+const showPendingDetailNote = computed(() => {
+  const d = product.value?.detail || ''
+  return !d || d.startsWith('更完整的介绍仍在整理') || d.startsWith('详情待补')
+})
+
+const productDetailBody = computed(() => {
+  const p = product.value
+  if (!p?.detail) return ''
+  if (showPendingDetailNote.value) return ''
+  if (p.detail === p.summary) return ''
+  return p.detail
+})
+
+function originPlace(slot: (typeof originSlots.value)[number]) {
+  const o = slot.origin
+  if (!o) return '产地档案待建'
+  const parts = [o.provinceName, o.cityName, o.countyName].filter(Boolean)
+  return parts.length ? parts.join(' / ') : '行政区名称待补'
 }
 
-const cover = computed(() =>
-  product.value
-    ? imageByCategory[product.value.category] ||
-      'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1400&q=80'
-    : ''
-)
+function originAdcodeLine(slot: (typeof originSlots.value)[number]) {
+  const o = slot.origin
+  if (!o) return '行政区划代码待补'
+  const parts = [o.provinceAdcode, o.cityAdcode, o.countyAdcode].filter(Boolean)
+  return parts.length ? parts.join(' / ') : '行政区划代码待补'
+}
 
 if (!product.value) {
   throw createError({ statusCode: 404, statusMessage: '物产不存在' })
 }
 
-useHead({ title: `${product.value.name} · 辽宁物产发现` })
+useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
 </script>
 
 <template>
   <div v-if="product" class="container page">
-    <p class="eyebrow">物产库 · {{ product.city }}</p>
+    <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
     <h1>{{ product.name }}</h1>
     <div class="badges">
       <SeasonBadge :product="product" />
     </div>
 
+    <p class="chain muted" aria-label="发现路径">
+      <span class="chain-on">认识物产</span>
+      <span aria-hidden="true">→</span>
+      <span>了解产地</span>
+      <span aria-hidden="true">→</span>
+      <span>走近生产者</span>
+    </p>
+
     <div class="layout">
       <div class="main">
-        <figure class="cover card">
-          <img :src="cover" :alt="`${product.name}示意配图`" />
-          <figcaption class="muted">Unsplash（示意配图，非该产地实拍）</figcaption>
+        <figure v-if="fieldCover" class="cover card">
+          <img
+            :src="fieldCover.mediaUrl"
+            :alt="fieldCover.caption || `${product.name}产地影像`"
+          />
+          <figcaption class="muted">
+            {{ fieldCover.caption || '产地影像' }}
+            <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
+            · {{ SOURCE_TYPE_LABELS[fieldCover.sourceType] || '媒体来源待补' }}
+          </figcaption>
+        </figure>
+        <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
+          <div class="placeholder-plane">
+            <strong>暂无产地实拍</strong>
+            <span>还没有与本条物产关联的产地实拍。占位仅作示意，不会用通用图冒充田间影像。</span>
+          </div>
+          <figcaption class="muted">真实产地影像会随内容积累逐步补齐</figcaption>
         </figure>
 
         <section class="panel card">
-          <h2>简介</h2>
-          <p class="soft">
-            {{ product.summary === '资料待补' ? `${product.city}${product.county ? ` · ${product.county}` : ''}。` : product.summary }}
-            <template v-if="product.seasonMonths.length">
-              产季参考月份：{{ product.seasonMonths.join('、') }} 月。
-            </template>
-            季节信息仅供发现参考，不代表可售库存。
+          <h2>这是什么物产</h2>
+          <dl class="facts">
+            <div>
+              <dt>品类</dt>
+              <dd>{{ product.categoryPath }}（{{ product.categoryName }}）</dd>
+            </div>
+            <div>
+              <dt>品种</dt>
+              <dd v-if="product.variety">{{ product.variety }}</dd>
+              <dd v-else class="muted">仍待补充</dd>
+            </div>
+            <div>
+              <dt>季节参考</dt>
+              <dd>
+                <template v-if="seasonText">{{ seasonText }}</template>
+                <template v-else>仍待补充</template>
+                <span v-if="seasonText" class="muted"> · {{ seasonStatusText }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>产地归属</dt>
+              <dd>
+                {{ product.provinceName }} / {{ product.cityName }}
+                <template v-if="product.countyName"> / {{ product.countyName }}</template>
+                <span class="muted">
+                  · 区划 {{ product.provinceAdcode }} / {{ product.cityAdcode }}
+                  <template v-if="product.countyAdcode"> / {{ product.countyAdcode }}</template>
+                  <template v-else> / 区县尚未挂接</template>
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <p class="note muted">季节参考帮助你发现时令，不代表某位生产者手里现在有货。</p>
+        </section>
+
+        <section class="panel card">
+          <h2>物产介绍</h2>
+          <p class="soft">{{ productIntro }}</p>
+          <p v-if="productDetailBody" class="detail">
+            {{ productDetailBody }}
           </p>
-          <p v-if="product.giOrCatalogNotes" class="notes">{{ product.giOrCatalogNotes }}</p>
+          <p v-else-if="showPendingDetailNote" class="detail muted">
+            更完整的风味、工艺与田间故事仍在整理。我们只会写进已经核实或已收录的公开材料，不会为了填满页面而编造。
+          </p>
+          <p
+            v-if="product.catalogNotes && product.catalogNotes !== product.detail && product.catalogNotes !== product.summary"
+            class="notes"
+          >
+            <span class="notes-label">名录与公开备注</span>
+            {{ product.catalogNotes }}
+          </p>
+        </section>
+
+        <section class="panel card chain-section" id="origins">
+          <h2>产地</h2>
+          <p class="section-lead muted">
+            想从物产走进真实产地时，这里只展示已经建立关联的产地档案。
+          </p>
+          <div v-if="originSlots.length" class="slot-list">
+            <article v-for="slot in originSlots" :key="slot.originId" class="slot">
+              <header>
+                <strong>{{ slot.origin?.name || '产地名称待补' }}</strong>
+              </header>
+              <dl class="facts compact">
+                <div>
+                  <dt>行政区</dt>
+                  <dd>{{ originPlace(slot) }}</dd>
+                </div>
+                <div>
+                  <dt>行政区划</dt>
+                  <dd>{{ originAdcodeLine(slot) }}</dd>
+                </div>
+                <div>
+                  <dt>关系说明</dt>
+                  <dd>{{ slot.relationNote || '关系说明待补' }}</dd>
+                </div>
+                <div>
+                  <dt>影像资料</dt>
+                  <dd v-if="slot.media.length">{{ slot.media.length }} 条相关影像</dd>
+                  <dd v-else class="muted">影像待补充</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+          <div v-else class="empty" role="status">
+            <strong>产地介绍待补充</strong>
+            <span>本条物产还没有关联到具体产地档案。市级目录不能代替真实产地故事。</span>
+          </div>
+        </section>
+
+        <section class="panel card chain-section" id="producers">
+          <h2>生产者</h2>
+          <p class="section-lead muted">
+            认识物产之后，可以继续了解与它相关的生产者——这里只展示已经建立的关联。
+          </p>
+          <div v-if="producerSlots.length" class="slot-list">
+            <article v-for="slot in producerSlots" :key="slot.producerId" class="slot">
+              <header>
+                <NuxtLink v-if="slot.producer" :to="`/shengchanzhe/${slot.producer.id}`">
+                  {{ slot.producer.name }}
+                </NuxtLink>
+                <strong v-else>生产者档案待建</strong>
+              </header>
+              <p class="muted small">
+                相关影像：
+                <template v-if="slot.media.length">{{ slot.media.length }} 条</template>
+                <template v-else>暂无</template>
+              </p>
+            </article>
+          </div>
+          <div v-else class="empty" role="status">
+            <strong>生产者介绍待补充</strong>
+            <span>当前还没有与这项物产建立关联的生产者信息。</span>
+          </div>
         </section>
       </div>
 
       <aside class="side">
         <section class="panel card">
-          <h3>产地</h3>
-          <p>
-            <strong>{{ product.city }}{{ product.county ? ` · ${product.county}` : '' }}</strong>
+          <h3>信息状态</h3>
+          <dl class="facts">
+            <div>
+              <dt>来源</dt>
+              <dd><SourceTypeBadge :source-type="product.sourceType" /></dd>
+            </div>
+            <div>
+              <dt>发布状态</dt>
+              <dd><RecordStatusBadge :status="product.recordStatus" /></dd>
+            </div>
+            <div>
+              <dt>数据模式</dt>
+              <dd><DataModeBadge :mode="product.dataMode" /></dd>
+            </div>
+          </dl>
+          <p class="note muted">
+            「来源」「发布状态」「数据模式」分开标注：样例来源不等于已发布，也不等于已核验生产数据。
           </p>
-          <NuxtLink class="btn btn-teal" :to="`/chandi/${cityToSlug(product.city)}`">进入产区页</NuxtLink>
         </section>
 
         <section class="panel card">
-          <h3>相关生产者</h3>
-          <ul v-if="relatedProducers.length" class="list">
-            <li v-for="p in relatedProducers" :key="p.id">
-              <NuxtLink :to="`/shengchanzhe/${p.id}`">{{ p.name }}</NuxtLink>
-              <span class="tag" :class="p.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
-                {{ p.uiLabel }}
-              </span>
-            </li>
-          </ul>
-          <p v-else class="muted">暂无关联样例生产者</p>
+          <h3>同城物产目录</h3>
+          <p class="admin-line muted">
+            {{ placeLabel }} 的市级样例目录，方便继续浏览同城物产；它不是真实产地页。
+          </p>
+          <NuxtLink class="btn btn-outline" :to="`/chandi/${product.cityAdcode}`">
+            查看 {{ product.cityName }} 目录
+          </NuxtLink>
         </section>
 
         <section class="panel card">
-          <h3>来源 / 证据线索</h3>
+          <h3>信息从哪里来</h3>
+          <p class="source-note">
+            <SourceTypeBadge :source-type="product.sourceType" />
+            <span v-if="product.sourceNote" class="muted">{{ product.sourceNote }}</span>
+          </p>
           <ul class="list sources">
             <li v-for="(s, idx) in product.sources" :key="idx">
               <a v-if="s.url" :href="s.url" target="_blank" rel="noopener noreferrer">{{ s.title }}</a>
@@ -108,7 +307,20 @@ h1 {
 }
 
 .badges {
-  margin-bottom: 1.55rem;
+  margin-bottom: 0.75rem;
+}
+
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  margin: 0 0 1.4rem;
+  font-size: 0.82rem;
+}
+
+.chain-on {
+  color: var(--teal-deep);
+  font-weight: 600;
 }
 
 .layout {
@@ -129,6 +341,28 @@ h1 {
   object-fit: cover;
 }
 
+.cover-placeholder .placeholder-plane {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 1.25rem 1.4rem;
+  background: linear-gradient(160deg, #e8ece9 0%, #d6ded9 55%, #c5d0c9 100%);
+  color: var(--ink-soft);
+}
+
+.cover-placeholder strong {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.cover-placeholder span {
+  font-size: 0.88rem;
+  max-width: 32rem;
+  line-height: 1.5;
+}
+
 .cover figcaption {
   padding: 0.75rem 1rem 1rem;
   font-size: 0.84rem;
@@ -145,12 +379,108 @@ h1 {
   font-size: 1.05rem;
 }
 
+.section-lead {
+  margin: -0.25rem 0 0.85rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.facts.compact {
+  gap: 0.45rem;
+}
+
+.facts div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.facts dt {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.detail {
+  margin: 0.75rem 0 0;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
 .notes {
   margin: 0.85rem 0 0;
   padding-top: 0.85rem;
   border-top: 1px solid var(--line);
   color: var(--ink-soft);
   font-size: 0.92rem;
+}
+
+.notes-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.note {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+}
+
+.empty {
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.slot-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.slot {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.slot header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.slot a {
+  color: var(--teal-deep);
+}
+
+.admin-line {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.source-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.86rem;
 }
 
 .list {
@@ -172,6 +502,10 @@ h1 {
 
 .sources small {
   display: block;
+}
+
+.small {
+  font-size: 0.86rem;
 }
 
 .btn {

@@ -4,6 +4,7 @@ import {
   fetchDistrict,
   getProvinceByAdcode,
   LIAONING_ADCODE,
+  listProductsForSelection,
   matchLiaoningCityName,
   provinceAdcodeOf,
   searchProvinces,
@@ -12,13 +13,14 @@ import {
   type MapCategoryId,
   type MapSelection
 } from '../../services/map/MapDataService'
-import { cityToSlug } from '../../utils/cities'
+import { cityToSlug, cityToAdcode, slugToCityAdcode } from '../../utils/cities'
+import { normalizeAdcode, cityAdcodeOf, exactAdcode } from '../../utils/adcode'
 import {
   attachAdministrativeLayer,
   type AdminClickPayload,
   type AdministrativeLayerHandle
 } from './AdministrativeLayer'
-import { attachProductLayer } from './ProductLayer'
+import { attachProductLayer, type ProductLayerHandle } from './ProductLayer'
 import { attachOriginLayer } from './OriginLayer'
 import { attachProducerLayer } from './ProducerLayer'
 import { attachContentLayer } from './ContentLayer'
@@ -45,6 +47,7 @@ const drillError = ref('')
 
 let map: any = null
 let admin: AdministrativeLayerHandle | null = null
+let productLayer: ProductLayerHandle | null = null
 let stubLayers: { destroy: () => void }[] = []
 /** Drop stale drill responses after newer navigation. */
 let navGeneration = 0
@@ -57,50 +60,12 @@ const crumbs = computed<CrumbItem[]>(() =>
   }))
 )
 
-function matchesCategory(category: string) {
-  const cat = categoryId.value
-  if (cat === 'all') return true
-  if (cat === '果蔬') return category.startsWith('果蔬')
-  if (cat === '粮油') return category.startsWith('粮油')
-  if (cat === '加工') return category.includes('加工')
-  if (cat === '水产品') return category.includes('水产品')
-  return category.includes(cat)
-}
-
-function normalizePlaceLabel(s: string) {
-  return s.replace(/[市区县]/g, '').trim()
-}
-
-/**
- * Scope produce overview to the current admin selection.
- * County: strict county-name match only — never leak parent city items.
- */
-function matchesSelectionRegion(p: { city: string; county?: string | null }) {
-  if (!selection.value || selection.value.coverage !== 'pilot') return false
-  if (selection.value.level === 'province' || selection.value.level === 'country') return true
-  if (selection.value.level === 'city') {
-    const cityKey = matchLiaoningCityName(selection.value.name) || selection.value.shortName
-    return p.city === cityKey || p.city.includes(selection.value.shortName)
-  }
-  if (selection.value.level === 'county') {
-    if (!p.county) return false
-    const productCounty = normalizePlaceLabel(p.county)
-    const selected =
-      normalizePlaceLabel(selection.value.name) || normalizePlaceLabel(selection.value.shortName)
-    if (!productCounty || !selected) return false
-    return (
-      productCounty === selected ||
-      p.county === selection.value.name ||
-      p.county === selection.value.shortName
-    )
-  }
-  return false
-}
-
-const filteredRegionProducts = computed(() => {
-  if (!selection.value || selection.value.coverage !== 'pilot') return []
-  return products.filter((p) => matchesCategory(p.category) && matchesSelectionRegion(p))
-})
+/** Adcode-primary specialty filter — county empty never falls back to parent city. */
+const filteredRegionProducts = computed(() =>
+  listProductsForSelection(products, selection.value, {
+    mapFilterGroup: categoryId.value
+  })
+)
 
 const catalogMatchCount = computed(() => {
   if (!selection.value || selection.value.coverage !== 'pilot') return null
@@ -111,9 +76,19 @@ const overviewProducts = computed(() =>
   filteredRegionProducts.value.slice(0, 5).map((p) => ({
     id: p.id,
     name: p.name,
-    city: p.city,
-    county: p.county || null
+    city: p.cityName,
+    county: p.countyName || null,
+    sourceType: p.sourceType,
+    categoryName: p.categoryName
   }))
+)
+
+watch(
+  filteredRegionProducts,
+  (items) => {
+    productLayer?.setData(items)
+  },
+  { immediate: true }
 )
 
 const toolbarDisabled = computed(() => state.value !== 'ready')
@@ -122,18 +97,29 @@ function selectionFromPayload(payload: AdminClickPayload): MapSelection {
   const provinceAdcode =
     payload.level === 'province' ? payload.adcode : provinceAdcodeOf(payload.adcode)
   let citySlug: string | null = null
-  if (payload.level === 'city' || payload.level === 'county') {
-    const cityName =
-      payload.level === 'city'
-        ? matchLiaoningCityName(payload.name)
-        : matchLiaoningCityName(trail.value.find((t) => t.level === 'city')?.name || '')
-    if (cityName) citySlug = cityToSlug(cityName)
+  let cityAdcode: string | null = null
+  if (payload.level === 'city') {
+    cityAdcode = normalizeAdcode(payload.adcode)
+    const cityName = matchLiaoningCityName(payload.name)
+    if (cityName) {
+      citySlug = cityToSlug(cityName)
+      cityAdcode = cityToAdcode(cityName) || cityAdcode
+    }
+  } else if (payload.level === 'county') {
+    const cityTrail = trail.value.find((t) => t.level === 'city')
+    cityAdcode = cityTrail?.adcode || cityAdcodeOf(payload.adcode)
+    const cityName = matchLiaoningCityName(cityTrail?.name || '')
+    if (cityName) {
+      citySlug = cityToSlug(cityName)
+      cityAdcode = cityToAdcode(cityName) || cityAdcode
+    }
   }
   return buildSelection({
     level: payload.level,
     adcode: payload.adcode,
     name: payload.name,
     provinceAdcode,
+    cityAdcode,
     citySlug
   })
 }
@@ -262,6 +248,7 @@ async function drillToCity(adcode: string, name: string) {
     adcode,
     name,
     provinceAdcode,
+    cityAdcode: cityKey ? cityToAdcode(cityKey) || normalizeAdcode(adcode) : normalizeAdcode(adcode),
     citySlug: cityKey ? cityToSlug(cityKey) : null
   })
   logDrillClient('state-update', {
@@ -314,6 +301,11 @@ async function drillToCounty(adcode: string, name: string) {
     adcode,
     name,
     provinceAdcode,
+    cityAdcode:
+      (cityKey ? cityToAdcode(cityKey) : '') ||
+      normalizeAdcode(resolvedCityAdcode) ||
+      selection.value?.cityAdcode ||
+      null,
     citySlug: cityKey ? cityToSlug(cityKey) : selection.value?.citySlug || null
   })
   logDrillClient('state-update', {
@@ -376,8 +368,14 @@ async function onReset() {
   await goCountry()
 }
 
-function openCity(slug: string) {
-  router.push(`/chandi/${slug}`)
+function openCity(cityAdcode: string) {
+  const code = exactAdcode(cityAdcode)
+  if (code) {
+    router.push(`/chandi/${code}`)
+    return
+  }
+  const resolved = slugToCityAdcode(cityAdcode)
+  if (resolved) router.push(`/chandi/${resolved}`)
 }
 
 async function panelDrill() {
@@ -418,8 +416,10 @@ async function initMap() {
     onClick: onMapClick
   })
 
+  productLayer = attachProductLayer(AMap, map)
+  productLayer.setData(filteredRegionProducts.value)
   stubLayers = [
-    attachProductLayer(AMap, map),
+    productLayer,
     attachOriginLayer(AMap, map),
     attachProducerLayer(AMap, map),
     attachContentLayer(AMap, map)
@@ -436,6 +436,7 @@ onBeforeUnmount(() => {
   admin?.destroy()
   stubLayers.forEach((l) => l.destroy())
   stubLayers = []
+  productLayer = null
   admin = null
   if (map) {
     map.destroy()
