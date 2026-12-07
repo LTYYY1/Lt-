@@ -17,3 +17,12 @@ pnpm dev
 主要路由：`/` · `/wuchan` · `/jijie` · `/chandi/:city` · `/chandi/origin` · `/shengchanzhe` · `/laiyuan` · `/weihu/chandi`
 
 产地档案的存储、维护入口和验收方式见 `apps/web/README.md`。
+
+## 如何续接
+
+后续 Agent 或维护者先读仓库根目录的两份长期档案，再改代码：
+
+- [`PROJECT_HANDOFF.md`](./PROJECT_HANDOFF.md)：产品原则、已完成的第一至第三阶段、数据模型，以及可复制的启动指令
+- [`PROJECT_STATUS.md`](./PROJECT_STATUS.md)：当前分支、提交和尚未验证的环境事项
+
+工作基线是试点分支 `cursor/liaoning-discovery-publish-b453`，不是正式 `main`。
