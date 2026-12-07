@@ -253,6 +253,12 @@ export async function deleteRelation(db, id) {
   const current = await getRelation(db, id)
   if (!current) throw new ArchiveError('生产关联不存在', 404)
   await db.query('DELETE FROM product_origin_relations WHERE id = $1', [id])
+  await db.query(
+    `INSERT INTO legacy_origin_id_dismissals (product_id, origin_id)
+     VALUES ($1, $2)
+     ON CONFLICT (product_id, origin_id) DO NOTHING`,
+    [current.productId, current.originId]
+  )
   return { id, deleted: true }
 }
 
@@ -470,6 +476,15 @@ export async function migrateOriginIds(db, products) {
     const ids = Array.isArray(product.originIds) ? product.originIds : []
     for (const originId of ids) {
       if (!originId) continue
+      const dismissed = await one(
+        db,
+        'SELECT product_id FROM legacy_origin_id_dismissals WHERE product_id = $1 AND origin_id = $2',
+        [product.id, originId]
+      )
+      if (dismissed) {
+        report.skipped.push({ productId: product.id, originId, dismissed: true })
+        continue
+      }
       const existing = await findRelation(db, product.id, originId)
       if (existing) {
         report.skipped.push({ productId: product.id, originId, relationId: existing.id })
@@ -656,6 +671,7 @@ export function splitConsumerMedia(records) {
     const view = {
       mediaId: record.mediaId,
       url: record.mediaUrl,
+      mediaType: record.mediaType || 'image',
       caption: record.caption,
       attribution: record.attribution,
       sourceLabel: SOURCE_TYPE_LABELS[record.sourceType] || '来源待补',

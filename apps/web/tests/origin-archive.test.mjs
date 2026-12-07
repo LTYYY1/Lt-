@@ -214,6 +214,10 @@ test('originIds migrate to draft relations and stay out of the consumer list', a
     assert.equal(visible.slots.length, 1)
     assert.equal(Object.hasOwn(visible.slots[0], 'sourceType'), false)
     assert.match(visible.slots[0].sourceLabel, /DEMO/)
+    await deleteRelation(ctx.db, relations[0].id)
+    const third = await migrateOriginIds(ctx.db, products)
+    assert.equal(third.created.length, 0)
+    assert.equal((await listRelations(ctx.db, { productId: 'ln-pj-rice' })).length, 1)
   } finally {
     await ctx.close()
   }

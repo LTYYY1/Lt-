@@ -8,11 +8,11 @@ const {
   productFieldCover
 } = useCatalog()
 
-const productId = String(route.params.id || '')
-const product = computed(() => getProduct(productId))
+const productId = computed(() => String(route.params.id || ''))
+const product = computed(() => getProduct(productId.value))
 const { data: originChain, error: originChainError } = await useFetch(
-  `/api/origins/by-product/${productId}`,
-  { key: `origin-for-${productId}` }
+  () => `/api/origins/by-product/${productId.value}`,
+  { watch: [productId] }
 )
 const producerSlots = computed(() =>
   product.value ? producerSlotsForProduct(product.value) : []
@@ -71,11 +71,17 @@ const productDetailBody = computed(() => {
   return p.detail
 })
 
-if (!product.value) {
-  throw createError({ statusCode: 404, statusMessage: '物产不存在' })
-}
+watch(
+  product,
+  (value) => {
+    if (!value) showError(createError({ statusCode: 404, statusMessage: '物产不存在' }))
+  },
+  { immediate: true }
+)
 
-useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
+useHead({
+  title: () => (product.value ? `${product.value.name} · 中国物产 · 辽宁试点` : '物产不存在')
+})
 </script>
 
 <template>

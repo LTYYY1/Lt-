@@ -34,15 +34,20 @@ export async function getDb() {
   const g = globalThis
   if (!g.__ltOriginReady) {
     g.__ltOriginReady = (async () => {
-      const db = await openAppRunner()
-      await applyMigrations(db)
-      if (!(await metaGet(db, 'demo_seed_imported'))) {
-        const demo = JSON.parse(readFileSync(paths().demoPath, 'utf8'))
-        await importDemoBundle(db, demo)
-        await metaSet(db, 'demo_seed_imported', new Date().toISOString())
+      try {
+        const db = await openAppRunner()
+        await applyMigrations(db)
+        if (!(await metaGet(db, 'demo_seed_imported'))) {
+          const demo = JSON.parse(readFileSync(paths().demoPath, 'utf8'))
+          await importDemoBundle(db, demo)
+          await metaSet(db, 'demo_seed_imported', new Date().toISOString())
+        }
+        await migrateOriginIds(db, loadCatalogProducts())
+        return db
+      } catch (error) {
+        g.__ltOriginReady = null
+        throw error
       }
-      await migrateOriginIds(db, loadCatalogProducts())
-      return db
     })()
   }
   return g.__ltOriginReady

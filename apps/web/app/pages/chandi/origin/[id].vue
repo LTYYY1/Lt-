@@ -69,7 +69,8 @@ useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽
       <h2>实拍影像</h2>
       <div v-if="origin.fieldMedia.length" class="media-grid">
         <figure v-for="item in origin.fieldMedia" :key="item.mediaId">
-          <img :src="item.url" :alt="item.caption || '产地实拍'" />
+          <video v-if="item.mediaType === 'video'" :src="item.url" controls :aria-label="item.caption || '产地实拍'" />
+          <img v-else :src="item.url" :alt="item.caption || '产地实拍'" />
           <figcaption>{{ item.caption || '产地实拍' }} · {{ item.sourceLabel }}</figcaption>
         </figure>
       </div>
@@ -80,7 +81,8 @@ useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽
       <h2>其他资料影像</h2>
       <div class="media-grid">
         <figure v-for="item in origin.otherMedia" :key="item.mediaId">
-          <img :src="item.url" :alt="item.caption || '资料影像，不是实拍'" />
+          <video v-if="item.mediaType === 'video'" :src="item.url" controls :aria-label="item.caption || '资料影像，不是实拍'" />
+          <img v-else :src="item.url" :alt="item.caption || '资料影像，不是实拍'" />
           <figcaption>{{ item.caption || '资料影像' }} · 不是产地实拍 · {{ item.sourceLabel }}</figcaption>
         </figure>
       </div>

@@ -2,13 +2,23 @@
 const route = useRoute()
 const router = useRouter()
 
-const filters = reactive({
-  provinceAdcode: String(route.query.provinceAdcode || ''),
-  cityAdcode: String(route.query.cityAdcode || ''),
-  countyAdcode: String(route.query.countyAdcode || ''),
-  originType: String(route.query.originType || ''),
-  q: String(route.query.q || '')
-})
+const filterKeys = ['provinceAdcode', 'cityAdcode', 'countyAdcode', 'originType', 'q']
+
+function filtersFromQuery(query: Record<string, unknown>) {
+  const next: Record<string, string> = {}
+  for (const key of filterKeys) next[key] = String(query[key] || '')
+  return next
+}
+
+const filters = reactive(filtersFromQuery(route.query))
+
+watch(
+  () => route.query,
+  (query) => {
+    Object.assign(filters, filtersFromQuery(query))
+  },
+  { deep: true }
+)
 
 const query = computed(() => {
   const next: Record<string, string> = {}
