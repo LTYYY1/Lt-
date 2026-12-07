@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "title": "产地档案演示导入（不是真实产地）",
+    "version": "2026-12-07-phase3-demo",
+    "dataMode": "DEMO",
+    "note": "只用于走通「盘锦物产 ↔ 产地」演示路径。名称、坐标、环境和关联都是样例，不是实地核验，也不是农户或基地名录。导入时来源类型与数据模式必须同为 DEMO，且不得把影像标为实拍。"
+  },
+  "origins": [
+    {
+      "id": "demo-pj-rice-region",
+      "name": "演示样例 · 盘锦稻区",
+      "originType": "region",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "盘锦",
+      "countyName": null,
+      "locationLabel": "演示位置：档案挂在辽宁省盘锦市，方便从市级入口走进来。它不是盘锦市这个行政区，也不是某一处已核验稻田。",
+      "locationPrecision": "approximate",
+      "locationPrecisionNote": "演示用的城市参考点，不是实测田块。",
+      "longitude": 122.069,
+      "latitude": 41.124,
+      "coordinateSystem": "GCJ-02",
+      "summary": "功能演示用的区域型产地样例，用来走通物产与产地的双向跳转。不是平台核验过的真实产地。",
+      "introduction": "这是一条明确标注的演示档案。它只证明页面能展示产地类型、位置、介绍、环境和关联物产。不要把它当成盘锦稻区的实地记录，也不要把它理解成盘锦市内所有稻农。",
+      "environment": {
+        "climate": null,
+        "terrain": null,
+        "soil": null,
+        "water": null,
+        "notes": "演示档案没有填写可核验的气候、地形、土壤或水文。页面不会用行政区常识自动生成这些事实。"
+      },
+      "sourceType": "DEMO",
+      "sourceNote": "由平台准备的功能演示数据，不是公开资料核验，也不是生产者提交。",
+      "sources": [
+        {
+          "title": "功能演示说明：本档案只用于验证产地目录与跳转",
+          "url": null,
+          "publisher": "中国物产发现平台演示数据",
+          "date": "2026-12-07"
+        }
+      ],
+      "recordStatus": "published",
+      "dataMode": "DEMO"
+    },
+    {
+      "id": "demo-pj-site",
+      "name": "演示样例 · 盘锦基地",
+      "originType": "site",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "盘锦",
+      "countyName": null,
+      "locationLabel": "演示位置：具体基地样例，与上面的区域型产地是两条档案。坐标是错开的演示点，不是实测基地。",
+      "locationPrecision": "approximate",
+      "locationPrecisionNote": "演示用的错开参考点，不是实测基地。",
+      "longitude": 122.112,
+      "latitude": 41.148,
+      "coordinateSystem": "GCJ-02",
+      "summary": "功能演示用的具体基地样例。即使归属于演示稻区，也只关联自己名下的物产。",
+      "introduction": "虚构的基地档案，用来确认「归属」和「生产什么」是两件分开记录的事。这里没有真实农户、塘口或地块。",
+      "environment": {
+        "climate": null,
+        "terrain": null,
+        "soil": null,
+        "water": null,
+        "notes": "演示基地未提供可核验的环境描述。"
+      },
+      "sourceType": "DEMO",
+      "sourceNote": "由平台准备的功能演示数据。",
+      "sources": [
+        {
+          "title": "功能演示说明：具体基地样例，非真实基地",
+          "url": null,
+          "publisher": "中国物产发现平台演示数据",
+          "date": "2026-12-07"
+        }
+      ],
+      "recordStatus": "published",
+      "dataMode": "DEMO"
+    }
+  ],
+  "memberships": [
+    {
+      "id": "demo-mem-pj-site-region",
+      "siteOriginId": "demo-pj-site",
+      "regionOriginId": "demo-pj-rice-region",
+      "relationNote": "演示归属：基地样例归入稻区样例。这条归属自己有来源，而且不会把稻区的物产复制过来。",
+      "sourceType": "DEMO",
+      "sourceNote": "演示关系，不是权属或承包核验。",
+      "sources": [
+        {
+          "title": "功能演示说明：区域归属样例",
+          "url": null,
+          "publisher": "中国物产发现平台演示数据",
+          "date": "2026-12-07"
+        }
+      ],
+      "recordStatus": "published",
+      "dataMode": "DEMO"
+    }
+  ],
+  "relations": [
+    {
+      "id": "demo-rel-region-rice",
+      "productId": "ln-pj-rice",
+      "originId": "demo-pj-rice-region",
+      "relationNote": "演示关联：只表示页面能从「盘锦大米」走进这块样例产地。不是已核验的生产关系。",
+      "sourceType": "DEMO",
+      "sourceNote": "演示数据。物产目录里的公开名录不能自动变成这块样例产地的生产证明。",
+      "sources": [
+        {
+          "title": "功能演示说明：盘锦大米 ↔ 演示稻区",
+          "url": null,
+          "publisher": "中国物产发现平台演示数据",
+          "date": "2026-12-07"
+        }
+      ],
+      "recordStatus": "published",
+      "dataMode": "DEMO"
+    },
+    {
+      "id": "demo-rel-region-tomato",
+      "productId": "ln-pj-alkali-tomato",
+      "originId": "demo-pj-rice-region",
+      "relationNote": "演示关联：让产地页能反向打开另一条物产。同样不是生产事实。",
+      "sourceType": "DEMO",
+      "sourceNote": "演示数据。",
+      "sources": [
+        {
+          "title": "功能演示说明：盘锦碱地柿子 ↔ 演示稻区",
+          "url": null,
+          "publisher": "中国物产发现平台演示数据",
+          "date": "2026-12-07"
+        }
+      ],
+      "recordStatus": "published",
+      "dataMode": "DEMO"
+    },
+    {
+      "id": "demo-rel-site-crab",
+      "productId": "ln-pj-crab",
+      "originId": "demo-pj-site",
+      "relationNote": "演示关联：只挂在基地样例上。区域产地的大米和柿子不会因为归属关系出现在这里。",
+      "sourceType": "DEMO",
+      "sourceNote": "演示数据。",
+      "sources": [
+        {
+          "title": "功能演示说明：盘锦河蟹 ↔ 演示基地",
+          "url": null,
+          "publisher": "中国物产发现平台演示数据",
+          "date": "2026-12-07"
+        }
+      ],
+      "recordStatus": "published",
+      "dataMode": "DEMO"
+    }
+  ],
+  "media": [
+    {
+      "mediaId": "demo-pj-placard",
+      "mediaType": "image",
+      "mediaUrl": "/demo/not-field-capture.svg",
+      "sourceType": "DEMO",
+      "sourceUrl": null,
+      "capturedAt": null,
+      "reviewStatus": "approved",
+      "role": "other",
+      "caption": "演示图例，不是产地实拍",
+      "isFieldCapture": false,
+      "attribution": "平台演示绘制",
+      "sort": 0
+    }
+  ],
+  "links": [
+    {
+      "mediaId": "demo-pj-placard",
+      "entityType": "origin",
+      "entityId": "demo-pj-rice-region",
+      "role": "other",
+      "sort": 0
+    }
+  ]
+}

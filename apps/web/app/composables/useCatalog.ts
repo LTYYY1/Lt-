@@ -153,19 +153,20 @@ export function useCatalog() {
   const productFieldCover = (productId: string) =>
     fieldCoverForEntity(mediaRecords, mediaLinks, 'product', productId)
 
-  /** Structured 物产→产地 slots (empty originIds → caller shows 待补充). */
+  /**
+   * Legacy seed projection only. Consumer pages read published
+   * ProductOriginRelation rows from the origin archive API.
+   * originIds is not a write path and does not fill these slots.
+   */
   const originSlotsForProduct = (product: SpecialtyProduct): OriginRelationSlot[] => {
-    return (product.originIds || []).map((originId) => {
-      const rel = productOriginRelations.find(
-        (r) => r.productId === product.id && r.originId === originId
-      )
-      return {
-        originId,
-        relationNote: rel?.relationNote || null,
-        origin: getOrigin(originId),
-        media: mediaForOrigin(originId)
-      }
-    })
+    return productOriginRelations
+      .filter((rel) => rel.productId === product.id)
+      .map((rel) => ({
+        originId: rel.originId,
+        relationNote: rel.relationNote || null,
+        origin: getOrigin(rel.originId),
+        media: mediaForOrigin(rel.originId)
+      }))
   }
 
   /** Structured 物产→生产者 slots. */

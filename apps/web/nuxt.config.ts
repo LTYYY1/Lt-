@@ -13,6 +13,7 @@ export default defineNuxtConfig({
     // Web Service Key — private only. Never mirror into runtimeConfig.public or map-config.
     amapWebServiceKey: process.env.AMAP_WEB_SERVICE_KEY || '',
     mapMode: process.env.MAP_MODE || 'DEMO',
+    originMaintainToken: process.env.ORIGIN_MAINTAIN_TOKEN || '',
     public: {
       // Local Nuxt convention aliases (JS Web Key only — not Web Service Key)
       amapKey: process.env.NUXT_PUBLIC_AMAP_KEY || '',
@@ -45,6 +46,9 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
+    externals: {
+      external: ['pg', '@electric-sql/pglite']
+    },
     prerender: {
       crawlLinks: false,
       routes: []

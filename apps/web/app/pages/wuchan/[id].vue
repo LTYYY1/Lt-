@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { SOURCE_TYPE_LABELS } from '../../types/specialtyProduct'
+import { visibleOriginChain } from '../../../server/origin/scope.mjs'
 
 const route = useRoute()
 const {
   getProduct,
-  originSlotsForProduct,
   producerSlotsForProduct,
   productFieldCover
 } = useCatalog()
 
-const product = computed(() => getProduct(String(route.params.id)))
-const originSlots = computed(() =>
-  product.value ? originSlotsForProduct(product.value) : []
+const productId = computed(() => String(route.params.id || ''))
+const product = computed(() => getProduct(productId.value))
+const { data: originChain, error: originChainError, status: originStatus } = await useFetch(
+  () => `/api/origins/by-product/${productId.value}`,
+  { watch: [productId] }
+)
+const currentOriginChain = computed(() =>
+  visibleOriginChain(originChain.value, productId.value, originStatus.value === 'pending')
 )
 const producerSlots = computed(() =>
   product.value ? producerSlotsForProduct(product.value) : []
@@ -70,29 +75,22 @@ const productDetailBody = computed(() => {
   return p.detail
 })
 
-function originPlace(slot: (typeof originSlots.value)[number]) {
-  const o = slot.origin
-  if (!o) return '产地档案待建'
-  const parts = [o.provinceName, o.cityName, o.countyName].filter(Boolean)
-  return parts.length ? parts.join(' / ') : '行政区名称待补'
-}
-
-function originAdcodeLine(slot: (typeof originSlots.value)[number]) {
-  const o = slot.origin
-  if (!o) return '行政区划代码待补'
-  const parts = [o.provinceAdcode, o.cityAdcode, o.countyAdcode].filter(Boolean)
-  return parts.length ? parts.join(' / ') : '行政区划代码待补'
-}
-
-if (!product.value) {
+if (import.meta.server && !product.value) {
   throw createError({ statusCode: 404, statusMessage: '物产不存在' })
 }
 
-useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
+useHead({
+  title: () => (product.value ? `${product.value.name} · 中国物产 · 辽宁试点` : '物产不存在')
+})
 </script>
 
 <template>
-  <div v-if="product" class="container page">
+  <div v-if="!product" class="container page">
+    <h1>物产不存在</h1>
+    <p class="muted">没有这条物产。可以回到物产库继续看。</p>
+    <NuxtLink class="btn btn-outline" to="/wuchan">回到物产库</NuxtLink>
+  </div>
+  <div v-else class="container page">
     <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
     <h1>{{ product.name }}</h1>
     <div class="badges">
@@ -185,37 +183,30 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
         <section class="panel card chain-section" id="origins">
           <h2>产地</h2>
           <p class="section-lead muted">
-            想从物产走进真实产地时，这里只展示已经建立关联的产地档案。
+            这里只展示已经发布的生产关联。市级目录、行政区归属都不会自动变成产地。
           </p>
-          <div v-if="originSlots.length" class="slot-list">
-            <article v-for="slot in originSlots" :key="slot.originId" class="slot">
+          <p v-if="originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
+          <p v-else-if="originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
+          <div v-else-if="currentOriginChain?.slots?.length" class="slot-list">
+            <article v-for="slot in currentOriginChain.slots" :key="slot.relationId" class="slot">
               <header>
-                <strong>{{ slot.origin?.name || '产地名称待补' }}</strong>
+                <NuxtLink v-if="slot.origin" :to="`/chandi/origin/${slot.origin.id}`">
+                  {{ slot.origin.name }}
+                </NuxtLink>
+                <strong v-else-if="slot.originPending">产地档案尚未发布</strong>
+                <strong v-else>产地档案待建</strong>
+                <span v-if="slot.demo" class="tag tag-sample">演示样例</span>
               </header>
-              <dl class="facts compact">
-                <div>
-                  <dt>行政区</dt>
-                  <dd>{{ originPlace(slot) }}</dd>
-                </div>
-                <div>
-                  <dt>行政区划</dt>
-                  <dd>{{ originAdcodeLine(slot) }}</dd>
-                </div>
-                <div>
-                  <dt>关系说明</dt>
-                  <dd>{{ slot.relationNote || '关系说明待补' }}</dd>
-                </div>
-                <div>
-                  <dt>影像资料</dt>
-                  <dd v-if="slot.media.length">{{ slot.media.length }} 条相关影像</dd>
-                  <dd v-else class="muted">影像待补充</dd>
-                </div>
-              </dl>
+              <p v-if="slot.origin" class="muted small">
+                {{ slot.origin.kind }} · {{ slot.origin.place }}
+              </p>
+              <p>{{ slot.note || '关系说明待补' }}</p>
+              <p class="muted small">{{ slot.sourceLabel }} · {{ slot.statusLabel }} · {{ slot.modeLabel }}</p>
             </article>
           </div>
           <div v-else class="empty" role="status">
             <strong>产地介绍待补充</strong>
-            <span>本条物产还没有关联到具体产地档案。市级目录不能代替真实产地故事。</span>
+            <span>本条物产还没有已发布的产地关联。市级目录不能代替真实产地。</span>
           </div>
         </section>
 

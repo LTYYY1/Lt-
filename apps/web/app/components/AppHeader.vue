@@ -4,7 +4,8 @@ const route = useRoute()
 const links: { to: string; label: string; match: (path: string, hash: string) => boolean }[] = [
   { to: '/', label: '首页', match: (path, hash) => path === '/' && hash !== '#china-map' },
   { to: '/#china-map', label: '地图', match: (path, hash) => path === '/' && hash === '#china-map' },
-  { to: '/wuchan', label: '物产库', match: (path) => path.startsWith('/wuchan') || path.startsWith('/chandi') },
+  { to: '/wuchan', label: '物产库', match: (path) => path.startsWith('/wuchan') || (path.startsWith('/chandi') && !path.startsWith('/chandi/origin')) },
+  { to: '/chandi/origin', label: '产地', match: (path) => path.startsWith('/chandi/origin') },
   { to: '/jijie', label: '物产日历', match: (path) => path.startsWith('/jijie') },
   { to: '/shengchanzhe', label: '生产者', match: (path) => path.startsWith('/shengchanzhe') },
   { to: '/laiyuan', label: '来源说明', match: (path) => path.startsWith('/laiyuan') }

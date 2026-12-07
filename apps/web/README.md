@@ -12,6 +12,37 @@
 - 市级目录：`/chandi/{cityAdcode}`（旧 slug 301）
 - 关系：详情业务链物产→产地→生产者；禁止 seed 反查
 
+## Phase 3 · 产地档案
+
+消费者路径：`/chandi/origin`、`/chandi/origin/{id}`。市级目录仍是 `/chandi/{六位 adcode}`。
+
+维护入口：`/weihu/chandi`。可新增和编辑产地（类型、行政区、位置和位置精度、来源依据、发布状态）、维护区域归属、建立/编辑/解除物产关联、管理媒体。不是生产者入驻。本地未配置口令时使用 `dev-origin-maintain`。
+
+### 数据存在哪里
+
+本仓库用 `cursor-cloud publish-app` 发布。目标环境是无持久磁盘的应用容器（`*.apps.grok.bot` 一类）。容器里的 SQLite 或上传目录在重新部署时会丢掉，所以不作为正式存储。
+
+`apps/web/cursor-app.json` 声明 `database: postgres`。发布时平台创建应用自己的 Postgres，并注入 `DATABASE_URL`。产地、区域归属、物产生产关联、上传媒体的字节都在这个库里。构建会执行 `node scripts/migrate.mjs`。
+
+| 环境 | 存储 | 重启进程 | 重新部署 |
+| --- | --- | --- | --- |
+| 已发布（有 `DATABASE_URL`） | 平台 Postgres，媒体为库内 bytea | 保留 | 保留 |
+| 本地 / 当前代理机（没有 `DATABASE_URL`） | `apps/web/.data/pglite` 文件库，媒体同样在库内 | 保留 | 不保留；正式环境不走这条路径 |
+
+演示数据在 `app/data/origins-demo.json`，首次建库导入，来源和数据模式都是 DEMO，名称标明「演示样例」。物产种子里的 `originIds` 只会被迁移成草稿关联，不会直接出现在消费者页面，也不能再当作写入入口。
+
+### 怎么验证
+
+```bash
+cd apps/web
+pnpm test
+# 另备一个 Postgres 后：
+DATABASE_URL='postgres://…' node --test --test-name-pattern 'postgres keeps' tests/origin-archive.test.mjs
+pnpm dev
+```
+
+维护界面保存后刷新仍在；停掉 `pnpm dev` 再启动，记录仍在。把 `DATABASE_URL` 指到独立 Postgres 时，删掉本地 `.data` 并新开连接，产地、归属、物产关联和媒体字节仍能读出。本次不发布生产库。
+
 ## Setup
 
 ```bash

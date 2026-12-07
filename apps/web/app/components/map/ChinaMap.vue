@@ -21,7 +21,8 @@ import {
   type AdministrativeLayerHandle
 } from './AdministrativeLayer'
 import { attachProductLayer, type ProductLayerHandle } from './ProductLayer'
-import { attachOriginLayer } from './OriginLayer'
+import { attachOriginLayer, type OriginLayerHandle } from './OriginLayer'
+import { originMatchesSelection } from '../../../server/origin/scope.mjs'
 import { attachProducerLayer } from './ProducerLayer'
 import { attachContentLayer } from './ContentLayer'
 import type { CrumbItem } from './MapBreadcrumb.vue'
@@ -34,6 +35,10 @@ const router = useRouter()
 const { loadAmap, state, errorMessage } = useAmapLoader()
 const { badgeLabel, isDemo } = useMapMode()
 const { products } = useCatalog()
+const { data: originIndex } = await useFetch('/api/origins', {
+  query: { provinceAdcode: LIAONING_ADCODE },
+  key: 'liaoning-public-origins'
+})
 
 const mapEl = ref<HTMLElement | null>(null)
 const query = ref('')
@@ -48,6 +53,7 @@ const drillError = ref('')
 let map: any = null
 let admin: AdministrativeLayerHandle | null = null
 let productLayer: ProductLayerHandle | null = null
+let originLayer: OriginLayerHandle | null = null
 let stubLayers: { destroy: () => void }[] = []
 /** Drop stale drill responses after newer navigation. */
 let navGeneration = 0
@@ -72,6 +78,21 @@ const catalogMatchCount = computed(() => {
   return filteredRegionProducts.value.length
 })
 
+const visibleOrigins = computed(() => {
+  const items = ((originIndex.value as { items?: Record<string, unknown>[] } | null)?.items || [])
+  if (!selection.value || selection.value.coverage !== 'pilot') return []
+  return items.filter((item) => originMatchesSelection(item, selection.value))
+})
+
+const originCatalogTo = computed(() => {
+  const current = selection.value
+  if (!current) return '/chandi/origin'
+  if (current.level === 'county') return `/chandi/origin?countyAdcode=${current.adcode}`
+  if (current.level === 'city') return `/chandi/origin?cityAdcode=${current.cityAdcode || current.adcode}`
+  if (current.level === 'province') return `/chandi/origin?provinceAdcode=${current.adcode}`
+  return '/chandi/origin'
+})
+
 const overviewProducts = computed(() =>
   filteredRegionProducts.value.slice(0, 5).map((p) => ({
     id: p.id,
@@ -90,6 +111,10 @@ watch(
   },
   { immediate: true }
 )
+
+watch(visibleOrigins, (items) => {
+  originLayer?.setData(items)
+})
 
 const toolbarDisabled = computed(() => state.value !== 'ready')
 
@@ -418,9 +443,15 @@ async function initMap() {
 
   productLayer = attachProductLayer(AMap, map)
   productLayer.setData(filteredRegionProducts.value)
+  originLayer = attachOriginLayer(AMap, map, {
+    onSelect(id: string) {
+      router.push(`/chandi/origin/${id}`)
+    }
+  })
+  originLayer.setData(visibleOrigins.value)
   stubLayers = [
     productLayer,
-    attachOriginLayer(AMap, map),
+    originLayer,
     attachProducerLayer(AMap, map),
     attachContentLayer(AMap, map)
   ]
@@ -437,6 +468,7 @@ onBeforeUnmount(() => {
   stubLayers.forEach((l) => l.destroy())
   stubLayers = []
   productLayer = null
+  originLayer = null
   admin = null
   if (map) {
     map.destroy()
@@ -503,6 +535,8 @@ onBeforeUnmount(() => {
         :catalog-match-count="catalogMatchCount"
         :view-level="viewLevel"
         :overview-products="overviewProducts"
+        :origins="visibleOrigins"
+        :origin-catalog-to="originCatalogTo"
         @enter-pilot="emit('enterPilot')"
         @open-city="openCity"
         @drill="panelDrill"

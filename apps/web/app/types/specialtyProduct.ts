@@ -191,28 +191,109 @@ export type ProductCategory = {
 }
 
 /**
- * Reserved origin entity (Phase 2: empty registry; slots still render by originId).
- * Nationally extensible — not Liaoning-shaped.
+ * Origin archive (Phase 3).
+ * A county or city is an administrative filter, never an origin record.
+ * `region` = 区域型产地; `site` = 具体基地（种植基地、农场等）.
+ * Coordinates are GCJ-02 only, matching the AMap basemap.
  */
+export const ORIGIN_TYPES = ['region', 'site'] as const
+export type OriginType = (typeof ORIGIN_TYPES)[number]
+
+export const ORIGIN_TYPE_LABELS: Record<OriginType, string> = {
+  region: '区域型产地',
+  site: '具体基地'
+}
+
+/** The only coordinate system stored or drawn. Do not mix WGS84 / BD-09. */
+export const COORDINATE_SYSTEM = 'GCJ-02' as const
+export type CoordinateSystem = typeof COORDINATE_SYSTEM
+
+/** How precise the stored point is. Independent of whether an admin code is filled in. */
+export const LOCATION_PRECISIONS = ['unknown', 'approximate', 'surveyed'] as const
+export type LocationPrecision = (typeof LOCATION_PRECISIONS)[number]
+
+export const LOCATION_PRECISION_LABELS: Record<LocationPrecision, string> = {
+  unknown: '位置精度 · 未标注',
+  approximate: '位置精度 · 大致位置',
+  surveyed: '位置精度 · 实测点位'
+}
+
+export type OriginEnvironment = {
+  climate: string | null
+  terrain: string | null
+  soil: string | null
+  water: string | null
+  notes: string | null
+}
+
 export type OriginRecord = {
   id: string
-  name: string | null
+  name: string
+  originType: OriginType
   provinceAdcode: string | null
   cityAdcode: string | null
   countyAdcode: string | null
-  provinceName?: string | null
-  cityName?: string | null
-  countyName?: string | null
-  summary?: string | null
-  recordStatus?: RecordStatus
-  dataMode?: DataMode
-  sourceType?: SourceType
+  provinceName: string | null
+  cityName: string | null
+  countyName: string | null
+  /** Human place description. Not a substitute for the admin codes. */
+  locationLabel: string | null
+  /** unknown | approximate | surveyed. Not inferred from the admin code. */
+  locationPrecision: LocationPrecision
+  locationPrecisionNote: string | null
+  longitude: number | null
+  latitude: number | null
+  coordinateSystem: CoordinateSystem | null
+  summary: string | null
+  introduction: string | null
+  environment: OriginEnvironment | null
+  /** Required and independent — same three axes as SpecialtyProduct. */
+  sourceType: SourceType
+  sourceNote: string | null
+  sources: SourceRef[]
+  recordStatus: RecordStatus
+  dataMode: DataMode
+  createdAt?: string
+  updatedAt?: string
 }
 
+/**
+ * Sole fact source for "this origin produces this product".
+ * Not implied by admin area, name similarity, or region membership.
+ * `originIds` on SpecialtyProduct is a legacy read projection only.
+ */
 export type ProductOriginRelation = {
+  id: string
   productId: string
   originId: string
-  relationNote?: string | null
+  relationNote: string | null
+  sourceType: SourceType
+  sourceNote: string | null
+  sources: SourceRef[]
+  recordStatus: RecordStatus
+  dataMode: DataMode
+  /** Set only by the originIds migration. Client writes must leave this null. */
+  migratedFrom: 'originIds' | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+/**
+ * "This site belongs to this regional origin."
+ * Independent from ProductOriginRelation — membership copies no products.
+ */
+export type OriginRegionMembership = {
+  id: string
+  siteOriginId: string
+  regionOriginId: string
+  relationNote: string | null
+  sourceType: SourceType
+  sourceNote: string | null
+  sources: SourceRef[]
+  recordStatus: RecordStatus
+  dataMode: DataMode
+  createdAt?: string
+  updatedAt?: string
 }
 
 export type ProducerProductRelation = {
