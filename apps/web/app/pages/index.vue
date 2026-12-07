@@ -31,15 +31,15 @@ useHead({
       <div class="hero-media" aria-hidden="true" />
       <div class="hero-scrim" />
       <div class="container hero-copy anim-rise">
-        <p class="hero-kicker">中国物产发现平台 · 辽宁试点 · {{ currentMonth }}月</p>
+        <p class="hero-kicker">中国物产 · {{ currentMonth }}月 · <span class="pilot-tag">辽宁试点</span></p>
         <h1>今天，中国哪里有好物？</h1>
         <p class="hero-lead">
-          以省级地图轻量浏览全国骨架，再走进真实产地与生产者。当前仅辽宁试点有可探索目录草稿——不作虚假全国繁荣。
+          地图只是入口：发现一个地方，认识那里的特色物产，再找到真实生产者。当前仅辽宁试点可走通路径——不作虚假全国繁荣。
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#china-map">打开中国物产地图</a>
-          <NuxtLink class="btn btn-ghost" to="/wuchan">辽宁物产库</NuxtLink>
-          <NuxtLink class="btn btn-ghost" to="/jijie">物产日历</NuxtLink>
+          <a class="btn btn-primary" href="#china-map">从地图发现地方</a>
+          <NuxtLink class="btn btn-ghost" to="/wuchan">认识物产</NuxtLink>
+          <NuxtLink class="btn btn-ghost" to="/shengchanzhe">找真实生产者</NuxtLink>
         </div>
       </div>
     </section>
@@ -48,10 +48,10 @@ useHead({
     <section id="china-map" class="section container anim-fade">
       <div class="section-head">
         <div>
-          <p class="eyebrow">中国物产 GIS</p>
-          <h2>省级空间入口</h2>
+          <p class="eyebrow">地图入口</p>
+          <h2>发现一个地方</h2>
           <p class="soft section-lead">
-            高德 DistrictLayer 省级行政区（非自研边界库）。点击辽宁进入试点发现；其余省域显示「试点未覆盖」。
+            点选省域开始：右侧呈现该地物产概览与下一步路径（物产 → 产地 → 生产者）。辽宁试点已覆盖；其余省域诚实空态。
           </p>
         </div>
       </div>
@@ -62,10 +62,10 @@ useHead({
     <section class="section container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">当季物产</p>
-          <h2>{{ currentMonth }}月目录参考</h2>
+          <p class="eyebrow">认识物产</p>
+          <h2>{{ currentMonth }}月在季参考</h2>
           <p class="soft section-lead">
-            辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录共 {{ meta.totalProducts }} 种 · {{ cities.length }} 城）。季节参考不等于生产者库存。
+            从地方走进物产内容。辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录草稿 {{ meta.totalProducts }} 种 · {{ cities.length }} 城）。季节参考不等于生产者库存。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/jijie">查看全年日历</NuxtLink>
@@ -85,9 +85,11 @@ useHead({
     <section id="liaoning-pilot" class="section container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">地方特色 · 辽宁试点</p>
-          <h2>十四城物产入口</h2>
-          <p class="soft section-lead">从城市进入区域目录草稿（Phase 2 深化内容已在物产库/产区页，此处不重建目录）。</p>
+          <p class="eyebrow">走进产地 · 辽宁试点</p>
+          <h2>十四城探索入口</h2>
+          <p class="soft section-lead">
+            城市是连接地图与物产的探索入口（亦可在地图下钻后打开产区页）。进入后继续找物产与生产者——不是货架陈列。
+          </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
       </div>
@@ -99,7 +101,7 @@ useHead({
           :to="`/chandi/${item.slug}`"
         >
           <strong>{{ item.city }}</strong>
-          <span>{{ item.count }} 种</span>
+          <span>探索产区 · {{ item.count }} 种物产</span>
         </NuxtLink>
       </div>
     </section>
@@ -108,10 +110,10 @@ useHead({
     <section class="section container">
       <div class="section-head">
         <div>
-          <p class="eyebrow">真实产地与生产者</p>
+          <p class="eyebrow">真实生产者（核心）</p>
           <h2>样例生产者入口</h2>
           <p class="soft section-lead">
-            样例/编辑虚构主体均带标签；视频位如实说明，不伪造实拍。共 {{ producers.length }} 个样例档案。
+            发现路径的终点是可核验的真实生产者。下列均为<strong>样例 / 公开资料整理</strong>，不是平台已核验入驻主体；视频位如实说明，不伪造实拍。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">全部生产者</NuxtLink>
@@ -123,9 +125,12 @@ useHead({
           class="producer-card card"
           :to="`/shengchanzhe/${p.id}`"
         >
-          <span class="tag" :class="p.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
-            {{ p.uiLabel }}
-          </span>
+          <div class="producer-tags">
+            <span class="tag" :class="p.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
+              {{ p.uiLabel }}
+            </span>
+            <span class="tag tag-public">公开资料 · 非核验入驻</span>
+          </div>
           <h3>{{ p.name }}</h3>
           <p class="soft">{{ p.location.text }}</p>
         </NuxtLink>
@@ -162,9 +167,19 @@ useHead({
 .hero-media {
   position: absolute;
   inset: 0;
+  /* Atmospheric regional landscape (Unsplash) — not a grocery/product collage */
   background:
-    url('https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=2000&q=80')
+    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=80')
       center/cover no-repeat;
+}
+
+.pilot-tag {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 0.78em;
+  letter-spacing: 0.04em;
 }
 
 .hero-scrim {
@@ -279,7 +294,7 @@ useHead({
 
 .city-chip span {
   color: var(--ink-muted);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
 }
 
 .producer-grid {
@@ -298,6 +313,17 @@ useHead({
 
 .producer-card:hover {
   border-color: var(--line-strong);
+}
+
+.producer-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.tag-public {
+  background: #eef2f1;
+  color: var(--ink-muted);
 }
 
 .producer-card h3 {

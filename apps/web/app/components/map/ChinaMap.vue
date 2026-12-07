@@ -51,34 +51,51 @@ const crumbs = computed<CrumbItem[]>(() =>
   }))
 )
 
+function matchesCategory(category: string) {
+  const cat = categoryId.value
+  if (cat === 'all') return true
+  if (cat === '果蔬') return category.startsWith('果蔬')
+  if (cat === '粮油') return category.startsWith('粮油')
+  if (cat === '加工') return category.includes('加工')
+  if (cat === '水产品') return category.includes('水产品')
+  return category.includes(cat)
+}
+
+function matchesSelectionRegion(p: { city: string; county?: string | null }) {
+  if (!selection.value || selection.value.coverage !== 'pilot') return false
+  if (selection.value.level === 'province' || selection.value.level === 'country') return true
+  if (selection.value.level === 'city') {
+    const cityKey = matchLiaoningCityName(selection.value.name) || selection.value.shortName
+    return p.city === cityKey || p.city.includes(selection.value.shortName)
+  }
+  const county = (p.county || '').replace(/[市区县]/g, '')
+  const target = selection.value.shortName.replace(/[市区县]/g, '')
+  if (county && (county.includes(target) || target.includes(county))) return true
+  const parentCity = trail.value.find((t) => t.level === 'city')
+  if (parentCity) {
+    const pk = matchLiaoningCityName(parentCity.name)
+    return pk ? p.city === pk : false
+  }
+  return false
+}
+
+const filteredRegionProducts = computed(() => {
+  if (!selection.value || selection.value.coverage !== 'pilot') return []
+  return products.filter((p) => matchesCategory(p.category) && matchesSelectionRegion(p))
+})
+
 const catalogMatchCount = computed(() => {
   if (!selection.value || selection.value.coverage !== 'pilot') return null
-  // Province-level: all Liaoning products; city: filter by city name; county: try county text match
-  const cat = categoryId.value
-  return products.filter((p) => {
-    if (cat === '果蔬' && !p.category.startsWith('果蔬')) return false
-    if (cat === '粮油' && !p.category.startsWith('粮油')) return false
-    if (cat === '加工' && !p.category.includes('加工')) return false
-    if (cat === '水产品' && !p.category.includes('水产品')) return false
-    if (selection.value?.level === 'city' || selection.value?.level === 'county') {
-      const cityKey = matchLiaoningCityName(selection.value.name) || selection.value.shortName
-      if (selection.value.level === 'city') {
-        return p.city === cityKey || p.city.includes(selection.value.shortName)
-      }
-      // county: match county field or city parent — still DEMO draft only
-      const county = (p.county || '').replace(/[市区县]/g, '')
-      const target = selection.value.shortName.replace(/[市区县]/g, '')
-      if (county && (county.includes(target) || target.includes(county))) return true
-      const parentCity = trail.value.find((t) => t.level === 'city')
-      if (parentCity) {
-        const pk = matchLiaoningCityName(parentCity.name)
-        return pk ? p.city === pk : false
-      }
-      return false
-    }
-    return true
-  }).length
+  return filteredRegionProducts.value.length
 })
+
+const overviewProducts = computed(() =>
+  filteredRegionProducts.value.slice(0, 5).map((p) => ({
+    id: p.id,
+    name: p.name,
+    city: p.city
+  }))
+)
 
 const toolbarDisabled = computed(() => state.value !== 'ready')
 
@@ -205,7 +222,18 @@ async function panelDrill() {
   }
 }
 
+function emphasizeLiaoningInPanel() {
+  selection.value = buildSelection({
+    level: 'province',
+    adcode: LIAONING_ADCODE,
+    name: '辽宁省'
+  })
+}
+
 async function initMap() {
+  // Panel can still show pilot overview without a live map
+  emphasizeLiaoningInPanel()
+
   const AMap = await loadAmap()
   if (!AMap || !mapEl.value) return
 
@@ -229,12 +257,6 @@ async function initMap() {
     attachContentLayer(AMap, map)
   ]
 
-  // Pilot emphasis in panel at national view
-  selection.value = buildSelection({
-    level: 'province',
-    adcode: LIAONING_ADCODE,
-    name: '辽宁省'
-  })
   admin.setSelectedAdcode(LIAONING_ADCODE)
 }
 
@@ -304,6 +326,7 @@ onBeforeUnmount(() => {
         :mode-label="badgeLabel"
         :catalog-match-count="catalogMatchCount"
         :view-level="viewLevel"
+        :overview-products="overviewProducts"
         @enter-pilot="emit('enterPilot')"
         @open-city="openCity"
         @drill="panelDrill"
@@ -322,7 +345,7 @@ onBeforeUnmount(() => {
 
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.85fr);
+  grid-template-columns: minmax(0, 1.95fr) minmax(260px, 1fr);
   gap: 1.15rem;
   align-items: stretch;
 }
@@ -331,13 +354,17 @@ onBeforeUnmount(() => {
   position: relative;
   overflow: hidden;
   min-height: 420px;
+  background:
+    radial-gradient(120% 90% at 70% 18%, rgba(42, 100, 96, 0.07), transparent 52%),
+    linear-gradient(180deg, #e7efeb 0%, #f4f7f5 55%, #eef2f0 100%);
+  border-color: #c9d6d1;
 }
 
 .map-canvas {
   width: 100%;
   height: min(58vh, 520px);
   min-height: 360px;
-  background: #eef2f0;
+  background: transparent;
 }
 
 .map-overlay {
@@ -391,6 +418,13 @@ onBeforeUnmount(() => {
 
   .map-canvas {
     height: 360px;
+  }
+}
+
+/* ~68% / 32% intent on wide desktops */
+@media (min-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 2.15fr) minmax(280px, 1fr);
   }
 }
 </style>

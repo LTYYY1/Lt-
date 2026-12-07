@@ -61,8 +61,7 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
     <div class="container bar">
       <NuxtLink to="/" class="brand">
         <span class="brand-mark">中国物产</span>
-        <span class="brand-split" aria-hidden="true">·</span>
-        <span class="brand-rest">辽宁发现</span>
+        <span class="pilot-chip">辽宁试点</span>
       </NuxtLink>
       <nav class="nav" aria-label="主导航">
         <NuxtLink
@@ -114,29 +113,34 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 
 .brand {
   font-family: var(--font-serif);
-  font-size: 1.12rem;
+  font-size: 1.18rem;
   font-weight: 650;
   letter-spacing: 0.02em;
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .brand-mark {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
-.brand-split {
-  opacity: 0.45;
-  font-weight: 400;
+.pilot-chip {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.brand-rest {
-  color: #9fd9d2;
-}
-
-.header.solid .brand-rest {
-  color: var(--teal);
+.header.solid .pilot-chip {
+  border-color: rgba(42, 100, 96, 0.28);
+  color: var(--teal-deep);
+  background: var(--teal-soft);
 }
 
 .nav {

@@ -40,10 +40,10 @@ function fillStyle(
   emphasizePilot: boolean
 ) {
   const adcode = normalizeAdcode(props.adcode || props.adcode_cit || props.adcode_pro)
-  if (selectedAdcode && adcode === selectedAdcode) return 'rgba(42, 100, 96, 0.48)'
-  if (hoveredAdcode && adcode === hoveredAdcode) return 'rgba(42, 100, 96, 0.3)'
-  if (emphasizePilot && isPilotAdcode(adcode)) return 'rgba(42, 100, 96, 0.22)'
-  return 'rgba(232, 239, 235, 0.72)'
+  if (selectedAdcode && adcode === selectedAdcode) return 'rgba(42, 100, 96, 0.42)'
+  if (hoveredAdcode && adcode === hoveredAdcode) return 'rgba(42, 100, 96, 0.2)'
+  if (emphasizePilot && isPilotAdcode(adcode)) return 'rgba(42, 100, 96, 0.18)'
+  return 'rgba(236, 242, 239, 0.78)'
 }
 
 /**
