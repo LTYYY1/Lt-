@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Product } from '../composables/useCatalog'
+import type { SpecialtyProduct } from '../types/specialtyProduct'
 
-const props = defineProps<{ product: Product; dense?: boolean }>()
+const props = defineProps<{ product: SpecialtyProduct; dense?: boolean }>()
 const { seasonLabel } = useCatalog()
 const season = computed(() => seasonLabel(props.product))
 
@@ -16,23 +16,31 @@ const toneByCategory: Record<string, string> = {
 
 const mediaTone = computed(
   () =>
-    toneByCategory[props.product.category] ||
+    toneByCategory[props.product.categoryPath] ||
     'linear-gradient(145deg, #e4ebe8 0%, #cfdad5 55%, #b3c3bc 100%)'
 )
+
+const placeLabel = computed(() => {
+  const p = props.product
+  return `${p.cityName}${p.countyName ? ` · ${p.countyName}` : ''}`
+})
 </script>
 
 <template>
   <NuxtLink :to="`/wuchan/${product.id}`" class="product-card card" :class="{ dense }">
     <div class="media" :style="{ background: mediaTone }" aria-hidden="true">
-      <span class="media-label">{{ product.category.split('·')[0] }}</span>
+      <span class="media-label">{{ product.categoryPath.split('·')[0] }}</span>
     </div>
     <div class="body">
       <div class="meta">
-        <span>{{ product.city }}{{ product.county ? ` · ${product.county}` : '' }}</span>
-        <span v-if="season" class="tag tag-season">{{ season }}</span>
+        <span>{{ placeLabel }}</span>
+        <SourceTypeBadge :source-type="product.sourceType" compact />
       </div>
       <h3>{{ product.name }}</h3>
-      <p class="soft">{{ product.category }}</p>
+      <p class="soft">{{ product.categoryPath }}</p>
+      <div v-if="season" class="season-row">
+        <span class="tag tag-season">{{ season }}</span>
+      </div>
     </div>
   </NuxtLink>
 </template>
@@ -87,6 +95,10 @@ h3 {
 p {
   margin: 0;
   font-size: 0.88rem;
+}
+
+.season-row {
+  margin-top: 0.55rem;
 }
 
 .dense .media {

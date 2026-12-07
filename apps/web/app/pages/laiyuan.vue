@@ -1,9 +1,18 @@
 <script setup lang="ts">
+import type { SourceType } from '../types/specialtyProduct'
+import { SOURCE_TYPES } from '../types/specialtyProduct'
+
 const { meta, producerMeta, products } = useCatalog()
 
-const sourced = computed(() => products.filter((p) => p.verificationStatus === 'sourced'))
-const estimated = computed(() => products.filter((p) => p.verificationStatus === 'estimated'))
-const unknown = computed(() => products.filter((p) => p.verificationStatus === 'unknown'))
+const sourced = computed(() => products.filter((p) => p.seasonStatus === 'sourced'))
+const estimated = computed(() => products.filter((p) => p.seasonStatus === 'estimated'))
+const unknown = computed(() => products.filter((p) => p.seasonStatus === 'unknown'))
+const bySourceType = computed(() =>
+  SOURCE_TYPES.map((type) => ({
+    type: type as SourceType,
+    count: products.filter((p) => p.sourceType === type).length
+  })).filter((row) => row.count > 0)
+)
 </script>
 
 <template>
@@ -11,8 +20,18 @@ const unknown = computed(() => products.filter((p) => p.verificationStatus === '
     <p class="eyebrow">证据与诚实规则</p>
     <h1>来源说明</h1>
     <p class="soft lead">
-      本站为辽宁试点目录草稿。媒体荣誉称号 ≠ 官方认证；名录/地标状态 ≠ 生产者在产证明；季节参考 ≠ 可售库存。
+      本站为辽宁试点目录草稿。媒体荣誉称号 ≠ 官方认证；名录/地标状态 ≠ 生产者在产证明；季节参考 ≠ 可售库存。物产全站须标 DEMO / 公开来源 / 生产者提交 / 平台已核验。
     </p>
+
+    <section class="panel card">
+      <h2>来源类型分布（物产）</h2>
+      <ul class="source-type-list">
+        <li v-for="row in bySourceType" :key="row.type">
+          <SourceTypeBadge :source-type="row.type" />
+          <span>{{ row.count }} 条</span>
+        </li>
+      </ul>
+    </section>
 
     <section class="panel card">
       <h2>主目录来源</h2>
@@ -101,6 +120,17 @@ ul {
   padding-left: 1.1rem;
   display: grid;
   gap: 0.45rem;
+}
+
+.source-type-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.source-type-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .stats {

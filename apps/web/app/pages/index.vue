@@ -5,7 +5,7 @@ const regionalSample = computed(() =>
   cities.map((city) => ({
     city,
     slug: cityToSlug(city),
-    count: products.filter((p) => p.city === city).length
+    count: products.filter((p) => p.cityName === city).length
   }))
 )
 const producerSample = computed(() => producers.slice(0, 4))

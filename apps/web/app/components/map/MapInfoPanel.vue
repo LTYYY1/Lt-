@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { MapCategoryId, MapSelection } from '../../services/map/MapDataService'
+import type { SourceType } from '../../types/specialtyProduct'
 
 export type OverviewProduct = {
   id: string
   name: string
   city: string
   county?: string | null
+  sourceType?: SourceType
+  categoryName?: string
 }
 
 const props = defineProps<{
@@ -94,13 +97,15 @@ const isCountyEmpty = computed(
       </p>
 
       <div v-if="overviewProducts.length" class="overview">
-        <p class="overview-label">本区物产概览（DEMO 草稿 · 非正式统计）</p>
+        <p class="overview-label">本区物产概览（按 adcode 筛选 · 非正式统计）</p>
         <ul>
           <li v-for="item in overviewProducts" :key="item.id">
             <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
             <span class="muted">
               · {{ item.county || item.city }}
+              <template v-if="item.categoryName"> · {{ item.categoryName }}</template>
             </span>
+            <SourceTypeBadge v-if="item.sourceType" :source-type="item.sourceType" compact />
           </li>
         </ul>
         <p v-if="catalogMatchCount != null && catalogMatchCount > overviewProducts.length" class="note muted">
@@ -266,7 +271,14 @@ h3 {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.35rem;
+  gap: 0.45rem;
+}
+
+.overview li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
 }
 
 .overview a {

@@ -1,7 +1,16 @@
 /**
  * Map business data facade — decoupled from AMap rendering.
  * DEMO: Liaoning pilot coverage only. No invented nationwide official statistics.
+ * Phase 2: specialty-product queries by adcode (see ProductCatalogService).
  */
+
+import {
+  filterSpecialtyProducts,
+  matchesAdcodeScope,
+  type ProductFilterInput
+} from '../product/ProductCatalogService'
+import type { SpecialtyProduct } from '../../types/specialtyProduct'
+import { normalizeAdcode as normalizeAdcodeUtil, provinceAdcodeOf as provinceAdcodeOfUtil } from '../../utils/adcode'
 
 export type MapMode = 'DEMO' | 'PRODUCTION'
 
@@ -145,14 +154,11 @@ export function isPilotAdcode(adcode: string | number | undefined | null) {
 }
 
 export function normalizeAdcode(adcode: string | number | undefined | null) {
-  if (adcode == null || adcode === '') return ''
-  return String(adcode).replace(/\D/g, '').padEnd(6, '0').slice(0, 6)
+  return normalizeAdcodeUtil(adcode)
 }
 
 export function provinceAdcodeOf(adcode: string | number | undefined | null) {
-  const code = normalizeAdcode(adcode)
-  if (!code) return ''
-  return `${code.slice(0, 2)}0000`
+  return provinceAdcodeOfUtil(adcode)
 }
 
 export function shortNameOf(name: string) {
@@ -246,6 +252,24 @@ export async function fetchDistrict(opts: {
   }
 }
 
+/**
+ * Filter specialty products for the current map selection (adcode primary key).
+ */
+export function listProductsForSelection(
+  products: SpecialtyProduct[],
+  selection: Pick<MapSelection, 'level' | 'adcode' | 'coverage'> | null,
+  opts?: { mapFilterGroup?: string | null; q?: string | null }
+) {
+  if (!selection || selection.coverage !== 'pilot') return [] as SpecialtyProduct[]
+  const input: ProductFilterInput = {
+    level: selection.level,
+    adcode: selection.adcode,
+    mapFilterGroup: opts?.mapFilterGroup || null,
+    q: opts?.q || null
+  }
+  return filterSpecialtyProducts(products, input)
+}
+
 export const MapDataService = {
   PROVINCE_RECORDS,
   MAP_CATEGORY_FILTERS,
@@ -260,7 +284,10 @@ export const MapDataService = {
   matchLiaoningCityName,
   coverageForAdcode,
   buildSelection,
-  fetchDistrict
+  fetchDistrict,
+  listProductsForSelection,
+  matchesAdcodeScope,
+  filterSpecialtyProducts
 }
 
 export default MapDataService

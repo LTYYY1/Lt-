@@ -11,7 +11,7 @@ if (!producer.value) {
 
 const cityGuess = computed(() => {
   const match = producer.value?.location.text.match(/辽宁省(.+?市)/)
-  return match?.[1]?.replace('市', '') || related.value[0]?.city || ''
+  return match?.[1]?.replace('市', '') || related.value[0]?.cityName || ''
 })
 
 useHead({ title: `${producer.value.name} · 辽宁物产发现` })

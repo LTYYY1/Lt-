@@ -1,5 +1,13 @@
 # 中国物产发现平台 · 辽宁试点（Nuxt）
 
+## Phase 2 · 特色物产
+
+- 书面模型：[`docs/specialty-product-model.md`](./docs/specialty-product-model.md)
+- 类型 / 来源枚举：`app/types/specialtyProduct.ts`
+- 品类体系：`app/data/liaoning-categories.json`
+- 种子（全部 `sourceType=DEMO` + 省/市/县 adcode）：`app/data/liaoning-catalog-seed.json`
+- 按 adcode 过滤：`app/services/product/ProductCatalogService.ts`（经 `MapDataService.listProductsForSelection`）
+
 ## Setup
 
 ```bash

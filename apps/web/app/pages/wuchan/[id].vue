@@ -10,6 +10,7 @@ const product = computed(() => getProduct(String(route.params.id)))
 const relatedProducers = computed(() =>
   product.value ? producersForProduct(product.value.id) : []
 )
+const hasOrigins = computed(() => (product.value?.originIds?.length || 0) > 0)
 
 const imageByCategory: Record<string, string> = {
   '果蔬·浆果': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=1400&q=80',
@@ -21,21 +22,31 @@ const imageByCategory: Record<string, string> = {
 
 const cover = computed(() =>
   product.value
-    ? imageByCategory[product.value.category] ||
+    ? imageByCategory[product.value.categoryPath] ||
       'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1400&q=80'
     : ''
 )
+
+const placeLabel = computed(() => {
+  if (!product.value) return ''
+  return `${product.value.cityName}${product.value.countyName ? ` · ${product.value.countyName}` : ''}`
+})
+
+const seasonText = computed(() => {
+  if (!product.value?.seasonMonths?.length) return '季节参考待补'
+  return `${product.value.seasonMonths.join('、')} 月`
+})
 
 if (!product.value) {
   throw createError({ statusCode: 404, statusMessage: '物产不存在' })
 }
 
-useHead({ title: `${product.value.name} · 辽宁物产发现` })
+useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
 </script>
 
 <template>
   <div v-if="product" class="container page">
-    <p class="eyebrow">物产库 · {{ product.city }}</p>
+    <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
     <h1>{{ product.name }}</h1>
     <div class="badges">
       <SeasonBadge :product="product" />
@@ -49,25 +60,76 @@ useHead({ title: `${product.value.name} · 辽宁物产发现` })
         </figure>
 
         <section class="panel card">
-          <h2>简介</h2>
+          <h2>品类与季节</h2>
+          <dl class="facts">
+            <div>
+              <dt>品类</dt>
+              <dd>{{ product.categoryPath }}（{{ product.categoryName }}）</dd>
+            </div>
+            <div v-if="product.variety">
+              <dt>品种</dt>
+              <dd>{{ product.variety }}</dd>
+            </div>
+            <div>
+              <dt>季节参考</dt>
+              <dd>
+                {{ seasonText }}
+                <span class="muted">
+                  ·
+                  {{
+                    product.seasonStatus === 'sourced'
+                      ? '有来源'
+                      : product.seasonStatus === 'estimated'
+                        ? '待核验'
+                        : '未核验'
+                  }}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>行政区划</dt>
+              <dd>
+                {{ product.provinceName }} / {{ product.cityName }}
+                <template v-if="product.countyName"> / {{ product.countyName }}</template>
+                <span class="muted">
+                  · adcode {{ product.provinceAdcode }} / {{ product.cityAdcode }}
+                  <template v-if="product.countyAdcode"> / {{ product.countyAdcode }}</template>
+                  <template v-else> / 区县未挂接</template>
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <p class="note muted">季节参考仅供发现，不代表生产者可售库存。</p>
+        </section>
+
+        <section class="panel card">
+          <h2>详情</h2>
           <p class="soft">
-            {{ product.summary === '资料待补' ? `${product.city}${product.county ? ` · ${product.county}` : ''}。` : product.summary }}
-            <template v-if="product.seasonMonths.length">
-              产季参考月份：{{ product.seasonMonths.join('、') }} 月。
-            </template>
-            季节信息仅供发现参考，不代表可售库存。
+            {{ product.summary === '资料待补' ? `${placeLabel}。` : product.summary }}
           </p>
-          <p v-if="product.giOrCatalogNotes" class="notes">{{ product.giOrCatalogNotes }}</p>
+          <p class="detail">{{ product.detail }}</p>
+          <p v-if="product.catalogNotes" class="notes">{{ product.catalogNotes }}</p>
         </section>
       </div>
 
       <aside class="side">
         <section class="panel card">
-          <h3>产地</h3>
-          <p>
-            <strong>{{ product.city }}{{ product.county ? ` · ${product.county}` : '' }}</strong>
+          <h3>真实产地关联</h3>
+          <template v-if="hasOrigins">
+            <p class="soft">已关联 {{ product.originIds.length }} 处产地（下阶段展开）。</p>
+          </template>
+          <div v-else class="empty" role="status">
+            <strong>待补充</strong>
+            <span>
+              本阶段仅预留产地关系（originIds 为空）。不会用上级城市或其他区县物产顶替。
+            </span>
+          </div>
+          <p class="admin-line muted">
+            展示归属：{{ placeLabel }}
           </p>
-          <NuxtLink class="btn btn-teal" :to="`/chandi/${cityToSlug(product.city)}`">进入产区页</NuxtLink>
+          <NuxtLink class="btn btn-outline" :to="`/chandi/${cityToSlug(product.cityName)}`">
+            打开市级产区入口
+          </NuxtLink>
         </section>
 
         <section class="panel card">
@@ -80,11 +142,15 @@ useHead({ title: `${product.value.name} · 辽宁物产发现` })
               </span>
             </li>
           </ul>
-          <p v-else class="muted">暂无关联样例生产者</p>
+          <p v-else class="muted">暂无关联样例生产者（producerIds 待真实生产者阶段填充）</p>
         </section>
 
         <section class="panel card">
           <h3>来源 / 证据线索</h3>
+          <p class="source-note">
+            <SourceTypeBadge :source-type="product.sourceType" />
+            <span v-if="product.sourceNote" class="muted">{{ product.sourceNote }}</span>
+          </p>
           <ul class="list sources">
             <li v-for="(s, idx) in product.sources" :key="idx">
               <a v-if="s.url" :href="s.url" target="_blank" rel="noopener noreferrer">{{ s.title }}</a>
@@ -145,12 +211,67 @@ h1 {
   font-size: 1.05rem;
 }
 
+.facts {
+  margin: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.facts div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.facts dt {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.detail {
+  margin: 0.75rem 0 0;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
 .notes {
   margin: 0.85rem 0 0;
   padding-top: 0.85rem;
   border-top: 1px solid var(--line);
   color: var(--ink-soft);
   font-size: 0.92rem;
+}
+
+.note {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+}
+
+.empty {
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+
+.admin-line {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+}
+
+.source-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.86rem;
 }
 
 .list {
