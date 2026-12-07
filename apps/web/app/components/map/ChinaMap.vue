@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import {
   buildSelection,
+  fetchDistrict,
   getProvinceByAdcode,
   LIAONING_ADCODE,
   matchLiaoningCityName,
   provinceAdcodeOf,
   searchProvinces,
   shortNameOf,
+  type DistrictBoundary,
   type MapCategoryId,
   type MapSelection
 } from '../../services/map/MapDataService'
@@ -38,10 +40,14 @@ const selection = ref<MapSelection | null>(null)
 const hoveredName = ref('')
 const viewLevel = ref<'country' | 'province' | 'city'>('country')
 const trail = ref<{ adcode: string; name: string; level: 'province' | 'city' }[]>([])
+const drillLoading = ref(false)
+const drillError = ref('')
 
 let map: any = null
 let admin: AdministrativeLayerHandle | null = null
 let stubLayers: { destroy: () => void }[] = []
+/** Drop stale drill responses after newer navigation. */
+let navGeneration = 0
 
 const crumbs = computed<CrumbItem[]>(() =>
   trail.value.map((t) => ({
@@ -123,8 +129,23 @@ function onHover(payload: AdminClickPayload | null) {
   hoveredName.value = payload?.name || ''
 }
 
+async function loadBoundary(adcode: string): Promise<DistrictBoundary | null> {
+  drillLoading.value = true
+  drillError.value = ''
+  try {
+    const res = await fetchDistrict({ keywords: adcode, subdistrict: 0, extensions: 'all' })
+    if (!res.ok) {
+      drillError.value = res.message
+      return null
+    }
+    return res.district
+  } finally {
+    drillLoading.value = false
+  }
+}
+
 async function onMapClick(payload: AdminClickPayload | null) {
-  if (!payload || !admin) return
+  if (!payload || !admin || state.value !== 'ready') return
   selection.value = selectionFromPayload(payload)
   admin.setSelectedAdcode(payload.adcode)
 
@@ -137,8 +158,17 @@ async function onMapClick(payload: AdminClickPayload | null) {
 }
 
 async function drillToProvince(adcode: string, name: string) {
-  if (!admin) return
-  await admin.showProvince(adcode, name)
+  if (!admin || state.value !== 'ready') {
+    drillError.value = '地图尚未就绪，无法下钻'
+    return
+  }
+  const gen = ++navGeneration
+  const boundary = await loadBoundary(adcode)
+  if (gen !== navGeneration) return
+  if (!boundary) return
+
+  await admin.showProvince(adcode, name, boundary)
+  if (gen !== navGeneration) return
   viewLevel.value = 'province'
   trail.value = [{ adcode, name, level: 'province' }]
   selection.value = buildSelection({
@@ -150,13 +180,30 @@ async function drillToProvince(adcode: string, name: string) {
 }
 
 async function drillToCity(adcode: string, name: string) {
-  if (!admin) return
+  if (!admin || state.value !== 'ready') {
+    drillError.value = '地图尚未就绪，无法下钻'
+    return
+  }
+  const gen = ++navGeneration
   const province = trail.value.find((t) => t.level === 'province')
   const provinceAdcode = province?.adcode || provinceAdcodeOf(adcode)
-  await admin.showCity(adcode, name, provinceAdcode)
+  const boundary = await loadBoundary(adcode)
+  if (gen !== navGeneration) return
+  if (!boundary) return
+
+  await admin.showCity(adcode, name, provinceAdcode, boundary)
+  if (gen !== navGeneration) return
   viewLevel.value = 'city'
   trail.value = [
-    ...(province ? [province] : [{ adcode: provinceAdcode, name: getProvinceByAdcode(provinceAdcode)?.name || provinceAdcode, level: 'province' as const }]),
+    ...(province
+      ? [province]
+      : [
+          {
+            adcode: provinceAdcode,
+            name: getProvinceByAdcode(provinceAdcode)?.name || provinceAdcode,
+            level: 'province' as const
+          }
+        ]),
     { adcode, name, level: 'city' }
   ]
   const cityKey = matchLiaoningCityName(name)
@@ -171,6 +218,9 @@ async function drillToCity(adcode: string, name: string) {
 
 async function goCountry() {
   if (!admin) return
+  navGeneration += 1
+  drillError.value = ''
+  drillLoading.value = false
   await admin.showCountry()
   viewLevel.value = 'country'
   trail.value = []
@@ -312,10 +362,17 @@ onBeforeUnmount(() => {
           <p class="soft">正在加载高德地图…</p>
         </div>
 
+        <div v-else-if="drillLoading" class="map-chip subtle" role="status">
+          正在通过服务端拉取行政区边界…
+        </div>
+        <div v-else-if="drillError" class="map-chip error" role="alert">
+          下钻 / 适配失败：{{ drillError }}
+        </div>
+
         <p class="attrib muted">
           © 高德地图 · {{ badgeLabel }}
           <span v-if="isDemo"> · 试点草稿，非官方物产统计</span>
-          · 支持省→市→区县下钻
+          · 支持省→市→区县下钻 · 边界适配走服务端 Web Service
         </p>
       </div>
 
@@ -403,6 +460,30 @@ onBeforeUnmount(() => {
   background: var(--bg-subtle);
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
+}
+
+.map-chip {
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: 2.1rem;
+  z-index: 3;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  background: rgba(246, 247, 245, 0.94);
+  border: 1px solid var(--line);
+}
+
+.map-chip.subtle {
+  color: var(--ink-muted);
+}
+
+.map-chip.error {
+  color: var(--teal-deep);
+  border-color: rgba(42, 100, 96, 0.35);
+  background: var(--teal-soft);
 }
 
 .attrib {

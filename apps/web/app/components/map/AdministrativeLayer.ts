@@ -3,6 +3,7 @@ import {
   isPilotAdcode,
   normalizeAdcode,
   shortNameOf,
+  type DistrictBoundary,
   type MapLevel
 } from '../../services/map/MapDataService'
 
@@ -47,8 +48,9 @@ function fillStyle(
 }
 
 /**
- * Multi-level administrative explorer using AMap DistrictLayer only
- * (Country / Province). No unofficial boundary datasets.
+ * Multi-level administrative explorer using AMap DistrictLayer for display
+ * (Country / Province). Fit / boundary geometry comes from server Web Service
+ * payloads — never AMap.DistrictSearch / restapi from the browser.
  *
  * country → DistrictLayer.Country depth 1
  * province → DistrictLayer.Province depth 1 (cities)
@@ -63,6 +65,8 @@ export function attachAdministrativeLayer(
   let selectedAdcode: string | null = null
   let view: ViewState = { level: 'country' }
   let layer: any = null
+  /** Ignore stale async fits after newer navigation. */
+  let fitGeneration = 0
 
   function childLevel(): MapLevel {
     if (view.level === 'country') return 'province'
@@ -162,40 +166,46 @@ export function attachAdministrativeLayer(
     map.add(layer)
   }
 
-  async function fitToAdcode(adcode: string, fallbackZoom: number) {
-    await new Promise<void>((resolve) => {
-      AMap.plugin('AMap.DistrictSearch', () => {
-        const search = new AMap.DistrictSearch({
-          extensions: 'all',
-          subdistrict: 0
-        })
-        search.search(adcode, (status: string, result: any) => {
-          try {
-            if (status === 'complete' && result?.districtList?.[0]) {
-              const district = result.districtList[0]
-              if (district.center) {
-                const zoom =
-                  view.level === 'country' ? 4.2 : view.level === 'province' ? 7.2 : fallbackZoom
-                map.setZoomAndCenter(zoom, [district.center.lng, district.center.lat])
-              }
-              if (district.boundaries?.length) {
-                const bounds = new AMap.Bounds(
-                  district.boundaries[0][0],
-                  district.boundaries[0][0]
-                )
-                district.boundaries.forEach((ring: any[]) => {
-                  ring.forEach((lnglat: any) => bounds.extend(lnglat))
-                })
-                map.setBounds(bounds, false, [24, 24, 24, 24])
-              }
-            }
-          } catch {
-            /* ignore fit errors */
-          }
-          resolve()
-        })
-      })
-    })
+  /**
+   * Fit viewport using official Web Service boundaries (from /api/map/district).
+   * Does not call AMap.DistrictSearch or restapi from the client.
+   */
+  function fitToBoundary(district: DistrictBoundary | null | undefined, fallbackZoom: number) {
+    const gen = ++fitGeneration
+    if (!district) return
+
+    try {
+      if (district.center) {
+        const zoom = view.level === 'country' ? 4.2 : view.level === 'province' ? 7.2 : fallbackZoom
+        if (gen !== fitGeneration) return
+        map.setZoomAndCenter(zoom, district.center)
+      }
+
+      const rings = district.boundaries
+      if (!rings?.length) return
+
+      let minLng = Infinity
+      let minLat = Infinity
+      let maxLng = -Infinity
+      let maxLat = -Infinity
+      for (const ring of rings) {
+        for (const [lng, lat] of ring) {
+          if (lng < minLng) minLng = lng
+          if (lat < minLat) minLat = lat
+          if (lng > maxLng) maxLng = lng
+          if (lat > maxLat) maxLat = lat
+        }
+      }
+      if (!Number.isFinite(minLng) || !Number.isFinite(minLat)) return
+
+      const sw = new AMap.LngLat(minLng, minLat)
+      const ne = new AMap.LngLat(maxLng, maxLat)
+      const bounds = new AMap.Bounds(sw, ne)
+      if (gen !== fitGeneration) return
+      map.setBounds(bounds, false, [24, 24, 24, 24])
+    } catch {
+      /* ignore fit geometry errors */
+    }
   }
 
   const onMove = (ev: any) => {
@@ -227,19 +237,25 @@ export function attachAdministrativeLayer(
       applyStyles()
     },
     async showCountry() {
+      fitGeneration += 1
       view = { level: 'country' }
       selectedAdcode = null
       mountLayer()
       map.setZoomAndCenter(4.2, [104.2, 35.8])
     },
-    async showProvince(adcode: string, name: string) {
+    async showProvince(adcode: string, name: string, boundary?: DistrictBoundary | null) {
       const code = normalizeAdcode(adcode)
       view = { level: 'province', adcode: code, name: name || shortNameOf(code) }
       selectedAdcode = null
       mountLayer()
-      await fitToAdcode(code, 7.2)
+      fitToBoundary(boundary, 7.2)
     },
-    async showCity(adcode: string, name: string, provinceAdcode: string) {
+    async showCity(
+      adcode: string,
+      name: string,
+      provinceAdcode: string,
+      boundary?: DistrictBoundary | null
+    ) {
       const code = normalizeAdcode(adcode)
       view = {
         level: 'city',
@@ -249,9 +265,10 @@ export function attachAdministrativeLayer(
       }
       selectedAdcode = null
       mountLayer()
-      await fitToAdcode(code, 9.2)
+      fitToBoundary(boundary, 9.2)
     },
     destroy() {
+      fitGeneration += 1
       map.off('mousemove', onMove)
       map.off('click', onClick)
       destroyLayer()

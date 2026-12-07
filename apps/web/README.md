@@ -5,7 +5,7 @@
 ```bash
 pnpm install
 cp .env.example .env
-# 填入 AMAP_WEB_KEY=...（推荐）或 NUXT_PUBLIC_AMAP_KEY=...
+# 填入 AMAP_WEB_KEY=...（JS 底图）与 AMAP_WEB_SERVICE_KEY=...（区划 Web 服务）
 # 勿提交 .env / 真实 Key
 ```
 
@@ -16,34 +16,40 @@ NUXT_TELEMETRY_DISABLED=1 pnpm run dev
 # http://127.0.0.1:3000
 ```
 
-无 Key 时首页地图区显示明确缺 Key 空态；有 Key 时加载高德 `DistrictLayer.Country` 省级图层。
+无 JS Key 时底图显示缺 Key 空态；有 JS Key 无 Web Service Key 时底图可加载，但省→市下钻适配会诚实失败。
 
 ## Map env
 
-| Variable | Role |
-| --- | --- |
-| `AMAP_WEB_KEY` | **推荐**：Cursor secrets / 服务端 `process.env` |
-| `AMAP_SECURITY_CODE` | 可选安全密钥 |
-| `MAP_MODE` | `DEMO`（默认）或 `PRODUCTION` |
-| `NUXT_PUBLIC_AMAP_KEY` | 本地 Nuxt 惯例别名 |
-| `NUXT_PUBLIC_AMAP_SECURITY_CODE` | 本地安全密钥别名 |
-| `NUXT_PUBLIC_MAP_MODE` | 本地模式别名 |
+| Variable | Role | Browser? |
+| --- | --- | --- |
+| `AMAP_WEB_KEY` | JS API 底图 / DistrictLayer（Cursor Secrets） | via `/api/map-config` only |
+| `AMAP_SECURITY_CODE` | 可选 JS 安全密钥 | via `/api/map-config` |
+| `AMAP_WEB_SERVICE_KEY` | **Web 服务**行政区域查询（私有） | **Never** |
+| `NUXT_PUBLIC_AMAP_KEY` | JS Key 本地别名 | yes (Nuxt public) |
+| `MAP_MODE` / `NUXT_PUBLIC_MAP_MODE` | `DEMO` \| `PRODUCTION` | public mode badge |
 
-### Config read chain (`GET /api/map-config`)
+### Config read chain
 
-1. `process.env.AMAP_WEB_KEY` → `runtimeConfig.amapWebKey` → `process.env.NUXT_PUBLIC_AMAP_KEY` → `runtimeConfig.public.amapKey`
-2. Same pattern for security code (`AMAP_SECURITY_CODE` …)
-3. Mode: `MAP_MODE` → `runtimeConfig.mapMode` → `NUXT_PUBLIC_MAP_MODE` → `runtimeConfig.public.mapMode` → `DEMO`
+**JS Key (`/api/map-config`):**  
+`AMAP_WEB_KEY` → `runtimeConfig.amapWebKey` → `NUXT_PUBLIC_AMAP_KEY` → `runtimeConfig.public.amapKey`
 
-`nuxt.config` seeds private `amapWebKey` / `amapSecurityCode` / `mapMode` from the plain env names at config load. Client never hardcodes a Key; it only consumes `/api/map-config`.
+**Web Service Key (server only):**  
+`process.env.AMAP_WEB_SERVICE_KEY` → `runtimeConfig.amapWebServiceKey`  
+→ used only inside `GET /api/map/district` when calling `restapi.amap.com`.  
+Never on `runtimeConfig.public`, never in `/api/map-config`, never in district JSON.
 
-### Run check
+### District drill
+
+Client `MapDataService.fetchDistrict` → `GET /api/map/district` → official district API.  
+`AdministrativeLayer` fits with returned boundaries; **no** browser `AMap.DistrictSearch` / `restapi.amap.com`.
+
+### Run check (no secrets in output logs)
 
 ```bash
-cd apps/web
-AMAP_WEB_KEY=your-key MAP_MODE=DEMO NUXT_TELEMETRY_DISABLED=1 pnpm run dev
-curl -s http://127.0.0.1:3000/api/map-config
-# expect: "hasKey": true  (and amapKey present; do not commit real values)
-```
+# JS key presence (value itself is returned for AMap JS — treat carefully locally)
+curl -s http://127.0.0.1:3000/api/map-config | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d); console.log({hasKey:j.hasKey,hasServiceKeyField:'amapWebServiceKey' in j})})"
 
-Without Key → `"hasKey": false`.
+# District proxy without printing key
+curl -s 'http://127.0.0.1:3000/api/map/district?keywords=210000&subdistrict=0&extensions=all' \
+  | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d); console.log({ok:j.ok,code:j.code||null,hasKeyField:JSON.stringify(j).includes('amapWebServiceKey')||/\"key\"\s*:/.test(JSON.stringify(j))})})"
+```

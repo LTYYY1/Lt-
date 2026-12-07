@@ -10,9 +10,11 @@ export default defineNuxtConfig({
     // Nuxt also accepts NUXT_AMAP_WEB_KEY / NUXT_AMAP_SECURITY_CODE / NUXT_MAP_MODE overrides.
     amapWebKey: process.env.AMAP_WEB_KEY || '',
     amapSecurityCode: process.env.AMAP_SECURITY_CODE || '',
+    // Web Service Key — private only. Never mirror into runtimeConfig.public or map-config.
+    amapWebServiceKey: process.env.AMAP_WEB_SERVICE_KEY || '',
     mapMode: process.env.MAP_MODE || 'DEMO',
     public: {
-      // Local Nuxt convention aliases
+      // Local Nuxt convention aliases (JS Web Key only — not Web Service Key)
       amapKey: process.env.NUXT_PUBLIC_AMAP_KEY || '',
       amapSecurityCode: process.env.NUXT_PUBLIC_AMAP_SECURITY_CODE || '',
       mapMode: process.env.NUXT_PUBLIC_MAP_MODE || process.env.MAP_MODE || 'DEMO'

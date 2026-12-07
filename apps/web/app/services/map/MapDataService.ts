@@ -189,6 +189,63 @@ export function buildSelection(partial: {
   }
 }
 
+/** Client DTO from GET /api/map/district (no secrets). */
+export type DistrictBoundary = {
+  adcode: string
+  name: string
+  level: string
+  center: [number, number] | null
+  boundaries: [number, number][][]
+  children: { adcode: string; name: string; level: string; center: [number, number] | null }[]
+}
+
+export type DistrictApiOk = {
+  ok: true
+  cached: boolean
+  district: DistrictBoundary
+}
+
+export type DistrictApiErr = {
+  ok: false
+  code: 'missing-service-key' | 'upstream' | 'not-found' | 'invalid'
+  message: string
+}
+
+export type DistrictApiResult = DistrictApiOk | DistrictApiErr
+
+/**
+ * Stepwise district lookup via our Nuxt server only.
+ * Never call restapi.amap.com from the browser; never send/receive Web Service Key.
+ */
+export async function fetchDistrict(opts: {
+  keywords: string
+  /** 0 = self only (fit); 1 = next admin level children */
+  subdistrict?: number
+  extensions?: 'base' | 'all'
+}): Promise<DistrictApiResult> {
+  const keywords = opts.keywords.trim()
+  if (!keywords) {
+    return { ok: false, code: 'invalid', message: '缺少行政区 keywords' }
+  }
+  try {
+    return await $fetch<DistrictApiResult>('/api/map/district', {
+      query: {
+        keywords,
+        subdistrict: opts.subdistrict ?? 0,
+        extensions: opts.extensions ?? 'all'
+      }
+    })
+  } catch (err: any) {
+    const data = err?.data as DistrictApiResult | undefined
+    if (data && typeof data === 'object' && 'ok' in data) return data
+    return {
+      ok: false,
+      code: 'upstream',
+      message: '行政区服务不可用（请确认 AMAP_WEB_SERVICE_KEY 与网络）'
+    }
+  }
+}
+
 export const MapDataService = {
   PROVINCE_RECORDS,
   MAP_CATEGORY_FILTERS,
@@ -202,7 +259,8 @@ export const MapDataService = {
   shortNameOf,
   matchLiaoningCityName,
   coverageForAdcode,
-  buildSelection
+  buildSelection,
+  fetchDistrict
 }
 
 export default MapDataService
