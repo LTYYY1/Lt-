@@ -3,6 +3,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
   css: ['~/assets/css/main.css'],
+  // Keep component names = filenames (ChinaMap, not MapChinaMap)
+  components: [{ path: '~/components', pathPrefix: false }],
   runtimeConfig: {
     // Bound via Cursor secrets as AMAP_WEB_KEY / AMAP_SECURITY_CODE (runtime override)
     amapWebKey: '',
