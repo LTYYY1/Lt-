@@ -9,7 +9,12 @@ import {
   createMembership,
   createOrigin,
   createRelation,
+  deleteMembership,
+  deleteRelation,
+  getMembership,
+  getOrigin,
   importDemoBundle,
+  listMemberships,
   listRelations,
   migrateOriginIds,
   originIdDrift,
@@ -20,6 +25,8 @@ import {
   readMediaBlob,
   rejectOriginIdsWrite,
   splitConsumerMedia,
+  updateMembership,
+  updateOrigin,
   updateRelation
 } from '../server/origin/archive.mjs'
 import { applyMigrations, databaseUrl, openPgliteRunner, openPgRunner } from '../server/origin/sql.mjs'
@@ -366,6 +373,82 @@ test('file database keeps origins, relations, membership and media after reopen'
   } finally {
     await again.close()
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('unlinking one fact does not delete or copy the other two', async () => {
+  const ctx = await tempDb()
+  try {
+    await createOrigin(ctx.db, regionInput({ id: 'iso-region', name: '隔离区域' }))
+    await createOrigin(ctx.db, regionInput({ id: 'iso-site', name: '隔离基地', originType: 'site', locationPrecision: 'surveyed' }))
+    const siteRelation = await createRelation(
+      ctx.db,
+      {
+        productId: 'ln-pj-crab',
+        originId: 'iso-site',
+        relationNote: '只属于基地',
+        sourceType: 'PUBLIC_SOURCE',
+        recordStatus: 'published',
+        dataMode: 'PRODUCTION',
+        sources: [{ title: '基地生产关系', url: null }]
+      },
+      { knownProductIds: catalogIds }
+    )
+    const membership = await createMembership(ctx.db, {
+      siteOriginId: 'iso-site',
+      regionOriginId: 'iso-region',
+      relationNote: '仅归属',
+      sourceType: 'PUBLIC_SOURCE',
+      recordStatus: 'published',
+      dataMode: 'PRODUCTION',
+      sources: [{ title: '归属依据', url: null }]
+    })
+    assert.deepEqual((await listRelations(ctx.db, { originId: 'iso-region' })).map((row) => row.productId), [])
+    const edited = await updateMembership(ctx.db, membership.id, {
+      relationNote: '归属说明已改',
+      recordStatus: 'published'
+    })
+    assert.equal(edited.relationNote, '归属说明已改')
+    assert.equal((await listRelations(ctx.db, { originId: 'iso-site' })).length, 1)
+
+    await deleteRelation(ctx.db, siteRelation.id)
+    assert.equal(await getOrigin(ctx.db, 'iso-site') && true, true)
+    assert.equal(await getOrigin(ctx.db, 'iso-region') && true, true)
+    assert.ok(await getMembership(ctx.db, membership.id))
+    assert.equal((await listRelations(ctx.db, { originId: 'iso-site' })).length, 0)
+    assert.equal((await listRelations(ctx.db, { originId: 'iso-region' })).length, 0)
+
+    const again = await createRelation(
+      ctx.db,
+      {
+        productId: 'ln-pj-crab',
+        originId: 'iso-site',
+        sourceType: 'PLATFORM_VERIFIED',
+        recordStatus: 'published',
+        dataMode: 'PRODUCTION',
+        sources: [{ title: '复核后的生产关系', url: null }]
+      },
+      { knownProductIds: catalogIds }
+    )
+    await updateRelation(ctx.db, again.id, { relationNote: '关联说明已改' })
+    await deleteMembership(ctx.db, membership.id)
+    assert.equal(await getMembership(ctx.db, membership.id), null)
+    assert.equal((await listMemberships(ctx.db, { originId: 'iso-site' })).length, 0)
+    const kept = await listRelations(ctx.db, { originId: 'iso-site' })
+    assert.deepEqual(kept.map((row) => row.productId), ['ln-pj-crab'])
+    assert.equal(kept[0].relationNote, '关联说明已改')
+    assert.ok(await getOrigin(ctx.db, 'iso-region'))
+
+    await updateOrigin(ctx.db, 'iso-region', { recordStatus: 'archived', locationPrecision: 'unknown' })
+    const visible = await publicOriginList(ctx.db, { cityAdcode: '211100' })
+    assert.equal(visible.items.some((item) => item.id === 'iso-region'), false)
+    assert.equal(visible.items.some((item) => item.id === 'iso-site'), true)
+    await updateOrigin(ctx.db, 'iso-site', { recordStatus: 'draft' })
+    const afterDraft = await publicOriginList(ctx.db, { cityAdcode: '211100' })
+    assert.equal(afterDraft.items.some((item) => item.id === 'iso-site'), false)
+    assert.equal(await publicOriginDetail(ctx.db, 'iso-site', catalogMap), null)
+  } finally {
+    await ctx.close()
   }
 })
 
