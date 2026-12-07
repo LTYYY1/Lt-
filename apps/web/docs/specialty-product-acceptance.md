@@ -26,12 +26,19 @@
 3. **adcode 路由**  
    - 市级目录 URL 为 `/chandi/210100` 形式  
    - `/chandi/shenyang` 会重定向到 adcode  
+   - `/chandi/211`、`/chandi/2101` → 404（不补零成辽阳/沈阳）  
    - 首页十四城、地图「打开市级目录」、物产详情目录链均走 adcode  
-   - 生产者详情：无地点正则猜城；关联物产为空态（不用 seed.products 反查）  
+   - 生产者**列表与详情**均只读 `producerIds`；列表不得显示 seed.products[] 名称  
 
-4. **文档 / PR**  
+4. **媒体规则一致**  
+   - 卡片与详情共用 field-capture；官方 DEMO 无实拍时双方均为占位  
+   - 隔离 fixture：`tests/fixtures/media-field-capture.fixture.json` + `scripts/verify-field-capture.mjs`  
+
+5. **文档 / PR**  
    - `specialty-product-model.md`、`specialty-product-acceptance.md`、PR 描述已更新  
    - 不自合并、不重发线上站点  
+   - seed `meta.phase2Ops.media` 与独立 MediaRecord 模型一致  
+
 
 ## 引用来源
 

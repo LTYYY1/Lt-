@@ -56,7 +56,11 @@ export type Producer = {
   videoUrl: string | null
   videoNote: string
   externalLinks: { title: string; url: string }[]
-  /** Legacy seed field — NOT used for specialty ↔ producer ops relations. */
+  /**
+   * Legacy/editorial seed field only.
+   * Operational product↔producer relations use SpecialtyProduct.producerIds.
+   * List and detail pages must not read this for associations.
+   */
   products: string[]
   shortStory: string
   storySource: string

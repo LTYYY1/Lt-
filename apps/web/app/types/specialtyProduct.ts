@@ -256,10 +256,17 @@ export function dataModeLabel(mode: DataMode) {
   return DATA_MODE_LABELS[mode]
 }
 
+/** Shared field-capture gate — card and detail must use the same rule. */
+export function qualifiesAsFieldCapture(
+  record: Pick<MediaRecord, 'isFieldCapture' | 'mediaUrl'> | null | undefined
+) {
+  return Boolean(record?.isFieldCapture && record?.mediaUrl)
+}
+
 /** First field-capture cover among linked media records. */
 export function primaryFieldMedia(records: MediaRecord[]): MediaRecord | null {
   const covers = (records || [])
-    .filter((m) => m.isFieldCapture && m.mediaUrl)
+    .filter((m) => qualifiesAsFieldCapture(m))
     .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
   return covers.find((m) => m.role === 'cover') || covers[0] || null
 }

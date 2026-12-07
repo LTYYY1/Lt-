@@ -8,7 +8,7 @@ import type {
   MediaRecord,
   MediaRole
 } from '../../types/specialtyProduct'
-import { primaryFieldMedia } from '../../types/specialtyProduct'
+import { primaryFieldMedia, qualifiesAsFieldCapture } from '../../types/specialtyProduct'
 
 export function mediaForEntity(
   media: MediaRecord[],
@@ -59,7 +59,9 @@ export const MediaCatalogService = {
   fieldCoverForEntity,
   linksForMedia,
   hasProductMediaLink,
-  attachRole
+  attachRole,
+  qualifiesAsFieldCapture,
+  primaryFieldMedia
 }
 
 export default MediaCatalogService

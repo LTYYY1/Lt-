@@ -10,7 +10,8 @@
       "河蟹",
       "大米",
       "南果梨"
-    ]
+    ],
+    "legacyProductsField": "producers[].products[] is a legacy/editorial seed field only; operational product↔producer relations use SpecialtyProduct.producerIds only. List and detail pages must not read producers[].products[] for associations."
   },
   "producers": [
     {

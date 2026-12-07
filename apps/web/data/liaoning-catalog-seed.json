@@ -53,7 +53,7 @@
         "recordStatus",
         "dataMode"
       ],
-      "media": "SpecialtyProduct.media[] + ProductOriginRelation.media; empty = no field capture"
+      "media": "independent MediaRecord + MediaLink (media-seed.json); field-capture cover = isFieldCapture && mediaUrl via MediaLink entityType=product; not nested SpecialtyProduct.media[]"
     },
     "mediaModel": "independent MediaRecord + MediaLink (see media-seed.json); not nested on product",
     "relations": "originIds/producerIds explicit only"

@@ -83,7 +83,10 @@ UI：仅 `isFieldCapture=true` 且已关联的媒体可作实拍；否则中性�
 1. 地图 / 物产库 / 市级目录均以 adcode 精确过滤。  
 2. 市级目录路由：`/chandi/{cityAdcode}`；旧 slug 301 到 adcode。  
 3. 名称、slug 只展示或解析后立刻落到 adcode；**不提供**以城市名为运营取数入口的 API。  
-4. 区县无匹配 → 诚实空态。
+4. 区县无匹配 → 诚实空态。  
+5. 路由参数须为**完整六位** adcode；`211` / `2101` 等不完整数字**不得**右补零成其他区划，应 404。  
+6. 生产者列表与详情共用 `SpecialtyProduct.producerIds`；`producers-seed.products[]` 仅为遗留字段，不作运营关联。  
+7. 卡片与详情共用 field-capture 规则（`isFieldCapture && mediaUrl` + MediaLink）；非产地实拍不得冒充。
 
 ## 6. 实现入口
 

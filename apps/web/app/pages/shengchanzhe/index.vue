@@ -1,5 +1,9 @@
 <script setup lang="ts">
-const { producers, getProduct } = useCatalog()
+const { producers, productsForProducerId } = useCatalog()
+
+function relatedProducts(producerId: string) {
+  return productsForProducerId(producerId)
+}
 </script>
 
 <template>
@@ -8,6 +12,7 @@ const { producers, getProduct } = useCatalog()
     <h1>生产者</h1>
     <p class="soft lead">
       全部为样例/公开线索，UI 始终保留样例标签；不代表平台认证、已合作或可售证明。
+      关联物产只读 SpecialtyProduct.producerIds（与详情页同一规则）；不用 producers-seed.products[]。
     </p>
 
     <div class="list">
@@ -28,12 +33,12 @@ const { producers, getProduct } = useCatalog()
           <p class="muted">{{ p.location.text }}</p>
         </div>
         <div class="products muted">
-          <span
-            v-for="id in p.products"
-            :key="id"
-          >
-            {{ getProduct(id)?.name || id }}
-          </span>
+          <template v-if="relatedProducts(p.id).length">
+            <span v-for="item in relatedProducts(p.id)" :key="item.id">
+              {{ item.name }}
+            </span>
+          </template>
+          <span v-else class="empty-rel">暂无关联物产</span>
         </div>
       </NuxtLink>
     </div>
@@ -48,7 +53,7 @@ h1 {
 }
 
 .lead {
-  max-width: 42rem;
+  max-width: 44rem;
   margin: 0 0 1.4rem;
 }
 
@@ -88,6 +93,11 @@ h2 {
   gap: 0.45rem;
   align-content: start;
   font-size: 0.9rem;
+}
+
+.empty-rel {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
 }
 
 @media (max-width: 760px) {

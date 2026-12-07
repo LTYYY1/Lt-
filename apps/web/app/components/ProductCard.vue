@@ -2,8 +2,10 @@
 import type { SpecialtyProduct } from '../types/specialtyProduct'
 
 const props = defineProps<{ product: SpecialtyProduct; dense?: boolean }>()
-const { seasonLabel } = useCatalog()
+const { seasonLabel, productFieldCover } = useCatalog()
 const season = computed(() => seasonLabel(props.product))
+/** Same field-capture rule as detail page (isFieldCapture && mediaUrl via MediaLink). */
+const fieldCover = computed(() => productFieldCover(props.product.id))
 
 const placeLabel = computed(() => {
   const p = props.product
@@ -13,7 +15,15 @@ const placeLabel = computed(() => {
 
 <template>
   <NuxtLink :to="`/wuchan/${product.id}`" class="product-card card" :class="{ dense }">
-    <div class="media" aria-hidden="true">
+    <div v-if="fieldCover" class="media media-photo">
+      <img
+        :src="fieldCover.mediaUrl"
+        :alt="fieldCover.caption || `${product.name}产地影像`"
+        loading="lazy"
+      />
+      <span class="media-label">产地实拍</span>
+    </div>
+    <div v-else class="media" aria-hidden="true">
       <span class="media-label">{{ product.categoryPath.split('·')[0] }}</span>
       <span class="media-hint">暂无产地实拍</span>
     </div>
@@ -59,6 +69,28 @@ const placeLabel = computed(() => {
   background:
     linear-gradient(160deg, rgba(232, 236, 233, 0.95) 0%, rgba(214, 222, 217, 0.9) 100%);
   border-bottom: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+
+.media-photo {
+  padding: 0;
+}
+
+.media-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.media-photo .media-label {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.65rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.88);
 }
 
 .media-label {

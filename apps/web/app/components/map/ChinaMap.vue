@@ -14,7 +14,7 @@ import {
   type MapSelection
 } from '../../services/map/MapDataService'
 import { cityToSlug, cityToAdcode, slugToCityAdcode } from '../../utils/cities'
-import { normalizeAdcode, cityAdcodeOf } from '../../utils/adcode'
+import { normalizeAdcode, cityAdcodeOf, exactAdcode } from '../../utils/adcode'
 import {
   attachAdministrativeLayer,
   type AdminClickPayload,
@@ -369,8 +369,8 @@ async function onReset() {
 }
 
 function openCity(cityAdcode: string) {
-  const code = normalizeAdcode(cityAdcode)
-  if (/^\d{6}$/.test(code)) {
+  const code = exactAdcode(cityAdcode)
+  if (code) {
     router.push(`/chandi/${code}`)
     return
   }

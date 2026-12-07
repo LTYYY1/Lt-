@@ -12,6 +12,7 @@ import {
 import type { SpecialtyProduct } from '../../types/specialtyProduct'
 import {
   cityAdcodeOf as cityAdcodeOfUtil,
+  exactAdcode as exactAdcodeUtil,
   normalizeAdcode as normalizeAdcodeUtil,
   provinceAdcodeOf as provinceAdcodeOfUtil
 } from '../../utils/adcode'
@@ -163,6 +164,11 @@ export function normalizeAdcode(adcode: string | number | undefined | null) {
   return normalizeAdcodeUtil(adcode)
 }
 
+/** Exact six-digit code only — never pads incomplete params. */
+export function exactAdcode(adcode: string | number | undefined | null) {
+  return exactAdcodeUtil(adcode)
+}
+
 export function provinceAdcodeOf(adcode: string | number | undefined | null) {
   return provinceAdcodeOfUtil(adcode)
 }
@@ -293,6 +299,7 @@ export const MapDataService = {
   searchProvinces,
   isPilotAdcode,
   normalizeAdcode,
+  exactAdcode,
   provinceAdcodeOf,
   shortNameOf,
   matchLiaoningCityName,
