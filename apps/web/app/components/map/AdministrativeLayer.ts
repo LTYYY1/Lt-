@@ -14,6 +14,8 @@ export type DistrictProps = {
   NAME_CHN?: string
   name?: string
   level?: string
+  x?: number
+  y?: number
   [key: string]: unknown
 }
 
@@ -22,6 +24,13 @@ export type AdminClickPayload = {
   adcode: string
   name: string
   raw: DistrictProps
+}
+
+export type AdminChildRef = {
+  adcode: string
+  name: string
+  level: string
+  center: [number, number] | null
 }
 
 export type AdministrativeLayerHandlers = {
@@ -34,6 +43,16 @@ type ViewState =
   | { level: 'province'; adcode: string; name: string }
   | { level: 'city'; adcode: string; name: string; provinceAdcode: string }
 
+/** Debug trail for drill interaction — never log secrets/keys. */
+function logDrill(step: string, data?: Record<string, unknown>) {
+  try {
+    // eslint-disable-next-line no-console
+    console.info('[map-drill]', step, data || {})
+  } catch {
+    /* ignore */
+  }
+}
+
 function fillStyle(
   props: DistrictProps,
   hoveredAdcode: string | null,
@@ -41,10 +60,39 @@ function fillStyle(
   emphasizePilot: boolean
 ) {
   const adcode = normalizeAdcode(props.adcode || props.adcode_cit || props.adcode_pro)
-  if (selectedAdcode && adcode === selectedAdcode) return 'rgba(42, 100, 96, 0.42)'
-  if (hoveredAdcode && adcode === hoveredAdcode) return 'rgba(42, 100, 96, 0.2)'
-  if (emphasizePilot && isPilotAdcode(adcode)) return 'rgba(42, 100, 96, 0.18)'
-  return 'rgba(236, 242, 239, 0.78)'
+  if (selectedAdcode && adcode === selectedAdcode) return 'rgba(42, 100, 96, 0.45)'
+  if (hoveredAdcode && adcode === hoveredAdcode) return 'rgba(42, 100, 96, 0.28)'
+  if (emphasizePilot && isPilotAdcode(adcode)) return 'rgba(42, 100, 96, 0.2)'
+  return 'rgba(42, 100, 96, 0.12)'
+}
+
+function haversineKm(a: [number, number], b: [number, number]) {
+  const toRad = (d: number) => (d * Math.PI) / 180
+  const R = 6371
+  const dLat = toRad(b[1] - a[1])
+  const dLng = toRad(b[0] - a[0])
+  const lat1 = toRad(a[1])
+  const lat2 = toRad(b[1])
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+function pointInRing(point: [number, number], ring: [number, number][]) {
+  const [x, y] = point
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]
+    const [xj, yj] = ring[j]
+    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi + 0.0) + xi
+    if (intersect) inside = !inside
+  }
+  return inside
+}
+
+function pointInBoundaries(point: [number, number], rings: [number, number][][]) {
+  if (!rings?.length) return true
+  return rings.some((ring) => ring.length >= 3 && pointInRing(point, ring))
 }
 
 /**
@@ -65,6 +113,8 @@ export function attachAdministrativeLayer(
   let selectedAdcode: string | null = null
   let view: ViewState = { level: 'country' }
   let layer: any = null
+  let children: AdminChildRef[] = []
+  let parentBoundary: DistrictBoundary | null = null
   /** Ignore stale async fits after newer navigation. */
   let fitGeneration = 0
 
@@ -74,6 +124,11 @@ export function attachAdministrativeLayer(
     return 'county'
   }
 
+  function currentViewAdcode(): string {
+    if (view.level === 'country') return ''
+    return view.adcode
+  }
+
   function emphasizePilot() {
     return view.level === 'country'
   }
@@ -81,18 +136,61 @@ export function attachAdministrativeLayer(
   function applyStyles() {
     if (!layer?.setStyles) return
     layer.setStyles({
-      fill: (p: DistrictProps) => fillStyle(p, hoveredAdcode, selectedAdcode, emphasizePilot())
+      'stroke-width': 1.2,
+      fill: (p: DistrictProps) => fillStyle(p, hoveredAdcode, selectedAdcode, emphasizePilot()),
+      'province-stroke': '#6f8f86',
+      'city-stroke': '#5a7a70',
+      'county-stroke': '#8aa09a',
+      'nation-stroke': '#9aaba5',
+      'coastline-stroke': '#7a9aa0'
     })
+  }
+
+  function resolvePixel(ev: any): any | null {
+    const raw = ev?.pixel
+    if (raw != null) {
+      const x = typeof raw.getX === 'function' ? raw.getX() : raw.x
+      const y = typeof raw.getY === 'function' ? raw.getY() : raw.y
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        return typeof AMap.Pixel === 'function' ? new AMap.Pixel(x, y) : { x, y }
+      }
+    }
+    const lnglat = ev?.lnglat
+    if (lnglat && typeof map.lngLatToContainer === 'function') {
+      try {
+        const p = map.lngLatToContainer(lnglat)
+        const x = typeof p.getX === 'function' ? p.getX() : p.x
+        const y = typeof p.getY === 'function' ? p.getY() : p.y
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          return typeof AMap.Pixel === 'function' ? new AMap.Pixel(x, y) : { x, y }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return null
+  }
+
+  function readLngLat(ev: any): [number, number] | null {
+    const ll = ev?.lnglat
+    if (!ll) return null
+    const lng = typeof ll.getLng === 'function' ? ll.getLng() : ll.lng
+    const lat = typeof ll.getLat === 'function' ? ll.getLat() : ll.lat
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null
+    return [lng, lat]
   }
 
   function readProps(ev: any): DistrictProps | null {
     if (!layer) return null
+    const pixel = resolvePixel(ev)
+    if (!pixel) return null
     try {
-      if (typeof layer.getDistrictByContainerPos === 'function' && ev?.pixel) {
-        return layer.getDistrictByContainerPos(ev.pixel) || null
+      if (typeof layer.getDistrictByContainerPos === 'function') {
+        const hit = layer.getDistrictByContainerPos(pixel)
+        if (hit) return hit
       }
-      if (typeof layer.getFeatureByContainerPos === 'function' && ev?.pixel) {
-        const feature = layer.getFeatureByContainerPos(ev.pixel)
+      if (typeof layer.getFeatureByContainerPos === 'function') {
+        const feature = layer.getFeatureByContainerPos(pixel)
         return (feature?.properties as DistrictProps) || null
       }
     } catch {
@@ -101,23 +199,102 @@ export function attachAdministrativeLayer(
     return null
   }
 
-  function toPayload(props: DistrictProps | null): AdminClickPayload | null {
+  /**
+   * Resolve the admin unit that should be drilled into from a layer hit.
+   * Prefer child-level codes; ignore a hit that is only the current parent.
+   */
+  function resolveHitAdcode(props: DistrictProps | null): { adcode: string; name: string } | null {
     if (!props) return null
-    const adcode = normalizeAdcode(props.adcode || props.adcode_cit || props.adcode_pro)
-    if (!adcode) return null
-    const name = String(props.NAME_CHN || props.name || getProvinceByAdcode(adcode)?.name || adcode)
-    return {
-      level: childLevel(),
-      adcode,
-      name,
-      raw: { ...props, adcode, name }
+    const parent = currentViewAdcode()
+    const name = String(props.NAME_CHN || props.name || '').trim()
+
+    if (view.level === 'country') {
+      const adcode = normalizeAdcode(props.adcode_pro || props.adcode)
+      if (!adcode) return null
+      return {
+        adcode,
+        name: name || getProvinceByAdcode(adcode)?.name || adcode
+      }
     }
+
+    if (view.level === 'province') {
+      const cityCode = normalizeAdcode(
+        props.adcode_cit ||
+          (String(props.level || '').toLowerCase() === 'city' ? props.adcode : '') ||
+          props.adcode
+      )
+      if (!cityCode || cityCode === parent) return null
+      // Province codes end with 0000; city codes do not
+      if (cityCode.endsWith('0000')) return null
+      return { adcode: cityCode, name: name || cityCode }
+    }
+
+    // city → county/district
+    const countyCode = normalizeAdcode(props.adcode)
+    if (!countyCode || countyCode === parent) return null
+    if (countyCode === normalizeAdcode(props.adcode_cit) && countyCode === parent) return null
+    // Prefer true county codes (not the city itself)
+    if (countyCode === normalizeAdcode((view as Extract<ViewState, { level: 'city' }>).adcode)) {
+      return null
+    }
+    return { adcode: countyCode, name: name || countyCode }
+  }
+
+  function nearestChild(lnglat: [number, number]): AdminChildRef | null {
+    if (!children.length) return null
+    if (parentBoundary?.boundaries?.length && !pointInBoundaries(lnglat, parentBoundary.boundaries)) {
+      return null
+    }
+    let best: AdminChildRef | null = null
+    let bestKm = Infinity
+    // Province view: cities can be far apart; city view: counties are closer
+    const maxKm = view.level === 'province' ? 180 : 80
+    for (const child of children) {
+      if (!child.center) continue
+      const d = haversineKm(lnglat, child.center)
+      if (d < bestKm) {
+        bestKm = d
+        best = child
+      }
+    }
+    if (!best || bestKm > maxKm) return null
+    return best
+  }
+
+  function toPayloadFromHit(
+    props: DistrictProps | null,
+    lnglat: [number, number] | null
+  ): AdminClickPayload | null {
+    const resolved = resolveHitAdcode(props)
+    if (resolved) {
+      return {
+        level: childLevel(),
+        adcode: resolved.adcode,
+        name: resolved.name,
+        raw: { ...(props || {}), adcode: resolved.adcode, name: resolved.name }
+      }
+    }
+
+    // Fallback: official Web Service children (centers) — generic, not region-specific
+    if (lnglat && (view.level === 'province' || view.level === 'city')) {
+      const child = nearestChild(lnglat)
+      if (child) {
+        return {
+          level: childLevel(),
+          adcode: child.adcode,
+          name: child.name,
+          raw: { adcode: child.adcode, name: child.name, level: child.level }
+        }
+      }
+    }
+    return null
   }
 
   function destroyLayer() {
     if (layer) {
       try {
-        map.remove(layer)
+        if (typeof layer.setMap === 'function') layer.setMap(null)
+        else map.remove(layer)
       } catch {
         /* ignore */
       }
@@ -128,26 +305,31 @@ export function attachAdministrativeLayer(
   function buildCountryLayer() {
     return new AMap.DistrictLayer.Country({
       zIndex: 10,
+      zooms: [2, 15],
       SOC: 'CHN',
       depth: 1,
       styles: {
+        'stroke-width': 1.2,
         'nation-stroke': '#9aaba5',
         'coastline-stroke': '#7a9aa0',
-        'province-stroke': '#8aa09a',
+        'province-stroke': '#6f8f86',
         fill: (p: DistrictProps) => fillStyle(p, hoveredAdcode, selectedAdcode, true)
       }
     })
   }
 
   function buildProvinceLayer(adcode: string, depth: 1 | 2) {
+    // AMap 2.0 accepts string or array; string is more reliable across builds
     return new AMap.DistrictLayer.Province({
       zIndex: 12,
-      adcode: [Number(adcode) || adcode],
+      zooms: [2, 20],
+      adcode: String(adcode),
       depth,
       styles: {
-        'province-stroke': '#8aa09a',
-        'city-stroke': '#7a9088',
-        'county-stroke': '#a0b2ab',
+        'stroke-width': 1.2,
+        'province-stroke': '#6f8f86',
+        'city-stroke': '#5a7a70',
+        'county-stroke': '#8aa09a',
         fill: (p: DistrictProps) => fillStyle(p, hoveredAdcode, selectedAdcode, false)
       }
     })
@@ -163,13 +345,16 @@ export function attachAdministrativeLayer(
     } else {
       layer = buildProvinceLayer(view.adcode, 2)
     }
-    map.add(layer)
+    if (typeof layer.setMap === 'function') layer.setMap(map)
+    else map.add(layer)
+    logDrill('layer-mounted', {
+      viewLevel: view.level,
+      adcode: currentViewAdcode() || 'CHN',
+      depth: view.level === 'country' ? 1 : view.level === 'province' ? 1 : 2,
+      children: children.length
+    })
   }
 
-  /**
-   * Fit viewport using official Web Service boundaries (from /api/map/district).
-   * Does not call AMap.DistrictSearch or restapi from the client.
-   */
   function fitToBoundary(district: DistrictBoundary | null | undefined, fallbackZoom: number) {
     const gen = ++fitGeneration
     if (!district) return
@@ -179,6 +364,7 @@ export function attachAdministrativeLayer(
         const zoom = view.level === 'country' ? 4.2 : view.level === 'province' ? 7.2 : fallbackZoom
         if (gen !== fitGeneration) return
         map.setZoomAndCenter(zoom, district.center)
+        logDrill('map-zoom', { zoom, center: district.center, viewLevel: view.level })
       }
 
       const rings = district.boundaries
@@ -203,13 +389,20 @@ export function attachAdministrativeLayer(
       const bounds = new AMap.Bounds(sw, ne)
       if (gen !== fitGeneration) return
       map.setBounds(bounds, false, [24, 24, 24, 24])
+      logDrill('map-zoom', {
+        fitBounds: true,
+        viewLevel: view.level,
+        adcode: district.adcode
+      })
     } catch {
       /* ignore fit geometry errors */
     }
   }
 
   const onMove = (ev: any) => {
-    const payload = toPayload(readProps(ev))
+    const lnglat = readLngLat(ev)
+    const props = readProps(ev)
+    const payload = toPayloadFromHit(props, lnglat)
     const next = payload?.adcode || null
     if (next !== hoveredAdcode) {
       hoveredAdcode = next
@@ -219,7 +412,29 @@ export function attachAdministrativeLayer(
   }
 
   const onClick = (ev: any) => {
-    const payload = toPayload(readProps(ev))
+    const lnglat = readLngLat(ev)
+    logDrill('click-position', {
+      lnglat,
+      hasPixel: Boolean(ev?.pixel),
+      viewLevel: view.level
+    })
+    const props = readProps(ev)
+    logDrill('hit-admin', {
+      name: props?.NAME_CHN || props?.name || null,
+      adcode: props?.adcode ?? null,
+      adcode_cit: props?.adcode_cit ?? null,
+      adcode_pro: props?.adcode_pro ?? null,
+      level: props?.level ?? null
+    })
+    const layerResolved = resolveHitAdcode(props)
+    const payload = toPayloadFromHit(props, lnglat)
+    logDrill('adcode-level-decision', {
+      adcode: payload?.adcode || null,
+      name: payload?.name || null,
+      level: payload?.level || null,
+      via: layerResolved ? 'layer' : payload ? 'children-fallback' : 'miss',
+      childPool: children.length
+    })
     selectedAdcode = payload?.adcode || null
     applyStyles()
     handlers.onClick?.(payload)
@@ -240,21 +455,37 @@ export function attachAdministrativeLayer(
       fitGeneration += 1
       view = { level: 'country' }
       selectedAdcode = null
+      children = []
+      parentBoundary = null
       mountLayer()
       map.setZoomAndCenter(4.2, [104.2, 35.8])
+      logDrill('state-update', { viewLevel: 'country' })
     },
-    async showProvince(adcode: string, name: string, boundary?: DistrictBoundary | null) {
+    async showProvince(
+      adcode: string,
+      name: string,
+      boundary?: DistrictBoundary | null,
+      nextChildren?: AdminChildRef[]
+    ) {
       const code = normalizeAdcode(adcode)
       view = { level: 'province', adcode: code, name: name || shortNameOf(code) }
       selectedAdcode = null
+      parentBoundary = boundary || null
+      children = nextChildren || boundary?.children || []
       mountLayer()
       fitToBoundary(boundary, 7.2)
+      logDrill('state-update', {
+        viewLevel: 'province',
+        adcode: code,
+        children: children.length
+      })
     },
     async showCity(
       adcode: string,
       name: string,
       provinceAdcode: string,
-      boundary?: DistrictBoundary | null
+      boundary?: DistrictBoundary | null,
+      nextChildren?: AdminChildRef[]
     ) {
       const code = normalizeAdcode(adcode)
       view = {
@@ -264,8 +495,15 @@ export function attachAdministrativeLayer(
         provinceAdcode: normalizeAdcode(provinceAdcode)
       }
       selectedAdcode = null
+      parentBoundary = boundary || null
+      children = nextChildren || boundary?.children || []
       mountLayer()
       fitToBoundary(boundary, 9.2)
+      logDrill('state-update', {
+        viewLevel: 'city',
+        adcode: code,
+        children: children.length
+      })
     },
     destroy() {
       fitGeneration += 1

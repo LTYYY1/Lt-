@@ -129,15 +129,35 @@ function onHover(payload: AdminClickPayload | null) {
   hoveredName.value = payload?.name || ''
 }
 
-async function loadBoundary(adcode: string): Promise<DistrictBoundary | null> {
+function logDrillClient(step: string, data?: Record<string, unknown>) {
+  try {
+    // eslint-disable-next-line no-console
+    console.info('[map-drill]', step, data || {})
+  } catch {
+    /* ignore */
+  }
+}
+
+/** subdistrict=1 loads official children for generic click fallback (any province/city). */
+async function loadBoundary(
+  adcode: string,
+  subdistrict = 1
+): Promise<DistrictBoundary | null> {
   drillLoading.value = true
   drillError.value = ''
+  logDrillClient('drill-request', { keywords: adcode, subdistrict, extensions: 'all' })
   try {
-    const res = await fetchDistrict({ keywords: adcode, subdistrict: 0, extensions: 'all' })
+    const res = await fetchDistrict({ keywords: adcode, subdistrict, extensions: 'all' })
     if (!res.ok) {
       drillError.value = res.message
+      logDrillClient('drill-request-failed', { keywords: adcode, code: res.code })
       return null
     }
+    logDrillClient('drill-request-ok', {
+      keywords: adcode,
+      childCount: res.district.children?.length ?? 0,
+      hasBoundary: Boolean(res.district.boundaries?.length)
+    })
     return res.district
   } finally {
     drillLoading.value = false
@@ -145,6 +165,13 @@ async function loadBoundary(adcode: string): Promise<DistrictBoundary | null> {
 }
 
 async function onMapClick(payload: AdminClickPayload | null) {
+  logDrillClient('click-handler', {
+    hasPayload: Boolean(payload),
+    viewLevel: viewLevel.value,
+    mapState: state.value,
+    adcode: payload?.adcode || null,
+    payloadLevel: payload?.level || null
+  })
   if (!payload || !admin || state.value !== 'ready') return
   selection.value = selectionFromPayload(payload)
   admin.setSelectedAdcode(payload.adcode)
@@ -154,7 +181,7 @@ async function onMapClick(payload: AdminClickPayload | null) {
   } else if (viewLevel.value === 'province' && payload.level === 'city') {
     await drillToCity(payload.adcode, payload.name)
   }
-  // city view clicks select county (leaf) — already set selection
+  // city view: county selection (leaf for panel); DistrictLayer depth 2 already shows counties
 }
 
 async function drillToProvince(adcode: string, name: string) {
@@ -163,11 +190,11 @@ async function drillToProvince(adcode: string, name: string) {
     return
   }
   const gen = ++navGeneration
-  const boundary = await loadBoundary(adcode)
+  const boundary = await loadBoundary(adcode, 1)
   if (gen !== navGeneration) return
   if (!boundary) return
 
-  await admin.showProvince(adcode, name, boundary)
+  await admin.showProvince(adcode, name, boundary, boundary.children)
   if (gen !== navGeneration) return
   viewLevel.value = 'province'
   trail.value = [{ adcode, name, level: 'province' }]
@@ -176,6 +203,12 @@ async function drillToProvince(adcode: string, name: string) {
     adcode,
     name,
     provinceAdcode: adcode
+  })
+  logDrillClient('state-update', {
+    viewLevel: 'province',
+    adcode,
+    crumb: trail.value.map((t) => t.name),
+    children: boundary.children.length
   })
 }
 
@@ -187,11 +220,11 @@ async function drillToCity(adcode: string, name: string) {
   const gen = ++navGeneration
   const province = trail.value.find((t) => t.level === 'province')
   const provinceAdcode = province?.adcode || provinceAdcodeOf(adcode)
-  const boundary = await loadBoundary(adcode)
+  const boundary = await loadBoundary(adcode, 1)
   if (gen !== navGeneration) return
   if (!boundary) return
 
-  await admin.showCity(adcode, name, provinceAdcode, boundary)
+  await admin.showCity(adcode, name, provinceAdcode, boundary, boundary.children)
   if (gen !== navGeneration) return
   viewLevel.value = 'city'
   trail.value = [
@@ -213,6 +246,12 @@ async function drillToCity(adcode: string, name: string) {
     name,
     provinceAdcode,
     citySlug: cityKey ? cityToSlug(cityKey) : null
+  })
+  logDrillClient('state-update', {
+    viewLevel: 'city',
+    adcode,
+    crumb: trail.value.map((t) => t.name),
+    children: boundary.children.length
   })
 }
 
@@ -292,7 +331,10 @@ async function initMap() {
     center: [104.2, 35.8],
     viewMode: '2D',
     mapStyle: 'amap://styles/whitesmoke',
-    showLabel: true
+    showLabel: true,
+    // Basemap POI hotspots (city name markers) must not swallow admin drill clicks
+    isHotspot: false,
+    defaultCursor: 'pointer'
   })
 
   admin = attachAdministrativeLayer(AMap, map, {
