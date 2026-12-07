@@ -48,7 +48,7 @@ function preview(month: number) {
 
 <style scoped>
 .page {
-  padding: 6.5rem 0 3rem;
+  padding-bottom: 3rem;
   background:
     radial-gradient(circle at top left, rgba(47, 111, 106, 0.08), transparent 34%),
     linear-gradient(180deg, #eef5f2 0%, var(--bg) 28%);

@@ -26,9 +26,6 @@ useHead({ title: `${cityName.value}物产 · 辽宁物产发现` })
 </template>
 
 <style scoped>
-.page {
-  padding: 6.75rem 0 2.5rem;
-}
 
 h1 {
   font-size: clamp(2rem, 4vw, 2.7rem);

@@ -11,24 +11,44 @@ const links: { to: string; label: string; match: (path: string, hash: string) =>
 ]
 
 const scrolled = ref(false)
+const headerEl = ref<HTMLElement | null>(null)
+let resizeObserver: ResizeObserver | null = null
 
 function syncScroll() {
   scrolled.value = typeof window !== 'undefined' ? window.scrollY > 48 : false
 }
 
+function syncHeaderHeight() {
+  if (!import.meta.client || !headerEl.value) return
+  const h = Math.ceil(headerEl.value.getBoundingClientRect().height)
+  document.documentElement.style.setProperty('--app-header-height', `${h}px`)
+}
+
 onMounted(() => {
   syncScroll()
+  syncHeaderHeight()
   window.addEventListener('scroll', syncScroll, { passive: true })
+  window.addEventListener('resize', syncHeaderHeight, { passive: true })
+  if (typeof ResizeObserver !== 'undefined' && headerEl.value) {
+    resizeObserver = new ResizeObserver(() => syncHeaderHeight())
+    resizeObserver.observe(headerEl.value)
+  }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', syncScroll)
+  window.removeEventListener('resize', syncHeaderHeight)
+  resizeObserver?.disconnect()
+  resizeObserver = null
 })
 
 watch(
   () => route.path,
   () => {
-    nextTick(syncScroll)
+    nextTick(() => {
+      syncScroll()
+      syncHeaderHeight()
+    })
   }
 )
 
@@ -37,7 +57,7 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 </script>
 
 <template>
-  <header class="header" :class="{ solid }">
+  <header ref="headerEl" class="header" :class="{ solid }">
     <div class="container bar">
       <NuxtLink to="/" class="brand">
         <span class="brand-mark">中国物产</span>
@@ -70,14 +90,12 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-/* Overlay the dark hero so white nav text stays readable at top of home */
 .header:not(.solid) {
   background: linear-gradient(180deg, rgba(12, 18, 16, 0.55) 0%, rgba(12, 18, 16, 0.28) 55%, transparent 100%);
   color: #fff;
   border-bottom: 1px solid transparent;
 }
 
-/* After scroll (or on inner pages): solid bar on light page chrome */
 .header.solid {
   background: rgba(246, 247, 245, 0.94);
   border-bottom: 1px solid var(--line);
@@ -88,8 +106,10 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   min-height: 4.15rem;
+  flex-wrap: wrap;
+  padding-block: 0.55rem;
 }
 
 .brand {
@@ -122,7 +142,7 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.05rem;
+  gap: 0.35rem 0.95rem;
   justify-content: flex-end;
 }
 
@@ -155,15 +175,19 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 
 @media (max-width: 720px) {
   .bar {
-    flex-direction: column;
-    align-items: flex-start;
-    padding-block: 0.8rem;
-    min-height: auto;
+    /* Keep a compact horizontal wrap — avoid tall stacked column that ate page titles */
+    align-items: center;
+    padding-block: 0.65rem;
   }
 
   .nav {
     justify-content: flex-start;
-    gap: 0.5rem 0.85rem;
+    gap: 0.45rem 0.75rem;
+    max-width: 100%;
+  }
+
+  .nav-link {
+    font-size: 0.88rem;
   }
 }
 </style>
