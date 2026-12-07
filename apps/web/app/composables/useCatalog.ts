@@ -1,13 +1,22 @@
 import catalogSeed from '../data/liaoning-catalog-seed.json'
 import categoriesSeed from '../data/liaoning-categories.json'
+import mediaSeed from '../data/media-seed.json'
+import originsSeed from '../data/origins-seed.json'
 import producersSeed from '../data/liaoning-producers-seed.json'
 import {
   filterSpecialtyProducts,
   type ProductFilterInput
 } from '../services/product/ProductCatalogService'
+import { fieldCoverForEntity, mediaForEntity } from '../services/product/MediaCatalogService'
 import type {
   DataMode,
+  MediaLink,
+  MediaRecord,
+  OriginRecord,
+  OriginRelationSlot,
+  ProducerRelationSlot,
   ProductCategory,
+  ProductOriginRelation,
   RecordStatus,
   SourceType,
   SpecialtyProduct
@@ -27,7 +36,7 @@ import {
 import { normalizeAdcode } from '../utils/adcode'
 import type { AdminFilterLevel } from '../services/product/ProductCatalogService'
 
-/** @deprecated Prefer SpecialtyProduct — alias kept for gradual call-site updates. */
+/** @deprecated Prefer SpecialtyProduct */
 export type Product = SpecialtyProduct
 
 export type Producer = {
@@ -47,16 +56,25 @@ export type Producer = {
   videoUrl: string | null
   videoNote: string
   externalLinks: { title: string; url: string }[]
+  /** Legacy seed field — NOT used for specialty ↔ producer ops relations. */
   products: string[]
   shortStory: string
   storySource: string
 }
 
-const products = catalogSeed.products as SpecialtyProduct[]
+const products = (catalogSeed.products as SpecialtyProduct[]).map((p) => {
+  // Drop any legacy nested media key from older seeds.
+  const { media: _ignored, ...rest } = p as SpecialtyProduct & { media?: unknown }
+  return rest as SpecialtyProduct
+})
 const categoryTree = (categoriesSeed.categories as ProductCategory[])
   .slice()
   .sort((a, b) => a.sort - b.sort)
 const producers = producersSeed.producers as Producer[]
+const mediaRecords = (mediaSeed.media || []) as MediaRecord[]
+const mediaLinks = (mediaSeed.links || []) as MediaLink[]
+const origins = (originsSeed.origins || []) as OriginRecord[]
+const productOriginRelations = (originsSeed.productOriginRelations || []) as ProductOriginRelation[]
 
 function chinaMonth(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -79,41 +97,23 @@ export function useCatalog() {
     return '当季·待核验'
   }
 
-  /** Dimension 2 only — never derived from sourceType / dataMode. */
   const reviewLabel = (product: SpecialtyProduct) => RECORD_STATUS_LABELS[product.recordStatus]
-
   const sourceLabel = (type: SourceType) => SOURCE_TYPE_LABELS[type]
   const recordLabel = (status: RecordStatus) => RECORD_STATUS_LABELS[status]
   const modeLabel = (mode: DataMode) => DATA_MODE_LABELS[mode]
 
   const getProduct = (id: string) => products.find((p) => p.id === id)
-
   const getProducer = (id: string) => producers.find((p) => p.id === id)
-
+  const getOrigin = (id: string) => origins.find((o) => o.id === id) || null
   const getCategory = (id: string) => categoryTree.find((c) => c.id === id)
+  const getMedia = (mediaId: string) => mediaRecords.find((m) => m.mediaId === mediaId) || null
 
-  /**
-   * City-scoped products by prefecture adcode (exact).
-   * Do not use cityName string equality as the filter key.
-   */
+  /** Ops filter — city prefecture adcode only. */
   const productsForCityAdcode = (cityAdcode: string) =>
     filterSpecialtyProducts(products, {
       level: 'city',
       adcode: normalizeAdcode(cityAdcode)
     })
-
-  /** Resolve display city name → adcode, then filter. */
-  const productsForCity = (city: string) => {
-    const code = cityToAdcode(city)
-    if (!code) return [] as SpecialtyProduct[]
-    return productsForCityAdcode(code)
-  }
-
-  const productsForCitySlug = (slug: string) => {
-    const code = slugToCityAdcode(slug)
-    if (!code) return [] as SpecialtyProduct[]
-    return productsForCityAdcode(code)
-  }
 
   const productsForAdcode = (level: AdminFilterLevel, adcode: string | null | undefined) =>
     filterSpecialtyProducts(products, { level, adcode: adcode ? normalizeAdcode(adcode) : null })
@@ -121,23 +121,62 @@ export function useCatalog() {
   const filterProducts = (input: ProductFilterInput) => filterSpecialtyProducts(products, input)
 
   /**
-   * Explicit product → producer relations only via SpecialtyProduct.producerIds.
-   * Never reverse-scan producers-seed `products[]` to invent links.
+   * Explicit product → producer via SpecialtyProduct.producerIds only.
+   * Never reverse-scan producers-seed.products[].
    */
   const producersForProduct = (productOrId: SpecialtyProduct | string) => {
     const product = typeof productOrId === 'string' ? getProduct(productOrId) : productOrId
     if (!product?.producerIds?.length) return [] as Producer[]
-    return product.producerIds
-      .map((id) => getProducer(id))
-      .filter(Boolean) as Producer[]
+    return product.producerIds.map((id) => getProducer(id)).filter(Boolean) as Producer[]
   }
 
   /**
-   * Producer directory helper (producer seed own field). Not used to backfill
-   * specialty-detail relations; specialty pages must use producerIds.
+   * Explicit producer → product: products whose producerIds contain this producer.
+   * Does NOT read producers-seed.products[].
    */
-  const productsForProducer = (producer: Producer) =>
-    producer.products.map((id) => getProduct(id)).filter(Boolean) as SpecialtyProduct[]
+  const productsForProducerId = (producerId: string) =>
+    products.filter((p) => (p.producerIds || []).includes(producerId))
+
+  const mediaForProduct = (productId: string) =>
+    mediaForEntity(mediaRecords, mediaLinks, 'product', productId)
+
+  const mediaForOrigin = (originId: string) =>
+    mediaForEntity(mediaRecords, mediaLinks, 'origin', originId)
+
+  const mediaForProducer = (producerId: string) =>
+    mediaForEntity(mediaRecords, mediaLinks, 'producer', producerId)
+
+  const productFieldCover = (productId: string) =>
+    fieldCoverForEntity(mediaRecords, mediaLinks, 'product', productId)
+
+  /** Structured 物产→产地 slots (empty originIds → caller shows 待补充). */
+  const originSlotsForProduct = (product: SpecialtyProduct): OriginRelationSlot[] => {
+    return (product.originIds || []).map((originId) => {
+      const rel = productOriginRelations.find(
+        (r) => r.productId === product.id && r.originId === originId
+      )
+      return {
+        originId,
+        relationNote: rel?.relationNote || null,
+        origin: getOrigin(originId),
+        media: mediaForOrigin(originId)
+      }
+    })
+  }
+
+  /** Structured 物产→生产者 slots. */
+  const producerSlotsForProduct = (product: SpecialtyProduct): ProducerRelationSlot[] => {
+    return (product.producerIds || []).map((producerId) => {
+      const producer = getProducer(producerId)
+      return {
+        producerId,
+        producer: producer
+          ? { id: producer.id, name: producer.name, uiLabel: producer.uiLabel }
+          : null,
+        media: mediaForProducer(producerId)
+      }
+    })
+  }
 
   const inSeasonNow = products.filter(isInSeason)
 
@@ -150,23 +189,24 @@ export function useCatalog() {
 
   const cities = cityRows.map((c) => c.name)
 
-  /** Leaf category paths for list filters (e.g. 果蔬·浆果). */
   const categories = [...new Set(products.map((p) => p.categoryPath))].sort((a, b) =>
     a.localeCompare(b, 'zh-CN')
   )
 
-  const meta = catalogSeed.meta
-  const producerMeta = producersSeed.meta
-  const categoryMeta = categoriesSeed.meta
-
   return {
     products,
     producers,
+    origins,
+    mediaRecords,
+    mediaLinks,
+    productOriginRelations,
     categoryTree,
     categories,
-    meta,
-    producerMeta,
-    categoryMeta,
+    meta: catalogSeed.meta,
+    producerMeta: producersSeed.meta,
+    categoryMeta: categoriesSeed.meta,
+    mediaMeta: mediaSeed.meta,
+    originMeta: originsSeed.meta,
     currentMonth,
     isInSeason,
     seasonLabel,
@@ -176,14 +216,20 @@ export function useCatalog() {
     modeLabel,
     getProduct,
     getProducer,
+    getOrigin,
     getCategory,
-    productsForCity,
-    productsForCitySlug,
+    getMedia,
     productsForCityAdcode,
     productsForAdcode,
     filterProducts,
     producersForProduct,
-    productsForProducer,
+    productsForProducerId,
+    mediaForProduct,
+    mediaForOrigin,
+    mediaForProducer,
+    productFieldCover,
+    originSlotsForProduct,
+    producerSlotsForProduct,
     inSeasonNow,
     byMonth,
     cities,
@@ -192,6 +238,7 @@ export function useCatalog() {
     slugToCity,
     cityToAdcode,
     slugToCityAdcode,
-    adcodeToCityName
+    adcodeToCityName,
+    normalizeAdcode
   }
 }

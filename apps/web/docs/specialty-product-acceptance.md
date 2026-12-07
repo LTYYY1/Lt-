@@ -1,36 +1,39 @@
-# Phase 2 验收步骤（特色物产 · 运营底线）
+# Phase 2 验收步骤（特色物产 · 再收严）
 
 本地：`NUXT_TELEMETRY_DISABLED=1 pnpm run dev` → http://127.0.0.1:3000
 
-## 清单
+## 必须保持（f012636 已达标）
 
-1. **书面模型**  
-   - `docs/specialty-product-model.md` + `app/types/specialtyProduct.ts`  
-   - SourceType / RecordStatus / DataMode **三分开展示与文档**  
-   - `media[]`、`originIds`、`producerIds`、`variety` 等全国可扩展字段已预留  
+- 详情 `producersForProduct` 只读 `producerIds`；空 →「暂无关联生产者」  
+- 三维徽章独立；无 Unsplash 假封面  
+- 地图/目录 adcode 过滤；区县空态不顶替；`/chandi` 非真实产地页  
+- 59 条 DEMO：`originIds` / `producerIds` 空；三维分列  
 
-2. **种子**  
-   - 每条 `sourceType`、`recordStatus`、`dataMode` 独立字段  
-   - `producerIds=[]`、`originIds=[]`、`media=[]`（辽宁 DEMO）  
+## 本轮新增验收
 
-3. **地图 adcode 过滤**  
-   - 辽宁 → 市 → 康平有数据；和平区（210102）空态，无沈阳 dump  
+1. **独立媒体**  
+   - 类型含 `MediaRecord` + `MediaLink`（entityType+entityId，product 时 entityId=product_id）  
+   - 字段含 mediaId / mediaType / mediaUrl / sourceType / sourceUrl / capturedAt / reviewStatus  
+   - `media-seed.json`：media=[]、links=[]  
+   - 物产 JSON **无**嵌套 media 数组  
 
-4. **详情关系**  
-   - `producerIds` 空 → **不出现任何生产者列表/样例挂载**  
-   - `originIds` 空 → 「待补充」  
-   - 无 `isFieldCapture` 媒体 → 中性占位「暂无产地实拍影像」，无 Unsplash 假完整感  
+2. **详情业务链**  
+   - 可见「物产详情 → 关联产地 → 关联生产者」结构  
+   - 产地：结构化槽位字段（名称/adcode/关系说明/影像位）；空 →「待补充」  
+   - 生产者：结构化槽位；空 →「暂无关联生产者」  
+   - 有 ID 时仍是列表槽位，不是一句「已关联 N 处」  
 
-5. **产区入口**  
-   - `/chandi/[slug]` 文案标明「市级目录入口 · 非真实产地页」，列表按 cityAdcode 过滤  
+3. **adcode 路由**  
+   - 市级目录 URL 为 `/chandi/210100` 形式  
+   - `/chandi/shenyang` 会重定向到 adcode  
+   - 首页十四城、地图「打开市级目录」、物产详情目录链均走 adcode  
+   - 生产者详情：无地点正则猜城；关联物产为空态（不用 seed.products 反查）  
 
-6. **三维徽章**  
-   - 卡片 / 详情可见「来源 · …」「状态 · …」「模式 · …」三类标签，互不合并  
-
-7. **PR**  
-   - 同一 PR #2；不自合并、不重发 publish  
+4. **文档 / PR**  
+   - `specialty-product-model.md`、`specialty-product-acceptance.md`、PR 描述已更新  
+   - 不自合并、不重发线上站点  
 
 ## 引用来源
 
 - 辽宁省农产品区域公用品牌名单（2018–2025）：seed `meta.primaryCatalogSource`  
-- 行政区划六位码：国家标准公开体系（与高德 DistrictLayer adcode 对齐）  
+- 行政区划六位码：国家标准公开体系  

@@ -99,7 +99,7 @@ useHead({
           v-for="item in regionalSample"
           :key="item.city"
           class="city-chip card"
-          :to="`/chandi/${item.slug}`"
+          :to="`/chandi/${item.adcode}`"
         >
           <strong>{{ item.city }}</strong>
           <span>目录 {{ item.count }} 种 · adcode {{ item.adcode }}</span>

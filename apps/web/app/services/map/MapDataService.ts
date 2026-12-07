@@ -10,7 +10,11 @@ import {
   type ProductFilterInput
 } from '../product/ProductCatalogService'
 import type { SpecialtyProduct } from '../../types/specialtyProduct'
-import { normalizeAdcode as normalizeAdcodeUtil, provinceAdcodeOf as provinceAdcodeOfUtil } from '../../utils/adcode'
+import {
+  cityAdcodeOf as cityAdcodeOfUtil,
+  normalizeAdcode as normalizeAdcodeUtil,
+  provinceAdcodeOf as provinceAdcodeOfUtil
+} from '../../utils/adcode'
 
 export type MapMode = 'DEMO' | 'PRODUCTION'
 
@@ -35,7 +39,9 @@ export type MapSelection = {
   /** Parent province adcode when below province */
   provinceAdcode?: string
   coverage: ProvinceCoverage
-  /** Existing Liaoning city page slug when name matches catalog cities */
+  /** Prefecture city adcode for catalog entry (ops key). */
+  cityAdcode?: string | null
+  /** @deprecated Prefer cityAdcode for routing; slug is display/legacy only. */
   citySlug?: string | null
 }
 
@@ -180,10 +186,17 @@ export function buildSelection(partial: {
   adcode: string
   name: string
   provinceAdcode?: string
+  cityAdcode?: string | null
   citySlug?: string | null
 }): MapSelection {
   const adcode = normalizeAdcode(partial.adcode)
   const provinceAdcode = normalizeAdcode(partial.provinceAdcode || provinceAdcodeOf(adcode))
+  const cityAdcode =
+    partial.cityAdcode != null && partial.cityAdcode !== ''
+      ? normalizeAdcode(partial.cityAdcode)
+      : partial.level === 'city' || partial.level === 'county'
+        ? cityAdcodeOfUtil(adcode)
+        : null
   return {
     level: partial.level,
     adcode,
@@ -191,6 +204,7 @@ export function buildSelection(partial: {
     shortName: shortNameOf(partial.name),
     provinceAdcode: partial.level === 'country' ? undefined : provinceAdcode,
     coverage: coverageForAdcode(adcode),
+    cityAdcode: cityAdcode || null,
     citySlug: partial.citySlug ?? null
   }
 }

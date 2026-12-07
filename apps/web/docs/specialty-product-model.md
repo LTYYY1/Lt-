@@ -1,9 +1,9 @@
 # 特色物产数据模型（Phase 2）
 
-> 仓库书面模型 · 与 `app/types/specialtyProduct.ts`、`app/data/liaoning-catalog-seed.json` 对齐  
-> 基线：项目 Context `docs/phase2-specialty-produce-design.md` · 产品蓝图 V2.0  
-> 试点数据：辽宁省 DEMO（模型按**全国扩展**设计，不按辽宁 seed 塑形）  
-> 筛选主键 = 行政区划 adcode（GB/T 2260 六位码）；名称仅展示
+> 仓库书面模型 · 与 `app/types/specialtyProduct.ts`、种子 JSON 对齐  
+> 基线：项目 Context `phase2-specialty-produce-design.md` · 产品蓝图 V2.0  
+> 试点数据：辽宁省 DEMO（模型按**全国扩展**设计）  
+> 筛选主键 = 行政区划 adcode；名称 / slug 仅展示或解析后立刻落到 adcode
 
 ## 1. SpecialtyProduct
 
@@ -11,85 +11,90 @@
 |------|------|------|
 | `id` | string | 稳定业务 ID |
 | `name` | string | 名称 |
-| `categoryId` / `categoryName` | string | 品类体系节点（可全国树扩展） |
-| `categoryPath` | string | 展示路径（如 `果蔬·浆果`） |
-| `variety` | string \| null | 品种 / 品系（全国可填；可空） |
-| `seasonMonths` | number[] | 上市/季节参考月（≠ 生产者可售） |
-| `seasonStatus` | `sourced` \| `estimated` \| `unknown` | 季节核验状态 |
-| `summary` / `detail` | string | 简介 / 详情（勿与 catalogNotes 重复） |
-| `provinceAdcode` / `cityAdcode` / `countyAdcode` | string / null | **筛选主键** |
-| `provinceName` / `cityName` / `countyName` | string / null | 展示名 |
-| `originIds` | string[] | **显式**产地关联；禁止名称/上级行政区自动关联 |
-| `producerIds` | string[] | **显式**生产者关联；禁止 producers-seed 反查补空 |
-| `sourceType` | 见 §3 | 维度 1：来源类型 |
-| `sourceNote` / `sources[]` | | 出处说明与链接（来源追溯） |
-| `recordStatus` | `draft` \| `published` \| `archived` | 维度 2：发布状态 |
-| `dataMode` | `DEMO` \| `PRODUCTION` | 维度 3：数据模式 |
-| `catalogNotes` | string \| null | 名录/地标公开备注（非核验断言） |
-| `media` | `MediaAsset[]` | 影像/媒体；空 = 无产地实拍 |
+| `categoryId` / `categoryName` / `categoryPath` | string | 品类（可全国树扩展） |
+| `variety` | string \| null | 品种（可空） |
+| `seasonMonths` / `seasonStatus` | | 季节参考（≠ 可售） |
+| `summary` / `detail` | string | 简介 / 详情 |
+| `provinceAdcode` / `cityAdcode` / `countyAdcode` | | **筛选主键** |
+| `provinceName` / `cityName` / `countyName` | | 展示名 |
+| `originIds` | string[] | **显式**产地关联 |
+| `producerIds` | string[] | **显式**生产者关联 |
+| `sourceType` | | 维度 1：来源类型 |
+| `sourceNote` / `sources[]` | | 出处追溯 |
+| `recordStatus` | | 维度 2：发布状态 |
+| `dataMode` | | 维度 3：DEMO / PRODUCTION |
+| `catalogNotes` | string \| null | 名录备注 |
 
-### 1.1 MediaAsset（全国可扩展）
+**不再**在物产上嵌套 `media[]`。影像走独立媒体实体 + 关联（§2）。
 
-| 字段 | 说明 |
-|------|------|
-| `id` / `kind` / `role` / `url` | 资源标识与地址（`image` \| `video` \| …；`cover` \| `gallery` \| `origin_field` …） |
-| `isFieldCapture` | 仅在主张/核验为产地实拍时为 true；库存图/示意素材必须 false |
-| `caption` / `attribution` / `licenseNote` | 说明与许可 |
+## 2. 独立媒体实体（可复用）
 
-UI 规则：仅当存在 `isFieldCapture=true` 的媒体时展示实拍；否则中性占位并标明「示意占位 · 非产地实拍」，**禁止**用 Unsplash 等通用素材冒充完整感。
-
-## 2. Category
+### 2.1 MediaRecord（`media_id`）
 
 | 字段 | 说明 |
 |------|------|
-| `id` | 稳定 ID（如 `cat-fruit-berry`） |
-| `name` | 显示名 |
-| `parentId` | 可空；树形可全国扩展 |
-| `sort` | 排序 |
-| `mapFilterGroup` | 地图粗筛桶：`果蔬` / `水产品` / `粮油` / `加工` / null |
+| `mediaId` | media_id |
+| `mediaType` | image / video / audio / other |
+| `mediaUrl` | media_url |
+| `sourceType` | **媒体自身**来源（与物产 sourceType 独立） |
+| `sourceUrl` | source_url |
+| `capturedAt` | captured_at（ISO，可空） |
+| `reviewStatus` | review_status（draft / pending_review / approved / rejected / archived） |
+| `role` / `caption` / `isFieldCapture` / `attribution` / `licenseNote` / `sort` | 可选扩展 |
 
-数据文件：`app/data/liaoning-categories.json`（辽宁 DEMO 首批节点）。
+### 2.2 MediaLink
 
-## 3. 三个独立运营维度（禁止混用 / 互推）
+| 字段 | 说明 |
+|------|------|
+| `mediaId` | 指向 MediaRecord |
+| `entityType` | `product` \| `origin` \| `producer` \| `production_record` |
+| `entityId` | 当 `entityType=product` 时即为 **product_id** |
+| `role` / `sort` | 可选覆盖 |
 
-| 维度 | 字段 | 含义 | 不得替代 |
-|------|------|------|----------|
-| 来源 | `sourceType` | 记录如何获得（DEMO / 公开整理 / 生产者提交 / 平台已核验） | 不得代替 `recordStatus` 或 `dataMode` |
-| 发布状态 | `recordStatus` | 编辑生命周期（draft / published / archived） | 不得由 `sourceType=DEMO` 推导 |
-| 数据模式 | `dataMode` | DEMO vs PRODUCTION 隔离；DEMO 不计正式统计 | 不得与来源标签合并为一个徽章 |
+同一媒体可挂到物产、产地、生产者、生产记录。种子：`app/data/media-seed.json`（辽宁 DEMO：`media=[]`，`links=[]`）。无后台上传。
 
-UI 必须分开展示三个徽章/字段；筛选可分别约束。辽宁种子当前恰好三者常同为 DEMO/draft/DEMO，仍是**三列独立赋值**，不是同一概念。
+UI：仅 `isFieldCapture=true` 且已关联的媒体可作实拍；否则中性占位，禁止库存图冒充。
 
-`sources` / `sourceNote` 继续承担可点击追溯，与 `sourceType` 标签并存。
+## 3. 三个独立运营维度
 
-## 4. 预留关系（真实关联，禁止自动）
+| 维度 | 字段 | 不得替代 |
+|------|------|----------|
+| 来源 | `sourceType` | 不得代替 recordStatus / dataMode |
+| 发布状态 | `recordStatus` | 不得由 sourceType=DEMO 推导 |
+| 数据模式 | `dataMode` | 不得与来源标签合并 |
 
-- `product_origin_relation` / `originIds`（可附 `media[]`）：真实产地阶段填充  
-- `producer_product_relation` / `producerIds`：真实生产者阶段填充  
+媒体另有自己的 `sourceType` / `reviewStatus`，与物产三维独立。
 
-详情页：
+## 4. 业务链：物产 → 产地 → 生产者
 
-- 无 `originIds` → 「待补充」；**禁止**用上级城市或其他区县物产顶替  
-- 无 `producerIds` → **不展示任何生产者**；禁止用 `liaoning-producers-seed.json` 的 `products.includes` 反查挂样例/虚构主体  
+详情页是连接入口，不是单卡片展示：
 
-市级 `/chandi/[slug]` 仅为按 **cityAdcode** 过滤的 DEMO 目录入口，**不是**真实产地页。
+1. **关联产地**：按 `originIds` 渲染结构化槽位（产地名称、adcode、关系说明、影像位）。空 →「待补充」。禁止市级目录或其他区县物产填满。  
+2. **关联生产者**：只读 `producerIds` 槽位。空 →「暂无关联生产者」。禁止 producers-seed 反查。  
+3. 已有 ID 时仍输出列表结构（档案可待建），不只写「已关联 N 处」。
 
-## 5. 过滤规则
+预留类型：`OriginRecord`、`ProductOriginRelation`、`ProducerProductRelation`、`OriginRelationSlot`、`ProducerRelationSlot`。  
+产地种子：`app/data/origins-seed.json`（本阶段为空）。
 
-1. 地图与运营路径均以 adcode 为筛选主键（省 / 市 / 县精确匹配）。  
-2. 区县无 `countyAdcode` 匹配 → 诚实空态；不用上级城市列表顶替。  
-3. `cityName` / slug 仅用于展示与路由解析；解析后必须落到 adcode 再过滤。
+生产者详情「关联物产」= 反向扫描物产 `producerIds` 含该 id 的条目；**禁止** `producers-seed.products[]`。
+
+## 5. 过滤与路由（adcode）
+
+1. 地图 / 物产库 / 市级目录均以 adcode 精确过滤。  
+2. 市级目录路由：`/chandi/{cityAdcode}`；旧 slug 301 到 adcode。  
+3. 名称、slug 只展示或解析后立刻落到 adcode；**不提供**以城市名为运营取数入口的 API。  
+4. 区县无匹配 → 诚实空态。
 
 ## 6. 实现入口
 
 - 类型：`app/types/specialtyProduct.ts`  
-- 目录服务：`app/services/product/ProductCatalogService.ts`  
-- Map 门面：`app/services/map/MapDataService.ts`  
+- 媒体服务：`app/services/product/MediaCatalogService.ts`  
+- 目录过滤：`app/services/product/ProductCatalogService.ts`  
 - 城市 adcode 表：`app/utils/cities.ts`  
-- 种子：`app/data/liaoning-catalog-seed.json`
+- 种子：`liaoning-catalog-seed.json` · `media-seed.json` · `origins-seed.json`
 
 ## 7. 来源与局限
 
-- 行政区划代码：国家标准行政区划代码公开体系；与高德 DistrictLayer adcode 对齐。  
-- 物产条目优先来自辽宁省农产品区域公用品牌名单等公开目录（见 seed `meta.primaryCatalogSource`）；**不编造官方产量/面积统计**。  
-- 本阶段只填充辽宁 DEMO；模型字段（品种、季节、产地、生产者、影像）按全国扩展预留。
+- 行政区划六位码：国家标准公开体系；与高德 DistrictLayer adcode 对齐。  
+- 物产条目优先来自辽宁省农产品区域公用品牌名单等公开目录；不编造官方统计。  
+- 本阶段只填辽宁 DEMO 物产；产地 / 生产者 / 媒体关联均为空。

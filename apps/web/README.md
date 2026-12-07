@@ -4,11 +4,13 @@
 
 - 书面模型：[`docs/specialty-product-model.md`](./docs/specialty-product-model.md)
 - 验收：[`docs/specialty-product-acceptance.md`](./docs/specialty-product-acceptance.md)
-- 类型：`app/types/specialtyProduct.ts`（`sourceType` / `recordStatus` / `dataMode` 三维独立；`media[]` / `originIds` / `producerIds` 全国可扩展）
-- 品类体系：`app/data/liaoning-categories.json`
-- 种子（辽宁 DEMO；`producerIds`/`originIds`/`media` 本阶段为空）：`app/data/liaoning-catalog-seed.json`
-- 按 adcode 过滤：`app/services/product/ProductCatalogService.ts`（经 `MapDataService.listProductsForSelection`）
-- 关系规则：详情生产者只读 `producerIds`；产地只读 `originIds`；禁止 seed 反查自动关联
+- 类型：`app/types/specialtyProduct.ts`（三维独立；独立 `MediaRecord`+`MediaLink`；`originIds`/`producerIds`）
+- 媒体种子：`app/data/media-seed.json`（空）；产地预留：`app/data/origins-seed.json`（空）
+- 品类：`app/data/liaoning-categories.json`
+- 物产种子（辽宁 DEMO）：`app/data/liaoning-catalog-seed.json`
+- 过滤：adcode（`ProductCatalogService` / `MapDataService.listProductsForSelection`）
+- 市级目录：`/chandi/{cityAdcode}`（旧 slug 301）
+- 关系：详情业务链物产→产地→生产者；禁止 seed 反查
 
 ## Setup
 

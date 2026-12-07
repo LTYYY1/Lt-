@@ -1,16 +1,22 @@
 <script setup lang="ts">
-import { primaryFieldMedia } from '../../types/specialtyProduct'
-
 const route = useRoute()
-const { getProduct, producersForProduct, cityToSlug } = useCatalog()
+const {
+  getProduct,
+  originSlotsForProduct,
+  producerSlotsForProduct,
+  productFieldCover
+} = useCatalog()
 
 const product = computed(() => getProduct(String(route.params.id)))
-/** Explicit producerIds only — empty means show none (no seed reverse-fill). */
-const relatedProducers = computed(() =>
-  product.value ? producersForProduct(product.value) : []
+const originSlots = computed(() =>
+  product.value ? originSlotsForProduct(product.value) : []
 )
-const hasOrigins = computed(() => (product.value?.originIds?.length || 0) > 0)
-const fieldCover = computed(() => (product.value ? primaryFieldMedia(product.value) : null))
+const producerSlots = computed(() =>
+  product.value ? producerSlotsForProduct(product.value) : []
+)
+const fieldCover = computed(() =>
+  product.value ? productFieldCover(product.value.id) : null
+)
 
 const placeLabel = computed(() => {
   if (!product.value) return ''
@@ -22,6 +28,20 @@ const seasonText = computed(() => {
   return `${product.value.seasonMonths.join('、')} 月`
 })
 
+function originPlace(slot: (typeof originSlots.value)[number]) {
+  const o = slot.origin
+  if (!o) return '产地档案待建'
+  const parts = [o.provinceName, o.cityName, o.countyName].filter(Boolean)
+  return parts.length ? parts.join(' / ') : '行政区名称待补'
+}
+
+function originAdcodeLine(slot: (typeof originSlots.value)[number]) {
+  const o = slot.origin
+  if (!o) return 'adcode 待补'
+  const parts = [o.provinceAdcode, o.cityAdcode, o.countyAdcode].filter(Boolean)
+  return parts.length ? parts.join(' / ') : 'adcode 待补'
+}
+
 if (!product.value) {
   throw createError({ statusCode: 404, statusMessage: '物产不存在' })
 }
@@ -31,30 +51,39 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
 
 <template>
   <div v-if="product" class="container page">
-    <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
+    <p class="eyebrow">特色物产 · 业务链入口 · {{ product.provinceName }} · {{ placeLabel }}</p>
     <h1>{{ product.name }}</h1>
     <div class="badges">
       <SeasonBadge :product="product" />
     </div>
 
+    <p class="chain muted" aria-label="业务链">
+      <span class="chain-on">物产详情</span>
+      <span aria-hidden="true">→</span>
+      <span>关联产地</span>
+      <span aria-hidden="true">→</span>
+      <span>关联生产者</span>
+    </p>
+
     <div class="layout">
       <div class="main">
         <figure v-if="fieldCover" class="cover card">
           <img
-            :src="fieldCover.url"
+            :src="fieldCover.mediaUrl"
             :alt="fieldCover.caption || `${product.name}产地影像`"
           />
           <figcaption class="muted">
             {{ fieldCover.caption || '产地影像' }}
             <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
+            · 媒体来源 {{ fieldCover.sourceType }}
           </figcaption>
         </figure>
         <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
           <div class="placeholder-plane">
             <strong>暂无产地实拍影像</strong>
-            <span>示意占位 · 非产地实拍 · 未用通用素材冒充完整感</span>
+            <span>独立媒体实体尚无 MediaLink（entityType=product）。示意占位 · 非产地实拍 · 未用通用素材冒充。</span>
           </div>
-          <figcaption class="muted">media[] 为空；有真实影像字段且 isFieldCapture=true 时才展示实拍</figcaption>
+          <figcaption class="muted">media-seed 为空；仅 isFieldCapture=true 的关联媒体可作实拍封面</figcaption>
         </figure>
 
         <section class="panel card">
@@ -64,13 +93,10 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
               <dt>品类</dt>
               <dd>{{ product.categoryPath }}（{{ product.categoryName }}）</dd>
             </div>
-            <div v-if="product.variety">
+            <div>
               <dt>品种</dt>
-              <dd>{{ product.variety }}</dd>
-            </div>
-            <div v-else>
-              <dt>品种</dt>
-              <dd class="muted">待补充</dd>
+              <dd v-if="product.variety">{{ product.variety }}</dd>
+              <dd v-else class="muted">待补充</dd>
             </div>
             <div>
               <dt>季节参考</dt>
@@ -123,6 +149,69 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
             {{ product.catalogNotes }}
           </p>
         </section>
+
+        <!-- 业务链：关联产地 -->
+        <section class="panel card chain-section" id="origins">
+          <h2>关联产地</h2>
+          <p class="section-lead muted">物产详情 → 关联产地。仅 originIds 显式关系；禁止用市级目录或其他区县物产填满。</p>
+          <div v-if="originSlots.length" class="slot-list">
+            <article v-for="slot in originSlots" :key="slot.originId" class="slot">
+              <header>
+                <strong>{{ slot.origin?.name || '产地名称待补' }}</strong>
+                <span class="tag">originId · {{ slot.originId }}</span>
+              </header>
+              <dl class="facts compact">
+                <div>
+                  <dt>行政区</dt>
+                  <dd>{{ originPlace(slot) }}</dd>
+                </div>
+                <div>
+                  <dt>adcode</dt>
+                  <dd>{{ originAdcodeLine(slot) }}</dd>
+                </div>
+                <div>
+                  <dt>关系说明</dt>
+                  <dd>{{ slot.relationNote || '关系说明待补' }}</dd>
+                </div>
+                <div>
+                  <dt>影像位</dt>
+                  <dd v-if="slot.media.length">{{ slot.media.length }} 条关联媒体</dd>
+                  <dd v-else class="muted">影像位空 · 待补充（非库存示意图）</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+          <div v-else class="empty" role="status">
+            <strong>待补充</strong>
+            <span>originIds 为空。不会用上级城市目录或其他区县物产顶替。</span>
+          </div>
+        </section>
+
+        <!-- 业务链：关联生产者 -->
+        <section class="panel card chain-section" id="producers">
+          <h2>关联生产者</h2>
+          <p class="section-lead muted">关联产地 → 关联生产者。仅 producerIds；禁止样例农户反查。</p>
+          <div v-if="producerSlots.length" class="slot-list">
+            <article v-for="slot in producerSlots" :key="slot.producerId" class="slot">
+              <header>
+                <NuxtLink v-if="slot.producer" :to="`/shengchanzhe/${slot.producer.id}`">
+                  {{ slot.producer.name }}
+                </NuxtLink>
+                <strong v-else>生产者档案待建</strong>
+                <span class="tag">producerId · {{ slot.producerId }}</span>
+              </header>
+              <p class="muted small">
+                影像位：
+                <template v-if="slot.media.length">{{ slot.media.length }} 条</template>
+                <template v-else>空</template>
+              </p>
+            </article>
+          </div>
+          <div v-else class="empty" role="status">
+            <strong>暂无关联生产者</strong>
+            <span>producerIds 为空。不使用 producers-seed 反查补空。</span>
+          </div>
+        </section>
       </div>
 
       <aside class="side">
@@ -146,37 +235,13 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
         </section>
 
         <section class="panel card">
-          <h3>真实产地关联</h3>
-          <template v-if="hasOrigins">
-            <p class="soft">已关联 {{ product.originIds.length }} 处产地（下阶段展开）。</p>
-          </template>
-          <div v-else class="empty" role="status">
-            <strong>待补充</strong>
-            <span>
-              仅通过 originIds 关联真实产地。当前为空，不会用上级城市或其他区县物产顶替。
-            </span>
-          </div>
+          <h3>市级目录（非产地）</h3>
           <p class="admin-line muted">
-            行政区展示归属：{{ placeLabel }}（adcode {{ product.cityAdcode }}）
+            展示归属 {{ placeLabel }} · 目录按 cityAdcode
           </p>
-          <NuxtLink class="btn btn-outline" :to="`/chandi/${cityToSlug(product.cityName)}`">
-            打开市级目录入口（非真实产地页）
+          <NuxtLink class="btn btn-outline" :to="`/chandi/${product.cityAdcode}`">
+            打开市级目录 {{ product.cityAdcode }}
           </NuxtLink>
-        </section>
-
-        <section class="panel card">
-          <h3>关联生产者</h3>
-          <ul v-if="relatedProducers.length" class="list">
-            <li v-for="p in relatedProducers" :key="p.id">
-              <NuxtLink :to="`/shengchanzhe/${p.id}`">{{ p.name }}</NuxtLink>
-            </li>
-          </ul>
-          <div v-else class="empty" role="status">
-            <strong>暂无关联生产者</strong>
-            <span>
-              仅展示 product.producerIds 中的真实关系。本阶段全部为空，不使用样例/虚构生产者反查补空。
-            </span>
-          </div>
         </section>
 
         <section class="panel card">
@@ -208,7 +273,20 @@ h1 {
 }
 
 .badges {
-  margin-bottom: 1.55rem;
+  margin-bottom: 0.75rem;
+}
+
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  margin: 0 0 1.4rem;
+  font-size: 0.82rem;
+}
+
+.chain-on {
+  color: var(--teal-deep);
+  font-weight: 600;
 }
 
 .layout {
@@ -236,8 +314,7 @@ h1 {
   justify-content: center;
   gap: 0.45rem;
   padding: 1.25rem 1.4rem;
-  background:
-    linear-gradient(160deg, #e8ece9 0%, #d6ded9 55%, #c5d0c9 100%);
+  background: linear-gradient(160deg, #e8ece9 0%, #d6ded9 55%, #c5d0c9 100%);
   color: var(--ink-soft);
 }
 
@@ -248,7 +325,7 @@ h1 {
 
 .cover-placeholder span {
   font-size: 0.88rem;
-  max-width: 28rem;
+  max-width: 32rem;
   line-height: 1.5;
 }
 
@@ -268,10 +345,20 @@ h1 {
   font-size: 1.05rem;
 }
 
+.section-lead {
+  margin: -0.25rem 0 0.85rem;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
 .facts {
   margin: 0;
   display: grid;
   gap: 0.65rem;
+}
+
+.facts.compact {
+  gap: 0.45rem;
 }
 
 .facts div {
@@ -325,8 +412,32 @@ h1 {
   font-size: 0.92rem;
 }
 
+.slot-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.slot {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.slot header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-bottom: 0.55rem;
+}
+
+.slot a {
+  color: var(--teal-deep);
+}
+
 .admin-line {
-  margin: 0.75rem 0 0;
+  margin: 0;
   font-size: 0.82rem;
 }
 
@@ -357,6 +468,10 @@ h1 {
 
 .sources small {
   display: block;
+}
+
+.small {
+  font-size: 0.86rem;
 }
 
 .btn {

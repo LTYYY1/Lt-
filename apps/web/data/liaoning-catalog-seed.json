@@ -54,7 +54,9 @@
         "dataMode"
       ],
       "media": "SpecialtyProduct.media[] + ProductOriginRelation.media; empty = no field capture"
-    }
+    },
+    "mediaModel": "independent MediaRecord + MediaLink (see media-seed.json); not nested on product",
+    "relations": "originIds/producerIds explicit only"
   },
   "products": [
     {
@@ -98,8 +100,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "列入辽宁省农产品区域公用品牌名单（沈阳）。媒体常称红地瓜；非单独官方地理标志断言。",
-      "media": []
+      "catalogNotes": "列入辽宁省农产品区域公用品牌名单（沈阳）。媒体常称红地瓜；非单独官方地理标志断言。"
     },
     {
       "id": "ln-sy-kangping-peanut",
@@ -135,8 +136,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。"
     },
     {
       "id": "ln-sy-shenbei-qingshui-rice",
@@ -188,8 +188,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；公开资料亦称「清水大米」为国家地理标志产品（沈北新区）。名录≠在产证明。仓贮米全年可售，田间收获季待核验。",
-      "media": []
+      "catalogNotes": "区域公用品牌；公开资料亦称「清水大米」为国家地理标志产品（沈北新区）。名录≠在产证明。仓贮米全年可售，田间收获季待核验。"
     },
     {
       "id": "ln-sy-xinmin-xiaoliangshan-watermelon",
@@ -225,8 +224,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。"
     },
     {
       "id": "ln-sy-xinnong-hanfu-apple",
@@ -262,8 +260,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。与「辽中寒富苹果」等地标称谓相关但制度类型不同，勿混写为同一证书。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。与「辽中寒富苹果」等地标称谓相关但制度类型不同，勿混写为同一证书。"
     },
     {
       "id": "ln-sy-yongle-grape",
@@ -300,8 +297,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）；公开资料多指向苏家屯区永乐。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）；公开资料多指向苏家屯区永乐。"
     },
     {
       "id": "ln-sy-dongling-red-raspberry",
@@ -343,8 +339,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "未见于本页引用的「辽宁省农产品区域公用品牌名单」表内；公开二次整理称国家地理标志保护产品（东陵/浑南相关）。入库作补充条目，须人工回查公告原文。",
-      "media": []
+      "catalogNotes": "未见于本页引用的「辽宁省农产品区域公用品牌名单」表内；公开二次整理称国家地理标志保护产品（东陵/浑南相关）。入库作补充条目，须人工回查公告原文。"
     },
     {
       "id": "ln-dl-dalian-cherry",
@@ -402,8 +397,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌。设施与露地上市窗口不同：公开报道设施樱桃约2–5月，露地约6–7月；部分「空调休眠」技术可更早，并存争议月份见季节核验表。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌。设施与露地上市窗口不同：公开报道设施樱桃约2–5月，露地约6–7月；部分「空调休眠」技术可更早，并存争议月份见季节核验表。"
     },
     {
       "id": "ln-dl-lvshun-cherry",
@@ -448,8 +442,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌（大连）。与「大连大樱桃」存在产区/品牌层级重叠，页面应分开展示并链到市级条目。",
-      "media": []
+      "catalogNotes": "区域公用品牌（大连）。与「大连大樱桃」存在产区/品牌层级重叠，页面应分开展示并链到市级条目。"
     },
     {
       "id": "ln-dl-apple",
@@ -486,8 +479,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
     },
     {
       "id": "ln-dl-nectarine",
@@ -523,8 +515,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
     },
     {
       "id": "ln-dl-zhuanghe-blueberry",
@@ -561,8 +552,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
     },
     {
       "id": "ln-dl-zhuanghe-strawberry",
@@ -602,8 +592,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。勿与东港/丹东草莓混为同一保护范围。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。勿与东港/丹东草莓混为同一保护范围。"
     },
     {
       "id": "ln-dl-wafangdian-guoguang-apple",
@@ -639,8 +628,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
     },
     {
       "id": "ln-dl-sea-cucumber",
@@ -686,8 +674,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。鲜活/干制供应节奏复杂，季节月份标 unknown，禁止写成全年无条件鲜捕。",
-      "media": []
+      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。鲜活/干制供应节奏复杂，季节月份标 unknown，禁止写成全年无条件鲜捕。"
     },
     {
       "id": "ln-dl-wafangdian-sea-cucumber",
@@ -733,8 +720,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。与「大连海参」可能重叠，分条著录。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。与「大连海参」可能重叠，分条著录。"
     },
     {
       "id": "ln-dl-wakame",
@@ -771,8 +757,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
     },
     {
       "id": "ln-as-nanguo-pear",
@@ -832,8 +817,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；原产地域/地理标志产品保护公开范围常见表述为鞍山市千山区、海城市现辖行政区域（以公告原文为准）。气调可贮约5–7个月（公开科普/报道），冷藏期限另有4–6个月表述——并存于季节核验表。媒体「果中佳果」等为宣传用语，非官方认证。",
-      "media": []
+      "catalogNotes": "区域公用品牌；原产地域/地理标志产品保护公开范围常见表述为鞍山市千山区、海城市现辖行政区域（以公告原文为准）。气调可贮约5–7个月（公开科普/报道），冷藏期限另有4–6个月表述——并存于季节核验表。媒体「果中佳果」等为宣传用语，非官方认证。"
     },
     {
       "id": "ln-as-xiuyan-huazimo",
@@ -871,8 +855,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（鞍山）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（鞍山）。"
     },
     {
       "id": "ln-bx-huanren-icewine",
@@ -920,8 +903,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌。冰葡萄采收公开说法并存：协会材料写「收获时间12月」；产业报道常见1月中旬至春节前集中采收压榨。二者均保留，不作单一官方裁定。",
-      "media": []
+      "catalogNotes": "区域公用品牌。冰葡萄采收公开说法并存：协会材料写「收获时间12月」；产业报道常见1月中旬至春节前集中采收压榨。二者均保留，不作单一官方裁定。"
     },
     {
       "id": "ln-bx-huanren-ginseng",
@@ -954,8 +936,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。采挖/采收季节未在本批核验，月份留空。",
-      "media": []
+      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。采挖/采收季节未在本批核验，月份留空。"
     },
     {
       "id": "ln-bx-huanren-rice",
@@ -991,8 +972,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（本溪）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（本溪）。"
     },
     {
       "id": "ln-bx-huanren-hazelnut",
@@ -1028,8 +1008,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（本溪）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（本溪）。"
     },
     {
       "id": "ln-dd-donggang-strawberry",
@@ -1096,8 +1075,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌「东港草莓」；国知局第646号公告相关公开报道亦列「丹东草莓」地理标志产品认定。农产品地理标志「丹东草莓」登记保护范围公开介绍常含东港等县区——运营可下沉东港，但不得把全市农户自动标为在产。「全国草莓看丹东」等为媒体标题用语，≠政府认证。",
-      "media": []
+      "catalogNotes": "区域公用品牌「东港草莓」；国知局第646号公告相关公开报道亦列「丹东草莓」地理标志产品认定。农产品地理标志「丹东草莓」登记保护范围公开介绍常含东港等县区——运营可下沉东港，但不得把全市农户自动标为在产。「全国草莓看丹东」等为媒体标题用语，≠政府认证。"
     },
     {
       "id": "ln-dd-donggang-swimming-crab",
@@ -1152,8 +1130,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；亦见地理标志产品认定公开报道。捕捞受伏季休渔约束：公开介绍称约6月16日–9月1日禁渔（以当年主管机关通告为准）。",
-      "media": []
+      "catalogNotes": "区域公用品牌；亦见地理标志产品认定公开报道。捕捞受伏季休渔约束：公开介绍称约6月16日–9月1日禁渔（以当年主管机关通告为准）。"
     },
     {
       "id": "ln-dd-donggang-clam",
@@ -1192,8 +1169,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；地理标志产品认定公开报道已列名。收获/采捕月份本批未核验。",
-      "media": []
+      "catalogNotes": "区域公用品牌；地理标志产品认定公开报道已列名。收获/采捕月份本批未核验。"
     },
     {
       "id": "ln-dd-fengcheng-blueberry",
@@ -1230,8 +1206,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（丹东）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（丹东）。"
     },
     {
       "id": "ln-ly-dengta-grape",
@@ -1268,8 +1243,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（辽阳）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（辽阳）。"
     },
     {
       "id": "ln-ly-hazelnut",
@@ -1305,8 +1279,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（辽阳）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（辽阳）。"
     },
     {
       "id": "ln-pj-rice",
@@ -1370,8 +1343,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；原产地域/地理标志与中欧协定中方清单公开材料常见「盘锦大米／Panjin Da Mi」。保护范围为盘锦市现辖行政区域（以公告为准）。蹭名风险高：名录≠某加工厂仓库所在地即正宗。",
-      "media": []
+      "catalogNotes": "区域公用品牌；原产地域/地理标志与中欧协定中方清单公开材料常见「盘锦大米／Panjin Da Mi」。保护范围为盘锦市现辖行政区域（以公告为准）。蹭名风险高：名录≠某加工厂仓库所在地即正宗。"
     },
     {
       "id": "ln-pj-crab",
@@ -1426,8 +1398,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。开捕/集中上市公开说法含「9月上旬上市」与「9月中旬成熟捕捞、下旬高峰」——并存保留。「中国河蟹第一市」等为媒体/活动用语，≠法定认证。",
-      "media": []
+      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。开捕/集中上市公开说法含「9月上旬上市」与「9月中旬成熟捕捞、下旬高峰」——并存保留。「中国河蟹第一市」等为媒体/活动用语，≠法定认证。"
     },
     {
       "id": "ln-pj-alkali-tomato",
@@ -1464,8 +1435,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（盘锦）。「柿子」在此为番茄地方俗称语境，展示时建议括注番茄。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（盘锦）。「柿子」在此为番茄地方俗称语境，展示时建议括注番茄。"
     },
     {
       "id": "ln-pj-puffer",
@@ -1498,8 +1468,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "未见于本批引用的区域公用品牌名单表；二次整理称地理标志产品。补入以满足盘锦样例宽度，须人工回查公告；加工/养殖安全表述敏感，禁止暗示平台质量担保。",
-      "media": []
+      "catalogNotes": "未见于本批引用的区域公用品牌名单表；二次整理称地理标志产品。补入以满足盘锦样例宽度，须人工回查公告；加工/养殖安全表述敏感，禁止暗示平台质量担保。"
     },
     {
       "id": "ln-cy-millet",
@@ -1535,8 +1504,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-jianping-millet",
@@ -1572,8 +1540,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-jianping-buckwheat",
@@ -1609,8 +1576,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-beipiao-tomato",
@@ -1652,8 +1618,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-lingyuan-cucumber",
@@ -1694,8 +1659,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-lingyuan-shiitake",
@@ -1735,8 +1699,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-lingyuan-lily",
@@ -1772,8 +1735,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-beipiao-honey",
@@ -1811,8 +1773,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-cy-kazuo-vinegar",
@@ -1858,8 +1819,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
     },
     {
       "id": "ln-hld-hongyazi-peanut",
@@ -1895,8 +1855,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（葫芦岛）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（葫芦岛）。"
     },
     {
       "id": "ln-jz-beizhen-grape",
@@ -1933,8 +1892,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（锦州）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（锦州）。"
     },
     {
       "id": "ln-yk-gaizhou-grape",
@@ -1971,8 +1929,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
     },
     {
       "id": "ln-yk-gaizhou-apple",
@@ -2009,8 +1966,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
     },
     {
       "id": "ln-yk-gaizhou-watermelon",
@@ -2046,8 +2002,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
     },
     {
       "id": "ln-yk-gaizhou-peach",
@@ -2084,8 +2039,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
     },
     {
       "id": "ln-yk-jellyfish",
@@ -2121,8 +2075,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
     },
     {
       "id": "ln-yk-rice",
@@ -2158,8 +2111,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
     },
     {
       "id": "ln-tl-hazelnut",
@@ -2195,8 +2147,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。"
     },
     {
       "id": "ln-tl-xifeng-sika",
@@ -2229,8 +2180,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。活体/鹿产品季节不适用简单月份数组。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。活体/鹿产品季节不适用简单月份数组。"
     },
     {
       "id": "ln-tl-changtu-black-pig",
@@ -2263,8 +2213,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。"
     },
     {
       "id": "ln-fs-black-fungus",
@@ -2301,8 +2250,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（抚顺）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（抚顺）。"
     },
     {
       "id": "ln-fx-zhangwu-peanut",
@@ -2338,8 +2286,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
     },
     {
       "id": "ln-fx-zhangwu-black-bean",
@@ -2375,8 +2322,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
     },
     {
       "id": "ln-fx-zhangwu-sweetpotato",
@@ -2413,8 +2359,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
     },
     {
       "id": "ln-fx-huashige-millet",
@@ -2450,8 +2395,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
     },
     {
       "id": "ln-fx-peanut",
@@ -2487,8 +2431,7 @@
       ],
       "recordStatus": "draft",
       "dataMode": "DEMO",
-      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。",
-      "media": []
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
     }
   ]
 }

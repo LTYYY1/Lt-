@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   enterPilot: []
-  openCity: [slug: string]
+  openCity: [cityAdcode: string]
   drill: []
   clear: []
   goCountry: []
@@ -134,20 +134,20 @@ const isCountyEmpty = computed(
           下钻市级
         </button>
         <button
-          v-if="selection.citySlug && selection.level === 'city'"
+          v-if="selection.cityAdcode && selection.level === 'city'"
           type="button"
           class="btn btn-teal"
-          @click="emit('openCity', selection.citySlug)"
+          @click="emit('openCity', selection.cityAdcode)"
         >
-          走进 {{ selection.shortName }} 产地
+          打开 {{ selection.shortName }} 市级目录
         </button>
         <button
-          v-else-if="selection.citySlug && selection.level === 'county'"
+          v-else-if="selection.cityAdcode && selection.level === 'county'"
           type="button"
           class="btn btn-outline"
-          @click="emit('openCity', selection.citySlug)"
+          @click="emit('openCity', selection.cityAdcode)"
         >
-          打开所属市级产区
+          打开所属市级目录
         </button>
         <NuxtLink class="btn btn-teal" to="/wuchan">认识物产</NuxtLink>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">找真实生产者</NuxtLink>

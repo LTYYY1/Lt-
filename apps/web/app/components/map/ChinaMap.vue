@@ -13,7 +13,8 @@ import {
   type MapCategoryId,
   type MapSelection
 } from '../../services/map/MapDataService'
-import { cityToSlug } from '../../utils/cities'
+import { cityToSlug, cityToAdcode, slugToCityAdcode } from '../../utils/cities'
+import { normalizeAdcode, cityAdcodeOf } from '../../utils/adcode'
 import {
   attachAdministrativeLayer,
   type AdminClickPayload,
@@ -96,18 +97,29 @@ function selectionFromPayload(payload: AdminClickPayload): MapSelection {
   const provinceAdcode =
     payload.level === 'province' ? payload.adcode : provinceAdcodeOf(payload.adcode)
   let citySlug: string | null = null
-  if (payload.level === 'city' || payload.level === 'county') {
-    const cityName =
-      payload.level === 'city'
-        ? matchLiaoningCityName(payload.name)
-        : matchLiaoningCityName(trail.value.find((t) => t.level === 'city')?.name || '')
-    if (cityName) citySlug = cityToSlug(cityName)
+  let cityAdcode: string | null = null
+  if (payload.level === 'city') {
+    cityAdcode = normalizeAdcode(payload.adcode)
+    const cityName = matchLiaoningCityName(payload.name)
+    if (cityName) {
+      citySlug = cityToSlug(cityName)
+      cityAdcode = cityToAdcode(cityName) || cityAdcode
+    }
+  } else if (payload.level === 'county') {
+    const cityTrail = trail.value.find((t) => t.level === 'city')
+    cityAdcode = cityTrail?.adcode || cityAdcodeOf(payload.adcode)
+    const cityName = matchLiaoningCityName(cityTrail?.name || '')
+    if (cityName) {
+      citySlug = cityToSlug(cityName)
+      cityAdcode = cityToAdcode(cityName) || cityAdcode
+    }
   }
   return buildSelection({
     level: payload.level,
     adcode: payload.adcode,
     name: payload.name,
     provinceAdcode,
+    cityAdcode,
     citySlug
   })
 }
@@ -236,6 +248,7 @@ async function drillToCity(adcode: string, name: string) {
     adcode,
     name,
     provinceAdcode,
+    cityAdcode: cityKey ? cityToAdcode(cityKey) || normalizeAdcode(adcode) : normalizeAdcode(adcode),
     citySlug: cityKey ? cityToSlug(cityKey) : null
   })
   logDrillClient('state-update', {
@@ -288,6 +301,11 @@ async function drillToCounty(adcode: string, name: string) {
     adcode,
     name,
     provinceAdcode,
+    cityAdcode:
+      (cityKey ? cityToAdcode(cityKey) : '') ||
+      normalizeAdcode(resolvedCityAdcode) ||
+      selection.value?.cityAdcode ||
+      null,
     citySlug: cityKey ? cityToSlug(cityKey) : selection.value?.citySlug || null
   })
   logDrillClient('state-update', {
@@ -350,8 +368,14 @@ async function onReset() {
   await goCountry()
 }
 
-function openCity(slug: string) {
-  router.push(`/chandi/${slug}`)
+function openCity(cityAdcode: string) {
+  const code = normalizeAdcode(cityAdcode)
+  if (/^\d{6}$/.test(code)) {
+    router.push(`/chandi/${code}`)
+    return
+  }
+  const resolved = slugToCityAdcode(cityAdcode)
+  if (resolved) router.push(`/chandi/${resolved}`)
 }
 
 async function panelDrill() {

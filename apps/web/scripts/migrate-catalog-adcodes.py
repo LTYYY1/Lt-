@@ -151,8 +151,7 @@ def migrate_product(raw: dict) -> dict:
         "recordStatus": raw.get("recordStatus") or record_status,
         "dataMode": raw.get("dataMode") or "DEMO",
         "catalogNotes": notes,
-        # National media slot; empty = no field capture (UI must not invent stock covers).
-        "media": list(raw.get("media") or []),
+        # Media is independent (media-seed.json MediaRecord + MediaLink); do not nest here.
     }
 
 

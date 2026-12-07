@@ -8,6 +8,9 @@
  * - sourceType  — provenance label (how the record was obtained)
  * - recordStatus — editorial lifecycle (draft / published / archived)
  * - dataMode — DEMO vs PRODUCTION isolation (DEMO never feeds formal stats)
+ *
+ * Media is an independent reusable entity linked via MediaLink
+ * (product / origin / producer / production_record) — not a nested-only array.
  */
 
 /** Mutually exclusive provenance labels — must appear wherever a record is shown. */
@@ -61,23 +64,64 @@ export type SourceRef = {
   date?: string | null
 }
 
-/** Extensible media — national model; empty means no verified field media. */
-export const MEDIA_KINDS = ['image', 'video', 'audio', 'other'] as const
-export type MediaKind = (typeof MEDIA_KINDS)[number]
+/* -------------------------------------------------------------------------- */
+/* Media — independent entity (reusable across product/origin/producer/…)     */
+/* -------------------------------------------------------------------------- */
+
+export const MEDIA_TYPES = ['image', 'video', 'audio', 'other'] as const
+export type MediaType = (typeof MEDIA_TYPES)[number]
+
+/** @deprecated Prefer MediaType — kept as alias for prior MediaKind naming. */
+export type MediaKind = MediaType
+export const MEDIA_KINDS = MEDIA_TYPES
 
 export const MEDIA_ROLES = ['cover', 'gallery', 'origin_field', 'process', 'other'] as const
 export type MediaRole = (typeof MEDIA_ROLES)[number]
 
-export type MediaAsset = {
-  id: string
-  kind: MediaKind
-  role: MediaRole
-  url: string
+export const MEDIA_ENTITY_TYPES = [
+  'product',
+  'origin',
+  'producer',
+  'production_record'
+] as const
+export type MediaEntityType = (typeof MEDIA_ENTITY_TYPES)[number]
+
+export const MEDIA_REVIEW_STATUSES = [
+  'draft',
+  'pending_review',
+  'approved',
+  'rejected',
+  'archived'
+] as const
+export type MediaReviewStatus = (typeof MEDIA_REVIEW_STATUSES)[number]
+
+/**
+ * Independent media asset. Not owned exclusively by one product row.
+ * product association is expressed via MediaLink (entityType='product', entityId=productId).
+ */
+export type MediaRecord = {
+  /** media_id */
+  mediaId: string
+  /** media_type */
+  mediaType: MediaType
+  /** media_url */
+  mediaUrl: string
   thumbUrl?: string | null
+  /**
+   * Media-level provenance — independent of SpecialtyProduct.sourceType.
+   */
+  sourceType: SourceType
+  /** source_url — page or file provenance for this asset */
+  sourceUrl: string | null
+  /** captured_at — ISO-8601 date/time when known */
+  capturedAt: string | null
+  /** review_status — media editorial review (≠ product.recordStatus) */
+  reviewStatus: MediaReviewStatus
+  role?: MediaRole | null
   caption?: string | null
   /**
-   * Only true when the asset is claimed/verified as capture at the related origin.
-   * Stock / Unsplash / AI fills must stay false — UI must not present them as 产地实拍.
+   * Only true when claimed/verified as capture at the related origin/field.
+   * Stock / Unsplash / AI fills must stay false.
    */
   isFieldCapture: boolean
   attribution?: string | null
@@ -86,18 +130,35 @@ export type MediaAsset = {
 }
 
 /**
- * SpecialtyProduct — primary content entity after map selection.
+ * media ↔ entity relation. For products: entityType='product' & entityId=product_id.
+ * Same MediaRecord can link to origin / producer / production_record.
+ */
+export type MediaLink = {
+  mediaId: string
+  entityType: MediaEntityType
+  entityId: string
+  role?: MediaRole | null
+  sort?: number
+}
+
+/** @deprecated Prefer resolving MediaRecord via MediaLink. Kept for migration notes. */
+export type MediaAsset = MediaRecord
+
+/* -------------------------------------------------------------------------- */
+/* Specialty product                                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * SpecialtyProduct — primary content after map selection.
  * originIds / producerIds are explicit relation slots only (no auto reverse-link).
- * media[] reserved for real assets; empty → honest placeholder, never stock-as-real.
+ * Media is NOT nested here — use MediaLink where entityType='product'.
  */
 export type SpecialtyProduct = {
   id: string
   name: string
   categoryId: string
   categoryName: string
-  /** Display path e.g. 果蔬·浆果 — leaf label for UI; filter by categoryId preferred. */
   categoryPath: string
-  /** Variety / cultivar — nationally extensible; null until known. */
   variety: string | null
   seasonMonths: number[]
   seasonStatus: SeasonStatus
@@ -105,27 +166,20 @@ export type SpecialtyProduct = {
   detail: string
   provinceAdcode: string
   cityAdcode: string
-  /** Null when seed only asserts city-level association. */
   countyAdcode: string | null
   provinceName: string
   cityName: string
   countyName: string | null
-  /** Explicit origin relations only. Empty → UI「待补充」; never substitute parent-city dump. */
+  /** Explicit origin relations. Empty → UI「待补充」. */
   originIds: string[]
-  /** Explicit producer relations only. Empty → show no producers (no seed reverse-fill). */
+  /** Explicit producer relations. Empty →「暂无关联生产者」. */
   producerIds: string[]
-  /** Dimension 1 — provenance (independent of recordStatus / dataMode). */
   sourceType: SourceType
   sourceNote: string | null
   sources: SourceRef[]
-  /** Dimension 2 — editorial lifecycle (independent of sourceType / dataMode). */
   recordStatus: RecordStatus
-  /** Dimension 3 — DEMO vs PRODUCTION isolation (independent of sourceType / recordStatus). */
   dataMode: DataMode
-  /** Catalog / GI notes from public lists — not a verification claim. */
   catalogNotes: string | null
-  /** Real / claimed media assets. Empty array = no field media yet. */
-  media: MediaAsset[]
 }
 
 export type ProductCategory = {
@@ -133,27 +187,57 @@ export type ProductCategory = {
   name: string
   parentId: string | null
   sort: number
-  /** Map toolbar coarse filter bucket (果蔬 / 水产品 / 粮油 / 加工 / …). */
   mapFilterGroup: string | null
 }
 
 /**
- * Reserved relation shapes (Phase 2 stores IDs only; no origin/producer UI fill).
- * product_origin_relation / producer_product_relation populate in later stages.
- * Do not auto-build from name matching or reverse seed scans.
+ * Reserved origin entity (Phase 2: empty registry; slots still render by originId).
+ * Nationally extensible — not Liaoning-shaped.
  */
+export type OriginRecord = {
+  id: string
+  name: string | null
+  provinceAdcode: string | null
+  cityAdcode: string | null
+  countyAdcode: string | null
+  provinceName?: string | null
+  cityName?: string | null
+  countyName?: string | null
+  summary?: string | null
+  recordStatus?: RecordStatus
+  dataMode?: DataMode
+  sourceType?: SourceType
+}
+
 export type ProductOriginRelation = {
   productId: string
   originId: string
   relationNote?: string | null
-  /** Origin-scoped media (field captures); independent of product.media. */
-  media?: MediaAsset[]
 }
 
 export type ProducerProductRelation = {
   producerId: string
   productId: string
   relationNote?: string | null
+}
+
+/** Structured detail slot for 物产 → 产地 chain. */
+export type OriginRelationSlot = {
+  originId: string
+  relationNote: string | null
+  origin: OriginRecord | null
+  media: MediaRecord[]
+}
+
+/** Structured detail slot for 物产 → 生产者 chain. */
+export type ProducerRelationSlot = {
+  producerId: string
+  producer: {
+    id: string
+    name: string
+    uiLabel?: string
+  } | null
+  media: MediaRecord[]
 }
 
 export function isSourceType(value: unknown): value is SourceType {
@@ -172,11 +256,10 @@ export function dataModeLabel(mode: DataMode) {
   return DATA_MODE_LABELS[mode]
 }
 
-/** First displayable field-capture cover, if any. */
-export function primaryFieldMedia(product: Pick<SpecialtyProduct, 'media'>): MediaAsset | null {
-  const list = product.media || []
-  const covers = list
-    .filter((m) => m.isFieldCapture && m.url)
+/** First field-capture cover among linked media records. */
+export function primaryFieldMedia(records: MediaRecord[]): MediaRecord | null {
+  const covers = (records || [])
+    .filter((m) => m.isFieldCapture && m.mediaUrl)
     .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
   return covers.find((m) => m.role === 'cover') || covers[0] || null
 }

@@ -1,27 +1,26 @@
 <script setup lang="ts">
 const route = useRoute()
-const { getProducer, productsForProducer, cityToSlug } = useCatalog()
+const { getProducer, productsForProducerId, mediaForProducer } = useCatalog()
 
 const producer = computed(() => getProducer(String(route.params.id)))
-const related = computed(() => (producer.value ? productsForProducer(producer.value) : []))
+/** Explicit reverse: products that list this producer in producerIds — not seed.products[]. */
+const relatedProducts = computed(() =>
+  producer.value ? productsForProducerId(producer.value.id) : []
+)
+const relatedMedia = computed(() =>
+  producer.value ? mediaForProducer(producer.value.id) : []
+)
 
 if (!producer.value) {
   throw createError({ statusCode: 404, statusMessage: '生产者不存在' })
 }
 
-const cityGuess = computed(() => {
-  const match = producer.value?.location.text.match(/辽宁省(.+?市)/)
-  return match?.[1]?.replace('市', '') || related.value[0]?.cityName || ''
-})
-
-useHead({ title: `${producer.value.name} · 辽宁物产发现` })
+useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
 </script>
 
 <template>
   <div v-if="producer" class="container page">
-    <p class="eyebrow">
-      生产者<span v-if="cityGuess"> · {{ cityGuess }}</span>
-    </p>
+    <p class="eyebrow">生产者（样例页 · 非物产业务链自动关联）</p>
     <h1>{{ producer.name }}</h1>
     <div class="tags">
       <span class="tag" :class="producer.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
@@ -56,13 +55,9 @@ useHead({ title: `${producer.value.name} · 辽宁物产发现` })
           <p class="muted small">
             {{ producer.location.precisionNote }}（{{ producer.location.lat }}, {{ producer.location.lng }} · {{ producer.location.precision }}）
           </p>
-          <NuxtLink
-            v-if="cityGuess"
-            class="btn btn-outline"
-            :to="`/chandi/${cityToSlug(cityGuess)}`"
-          >
-            查看产区
-          </NuxtLink>
+          <p class="muted small">
+            不根据地点文案猜测城市或跳转市级目录。目录入口请从物产页按 cityAdcode 进入。
+          </p>
         </section>
 
         <section class="panel card">
@@ -79,11 +74,21 @@ useHead({ title: `${producer.value.name} · 辽宁物产发现` })
 
         <section class="panel card">
           <h3>关联物产</h3>
-          <ul class="list">
-            <li v-for="item in related" :key="item.id">
+          <p class="muted small">
+            仅统计 SpecialtyProduct.producerIds 含本生产者的显式关系；不用 seed.products[] 反查。
+          </p>
+          <ul v-if="relatedProducts.length" class="list">
+            <li v-for="item in relatedProducts" :key="item.id">
               <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
             </li>
           </ul>
+          <div v-else class="empty" role="status">
+            <strong>暂无关联物产</strong>
+            <span>当前辽宁 DEMO 物产 producerIds 均为空。</span>
+          </div>
+          <p class="muted small" style="margin-top: 0.75rem">
+            独立媒体关联：{{ relatedMedia.length }} 条（本阶段为空）
+          </p>
         </section>
       </aside>
     </div>
@@ -171,8 +176,15 @@ h1 {
   font-size: 0.86rem;
 }
 
-.btn {
-  margin-top: 0.8rem;
+.empty {
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  margin-top: 0.55rem;
 }
 
 @media (max-width: 900px) {
