@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <rect width="960" height="540" fill="#e7efed"/>
+  <rect x="48" y="48" width="864" height="444" fill="none" stroke="#2a6460" stroke-width="3"/>
+  <text x="480" y="230" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="42" fill="#1b4542">演示图例</text>
+  <text x="480" y="290" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="28" fill="#3f4c47">不是产地实拍</text>
+  <text x="480" y="350" text-anchor="middle" font-family="Noto Sans SC, sans-serif" font-size="18" fill="#6a7872">用于区分资料影像与田间实拍，不代表任何真实地块</text>
+</svg>
