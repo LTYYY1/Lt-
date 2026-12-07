@@ -54,10 +54,21 @@ const bySourceType = computed(() =>
     </section>
 
     <section class="panel card">
-      <h2>诚实规则</h2>
-      <ul>
-        <li v-for="(rule, idx) in meta.honestyRules" :key="idx">{{ rule }}</li>
-      </ul>
+      <h2>我们如何标注平台信息</h2>
+      <ol class="integrity-rules">
+        <li>
+          <strong>信息来源不等于平台核验</strong>
+          <p>公开资料、生产者自主提交和平台核验的信息，会分别标注。资料有来源，不代表平台已经完成核验。</p>
+        </li>
+        <li>
+          <strong>季节信息不等于实时上市状态</strong>
+          <p>有公开资料支持的季节信息会标明来源；尚未核实的内容会明确标注，不把推测当成事实。</p>
+        </li>
+        <li>
+          <strong>物产、产地和生产者不自动等同</strong>
+          <p>一种物产出现在某个地区，不代表已经建立具体产地关联；有生产者公开资料，也不代表已经与该物产建立关联。</p>
+        </li>
+      </ol>
     </section>
 
     <section class="panel card">
@@ -121,6 +132,26 @@ ul {
   padding-left: 1.1rem;
   display: grid;
   gap: 0.45rem;
+}
+
+.integrity-rules {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.95rem;
+}
+
+.integrity-rules li strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.98rem;
+}
+
+.integrity-rules li p {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.65;
+  font-size: 0.94rem;
 }
 
 .source-type-list {

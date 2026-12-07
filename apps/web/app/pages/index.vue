@@ -115,7 +115,7 @@ useHead({
           <p class="eyebrow">真实生产者（核心）</p>
           <h2>样例生产者入口</h2>
           <p class="soft section-lead">
-            好物背后是真实的人。下列为<strong>样例或公开资料整理</strong>，不是平台已核验入驻；有视频就展示，没有就如实说明，不伪造实拍。
+            每一种物产背后，都有生产它的人。这里收录的是样例或公开资料整理的生产者信息，并不代表他们已经在平台完成入驻或核验。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">全部生产者</NuxtLink>

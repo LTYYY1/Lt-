@@ -241,7 +241,7 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
           </div>
           <div v-else class="empty" role="status">
             <strong>生产者介绍待补充</strong>
-            <span>本条物产尚未关联到具体生产者。样例农户名单不会自动填到这里。</span>
+            <span>当前还没有与这项物产建立关联的生产者信息。</span>
           </div>
         </section>
       </div>

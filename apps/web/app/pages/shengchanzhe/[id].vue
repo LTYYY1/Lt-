@@ -100,7 +100,7 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
           </ul>
           <div v-else class="empty" role="status">
             <strong>相关物产待补充</strong>
-            <span>这位生产者样例还没有关联到具体物产条目。公开线索里的品类名称不会自动写到这里。</span>
+            <span>目前尚未建立与具体物产的关联，相关信息将在资料核实后逐步补充。</span>
           </div>
           <p class="muted small" style="margin-top: 0.75rem">
             <template v-if="relatedMedia.length">相关影像 {{ relatedMedia.length }} 条</template>
