@@ -30,7 +30,8 @@ import {
   updateRelation
 } from '../server/origin/archive.mjs'
 import { applyMigrations, databaseUrl, openPgliteRunner, openPgRunner } from '../server/origin/sql.mjs'
-import { originMatchesSelection, toOriginMapPoints } from '../server/origin/scope.mjs'
+import { runArchiveStartup } from '../server/origin/bootstrap.mjs'
+import { originMatchesSelection, toOriginMapPoints, visibleOriginChain } from '../server/origin/scope.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const demoBundle = JSON.parse(readFileSync(join(root, 'app/data/origins-demo.json'), 'utf8'))
@@ -122,6 +123,46 @@ test('coordinates must be GCJ-02 and are not plotted when they are not', async (
   } finally {
     await ctx.close()
   }
+})
+
+test('a failed startup closes the database it already opened', async () => {
+  let closed = false
+  await assert.rejects(
+    () =>
+      runArchiveStartup(
+        async () => ({
+          close: async () => {
+            closed = true
+          }
+        }),
+        async () => {
+          throw new Error('migrate failed')
+        }
+      ),
+    /migrate failed/
+  )
+  assert.equal(closed, true)
+
+  closed = false
+  await assert.rejects(
+    () =>
+      runArchiveStartup(
+        async () => {
+          throw new Error('open failed')
+        },
+        async () => {}
+      ),
+    /open failed/
+  )
+  assert.equal(closed, false)
+})
+
+test('a product page does not keep the previous origin chain while loading', () => {
+  const previous = { productId: 'ln-pj-rice', slots: [{ relationId: 'old' }] }
+  assert.equal(visibleOriginChain(previous, 'ln-pj-alkali-tomato', true), null)
+  assert.equal(visibleOriginChain(previous, 'ln-pj-alkali-tomato', false), null)
+  assert.equal(visibleOriginChain(previous, 'ln-pj-rice', false)?.slots.length, 1)
+  assert.equal(visibleOriginChain({ productId: 'other', slots: [] }, 'other', false)?.slots.length, 0)
 })
 
 test('county scope does not inherit city-level origins', () => {

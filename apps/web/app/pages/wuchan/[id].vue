@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SOURCE_TYPE_LABELS } from '../../types/specialtyProduct'
+import { visibleOriginChain } from '../../../server/origin/scope.mjs'
 
 const route = useRoute()
 const {
@@ -10,9 +11,12 @@ const {
 
 const productId = computed(() => String(route.params.id || ''))
 const product = computed(() => getProduct(productId.value))
-const { data: originChain, error: originChainError } = await useFetch(
+const { data: originChain, error: originChainError, status: originStatus } = await useFetch(
   () => `/api/origins/by-product/${productId.value}`,
   { watch: [productId] }
+)
+const currentOriginChain = computed(() =>
+  visibleOriginChain(originChain.value, productId.value, originStatus.value === 'pending')
 )
 const producerSlots = computed(() =>
   product.value ? producerSlotsForProduct(product.value) : []
@@ -71,13 +75,9 @@ const productDetailBody = computed(() => {
   return p.detail
 })
 
-watch(
-  product,
-  (value) => {
-    if (!value) showError(createError({ statusCode: 404, statusMessage: '物产不存在' }))
-  },
-  { immediate: true }
-)
+if (import.meta.server && !product.value) {
+  throw createError({ statusCode: 404, statusMessage: '物产不存在' })
+}
 
 useHead({
   title: () => (product.value ? `${product.value.name} · 中国物产 · 辽宁试点` : '物产不存在')
@@ -85,7 +85,12 @@ useHead({
 </script>
 
 <template>
-  <div v-if="product" class="container page">
+  <div v-if="!product" class="container page">
+    <h1>物产不存在</h1>
+    <p class="muted">没有这条物产。可以回到物产库继续看。</p>
+    <NuxtLink class="btn btn-outline" to="/wuchan">回到物产库</NuxtLink>
+  </div>
+  <div v-else class="container page">
     <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
     <h1>{{ product.name }}</h1>
     <div class="badges">
@@ -180,9 +185,10 @@ useHead({
           <p class="section-lead muted">
             这里只展示已经发布的生产关联。市级目录、行政区归属都不会自动变成产地。
           </p>
-          <p v-if="originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
-          <div v-else-if="originChain?.slots?.length" class="slot-list">
-            <article v-for="slot in originChain.slots" :key="slot.relationId" class="slot">
+          <p v-if="originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
+          <p v-else-if="originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
+          <div v-else-if="currentOriginChain?.slots?.length" class="slot-list">
+            <article v-for="slot in currentOriginChain.slots" :key="slot.relationId" class="slot">
               <header>
                 <NuxtLink v-if="slot.origin" :to="`/chandi/origin/${slot.origin.id}`">
                   {{ slot.origin.name }}

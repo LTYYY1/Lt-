@@ -54,6 +54,16 @@ export function toOriginMapPoints(items) {
   return points
 }
 
+/**
+ * Hide a product→origin payload that still belongs to the previous route,
+ * including while the next request is in flight.
+ */
+export function visibleOriginChain(chain, productId, pending) {
+  if (pending) return null
+  if (!chain || chain.productId !== productId) return null
+  return chain
+}
+
 function clean(value) {
   if (value == null) return ''
   return String(value).trim()
