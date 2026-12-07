@@ -290,6 +290,15 @@ h3,
   font-size: 13px;
 }
 
+.record-photo {
+  margin-top: 8px;
+  width: min(100%, 420px);
+  max-height: 280px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: var(--paper-deep);
+}
+
 .notice {
   background: #f7ecd3;
   border: 1px solid #e3d2a8;

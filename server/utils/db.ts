@@ -102,6 +102,7 @@ export interface RecordItem {
   eventTime: string;
   publishedAt: string;
   description: string;
+  photoUrl: string | null;
   reviewStatus: ReviewStatus;
 }
 
@@ -360,6 +361,7 @@ function seed(): DB {
         eventTime: "2026-10-12",
         publishedAt: now,
         description: "演示记录：红富士开始分批采收。此为样板内容，不是实地核验。",
+        photoUrl: null,
         reviewStatus: "published",
       },
       {
@@ -371,6 +373,7 @@ function seed(): DB {
         eventTime: "2026-10-08",
         publishedAt: now,
         description: "演示记录：秋茶采青。天气与具体工艺以生产者自述为准。",
+        photoUrl: null,
         reviewStatus: "published",
       },
     ],

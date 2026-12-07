@@ -70,6 +70,7 @@
             <div>
               <strong>{{ r.stage }} · {{ r.product?.name }}</strong>
               <p>{{ r.description }}</p>
+              <img v-if="r.photoUrl" :src="r.photoUrl" :alt="`${r.stage}现场照片`" class="record-photo" />
               <p class="muted">{{ r.producer?.displayName }} · 生产者记录 / 样板内容</p>
             </div>
           </article>
