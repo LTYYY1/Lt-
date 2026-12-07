@@ -1,5 +1,5 @@
 /**
- * Pure origin discovery rules. Safe for the client bundle and for node:test.
+ * Pure origin discovery rules. No database imports, so the map can reuse them.
  * A county is an administrative scope, not an origin.
  * City-level origins (no county code) do not fill every county in that city.
  * Coordinates drawn on the map must already be GCJ-02.
@@ -32,10 +32,7 @@ export function originMatchesAdminQuery(origin, query) {
   return true
 }
 
-/**
- * Drop anything that is not an explicit GCJ-02 point.
- * WGS84 and BD-09 are never plotted "as if" they were AMap coordinates.
- */
+/** Drop anything that is not an explicit GCJ-02 point. */
 export function toOriginMapPoints(items) {
   const points = []
   for (const item of items || []) {

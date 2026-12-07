@@ -45,6 +45,10 @@ const cityName =
   ''
 
 const list = computed(() => productsForCityAdcode(resolvedAdcode))
+const { data: cityOrigins } = await useFetch('/api/origins', {
+  query: { cityAdcode: resolvedAdcode },
+  key: `origins-in-${resolvedAdcode}`
+})
 const known = cityRows.some((c) => c.adcode === resolvedAdcode)
 
 if (!known) {
@@ -68,6 +72,22 @@ useHead({ title: `${cityName || resolvedAdcode}目录 · 中国物产 · 辽宁�
     <p v-if="!list.length" class="empty muted" role="status">
       这座城市的样例目录里暂时还没有物产条目。
     </p>
+
+    <section class="origin-block">
+      <h2>已发布的产地档案</h2>
+      <p class="soft">
+        下面是挂在本市行政区范围内、并且已经发布的产地。它和上面的物产目录不是一回事，也不会把区县本身当成产地。
+      </p>
+      <ul v-if="cityOrigins?.items?.length" class="origin-list">
+        <li v-for="item in cityOrigins.items" :key="item.id">
+          <NuxtLink :to="`/chandi/origin/${item.id}`">{{ item.name }}</NuxtLink>
+          <span class="muted"> · {{ item.kind }}</span>
+          <span v-if="item.demo" class="tag tag-sample">演示样例</span>
+        </li>
+      </ul>
+      <p v-else class="empty muted" role="status">本市还没有已发布的产地档案。</p>
+      <NuxtLink :to="`/chandi/origin?cityAdcode=${resolvedAdcode}`">打开本市产地目录</NuxtLink>
+    </section>
   </div>
 </template>
 
@@ -86,6 +106,19 @@ h1 {
 
 .empty {
   margin-top: 1rem;
+}
+
+.origin-block {
+  margin-top: 2rem;
+}
+
+.origin-block h2 {
+  font-size: 1.45rem;
+  margin-bottom: 0.4rem;
+}
+
+.origin-list {
+  padding-left: 1.1rem;
 }
 
 code {

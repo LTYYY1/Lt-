@@ -90,10 +90,11 @@ useHead({
           <p class="eyebrow">走进产地 · 辽宁试点</p>
           <h2>十四城探索入口</h2>
           <p class="soft section-lead">
-            从城市进入试点样例目录，继续认识当地好物。目录不是真实产地页；产地与生产者只在各条物产里、且仅在已建立关联时出现。
+            从城市进入试点样例目录，继续认识当地好物。目录不是真实产地页。已经发布的产地档案在产地入口里，且只在单独建立关联后出现。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
+        <NuxtLink class="btn btn-outline" to="/chandi/origin">产地档案</NuxtLink>
       </div>
       <div class="city-grid">
         <NuxtLink

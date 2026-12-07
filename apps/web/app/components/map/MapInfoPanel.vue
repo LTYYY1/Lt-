@@ -19,6 +19,8 @@ const props = defineProps<{
   catalogMatchCount: number | null
   viewLevel: string
   overviewProducts: OverviewProduct[]
+  origins?: { id: string; name: string; kind: string; demo?: boolean }[]
+  originCatalogTo?: string
 }>()
 
 const emit = defineEmits<{
@@ -134,6 +136,24 @@ const isCountyEmpty = computed(
       <p v-else-if="catalogMatchCount === 0" class="soft empty">
         当前筛选下暂无匹配样例草稿条目。
       </p>
+
+      <div class="overview">
+        <p class="overview-label">已发布产地（按当前行政区）</p>
+        <ul v-if="origins?.length">
+          <li v-for="origin in origins" :key="origin.id">
+            <NuxtLink :to="`/chandi/origin/${origin.id}`">{{ origin.name }}</NuxtLink>
+            <span class="muted"> · {{ origin.kind }}</span>
+            <span v-if="origin.demo" class="tag tag-sample">演示样例</span>
+          </li>
+        </ul>
+        <p v-else class="soft empty" role="status">
+          <template v-if="selection.level === 'county'">
+            这个区县还没有已发布的产地档案。不会把所属城市的产地算到这里。
+          </template>
+          <template v-else>当前范围还没有已发布的产地档案。</template>
+        </p>
+        <NuxtLink v-if="originCatalogTo" :to="originCatalogTo">查看产地目录</NuxtLink>
+      </div>
 
       <div class="actions">
         <button

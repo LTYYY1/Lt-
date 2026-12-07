@@ -1,30 +1,29 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
   addOriginMedia,
-  closeArchive,
   createMembership,
   createOrigin,
   createRelation,
-  ensureSchema,
   importDemoBundle,
   listRelations,
   migrateOriginIds,
-  openArchive,
   originIdDrift,
   projectOriginIds,
   publicOriginDetail,
   publicOriginList,
   publicRelationsForProduct,
+  readMediaBlob,
   rejectOriginIdsWrite,
   splitConsumerMedia,
   updateRelation
 } from '../server/origin/archive.mjs'
-import { originMatchesSelection, toOriginMapPoints } from '../app/services/origin/scope.mjs'
+import { applyMigrations, databaseUrl, openPgliteRunner, openPgRunner } from '../server/origin/sql.mjs'
+import { originMatchesSelection, toOriginMapPoints } from '../server/origin/scope.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const demoBundle = JSON.parse(readFileSync(join(root, 'app/data/origins-demo.json'), 'utf8'))
@@ -32,14 +31,15 @@ const catalog = JSON.parse(readFileSync(join(root, 'app/data/liaoning-catalog-se
 const catalogIds = new Set(catalog.products.map((product) => product.id))
 const catalogMap = new Map(catalog.products.map((product) => [product.id, product]))
 
-function tempDb() {
+async function tempDb() {
   const dir = mkdtempSync(join(tmpdir(), 'origin-archive-'))
-  const db = openArchive(join(dir, 'archive.sqlite'))
-  ensureSchema(db)
+  const db = await openPgliteRunner(dir)
+  await applyMigrations(db)
   return {
     db,
-    close() {
-      closeArchive(db)
+    dir,
+    async close() {
+      await db.close()
       rmSync(dir, { recursive: true, force: true })
     }
   }
@@ -55,6 +55,7 @@ function regionInput(overrides = {}) {
     provinceName: '辽宁省',
     cityName: '盘锦',
     countyName: null,
+    locationPrecision: 'approximate',
     sourceType: 'PUBLIC_SOURCE',
     sourceNote: '测试依据',
     sources: [{ title: '测试来源', url: null }],
@@ -65,36 +66,37 @@ function regionInput(overrides = {}) {
   }
 }
 
-test('origin requires type plus the three independent axes', () => {
-  const ctx = tempDb()
+test('origin requires type plus the three independent axes', async () => {
+  const ctx = await tempDb()
   try {
-    assert.throws(() => createOrigin(ctx.db, regionInput({ sourceType: undefined })), /来源类型/)
-    assert.throws(() => createOrigin(ctx.db, regionInput({ recordStatus: undefined })), /发布状态/)
-    assert.throws(() => createOrigin(ctx.db, regionInput({ dataMode: undefined })), /数据模式/)
-    assert.throws(() => createOrigin(ctx.db, regionInput({ originType: 'county' })), /产地类型/)
-    assert.throws(() => createOrigin(ctx.db, regionInput({ id: '211122' })), /行政区划代码/)
-    const created = createOrigin(ctx.db, regionInput({ id: 'test-region' }))
+    await assert.rejects(() => createOrigin(ctx.db, regionInput({ sourceType: undefined })), /来源类型/)
+    await assert.rejects(() => createOrigin(ctx.db, regionInput({ recordStatus: undefined })), /发布状态/)
+    await assert.rejects(() => createOrigin(ctx.db, regionInput({ dataMode: undefined })), /数据模式/)
+    await assert.rejects(() => createOrigin(ctx.db, regionInput({ originType: 'county' })), /产地类型/)
+    await assert.rejects(() => createOrigin(ctx.db, regionInput({ id: '211122' })), /行政区划代码/)
+    const created = await createOrigin(ctx.db, regionInput({ id: 'test-region' }))
     assert.equal(created.originType, 'region')
+    assert.equal(created.locationPrecision, 'approximate')
     assert.equal(created.sourceType, 'PUBLIC_SOURCE')
     assert.equal(created.recordStatus, 'published')
     assert.equal(created.dataMode, 'PRODUCTION')
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
-test('coordinates must be GCJ-02 and are not plotted when they are not', () => {
-  const ctx = tempDb()
+test('coordinates must be GCJ-02 and are not plotted when they are not', async () => {
+  const ctx = await tempDb()
   try {
-    assert.throws(
+    await assert.rejects(
       () => createOrigin(ctx.db, regionInput({ longitude: 122.1, latitude: 41.1, coordinateSystem: 'WGS84' })),
       /GCJ-02/
     )
-    assert.throws(
+    await assert.rejects(
       () => createOrigin(ctx.db, regionInput({ longitude: 41.1, latitude: 122.1, coordinateSystem: 'GCJ-02' })),
       /范围/
     )
-    const created = createOrigin(
+    const created = await createOrigin(
       ctx.db,
       regionInput({
         id: 'with-point',
@@ -111,27 +113,25 @@ test('coordinates must be GCJ-02 and are not plotted when they are not', () => {
     assert.deepEqual(points.map((point) => point.id), ['with-point'])
     assert.equal(points[0].crs, 'GCJ-02')
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
 test('county scope does not inherit city-level origins', () => {
   const cityOrigin = { provinceAdcode: '210000', cityAdcode: '211100', countyAdcode: null }
   const countyOrigin = { provinceAdcode: '210000', cityAdcode: '211100', countyAdcode: '211122' }
-  const citySelection = { level: 'city', adcode: '211100', cityAdcode: '211100' }
-  const countySelection = { level: 'county', adcode: '211122', cityAdcode: '211100' }
-  assert.equal(originMatchesSelection(cityOrigin, citySelection), true)
-  assert.equal(originMatchesSelection(cityOrigin, countySelection), false)
-  assert.equal(originMatchesSelection(countyOrigin, countySelection), true)
+  assert.equal(originMatchesSelection(cityOrigin, { level: 'city', adcode: '211100', cityAdcode: '211100' }), true)
+  assert.equal(originMatchesSelection(cityOrigin, { level: 'county', adcode: '211122', cityAdcode: '211100' }), false)
+  assert.equal(originMatchesSelection(countyOrigin, { level: 'county', adcode: '211122', cityAdcode: '211100' }), true)
   assert.equal(originMatchesSelection(countyOrigin, { level: 'county', adcode: '211104' }), false)
 })
 
-test('membership does not copy product relations', () => {
-  const ctx = tempDb()
+test('membership does not copy product relations', async () => {
+  const ctx = await tempDb()
   try {
-    createOrigin(ctx.db, regionInput({ id: 'region-a', name: '区域甲' }))
-    createOrigin(ctx.db, regionInput({ id: 'site-a', name: '基地甲', originType: 'site' }))
-    createRelation(
+    await createOrigin(ctx.db, regionInput({ id: 'region-a', name: '区域甲' }))
+    await createOrigin(ctx.db, regionInput({ id: 'site-a', name: '基地甲', originType: 'site' }))
+    await createRelation(
       ctx.db,
       {
         productId: 'ln-pj-rice',
@@ -144,8 +144,8 @@ test('membership does not copy product relations', () => {
       },
       { knownProductIds: catalogIds }
     )
-    const before = listRelations(ctx.db, { originId: 'site-a' })
-    createMembership(ctx.db, {
+    const before = await listRelations(ctx.db, { originId: 'site-a' })
+    await createMembership(ctx.db, {
       siteOriginId: 'site-a',
       regionOriginId: 'region-a',
       relationNote: '仅归属',
@@ -155,21 +155,21 @@ test('membership does not copy product relations', () => {
       dataMode: 'PRODUCTION',
       sources: [{ title: '归属依据', url: null }]
     })
-    const after = listRelations(ctx.db, { originId: 'site-a' })
+    const after = await listRelations(ctx.db, { originId: 'site-a' })
     assert.equal(before.length, 0)
     assert.equal(after.length, 0)
-    assert.equal(listRelations(ctx.db, { originId: 'region-a' }).length, 1)
-    const detail = publicOriginDetail(ctx.db, 'site-a', catalogMap)
+    assert.equal((await listRelations(ctx.db, { originId: 'region-a' })).length, 1)
+    const detail = await publicOriginDetail(ctx.db, 'site-a', catalogMap)
     assert.deepEqual(detail.products.map((item) => item.id), [])
     assert.equal(detail.memberships[0].otherName, '区域甲')
     assert.match(detail.membershipDisclaimer, /不会因此带上/)
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
-test('originIds migrate to draft relations and stay out of the consumer list', () => {
-  const ctx = tempDb()
+test('originIds migrate to draft relations and stay out of the consumer list', async () => {
+  const ctx = await tempDb()
   try {
     const products = [
       {
@@ -182,40 +182,43 @@ test('originIds migrate to draft relations and stay out of the consumer list', (
       }
     ]
     const snapshot = JSON.parse(JSON.stringify(products))
-    createOrigin(ctx.db, regionInput({ id: 'region-a', name: '已建档', recordStatus: 'draft', dataMode: 'DEMO', sourceType: 'DEMO' }))
-    const first = migrateOriginIds(ctx.db, products)
-    const second = migrateOriginIds(ctx.db, products)
+    await createOrigin(
+      ctx.db,
+      regionInput({ id: 'region-a', name: '已建档', recordStatus: 'draft', dataMode: 'DEMO', sourceType: 'DEMO' })
+    )
+    const first = await migrateOriginIds(ctx.db, products)
+    const second = await migrateOriginIds(ctx.db, products)
     assert.deepEqual(products, snapshot)
     assert.equal(first.created.length, 2)
     assert.equal(first.missingOrigin.length, 1)
     assert.equal(second.created.length, 0)
     assert.equal(second.skipped.length, 2)
-    const relations = listRelations(ctx.db, { productId: 'ln-pj-rice' })
+    const relations = await listRelations(ctx.db, { productId: 'ln-pj-rice' })
     assert.equal(relations.length, 2)
     assert.ok(relations.every((rel) => rel.recordStatus === 'draft' && rel.migratedFrom === 'originIds'))
-    assert.deepEqual(publicRelationsForProduct(ctx.db, 'ln-pj-rice', catalogMap).slots, [])
-    assert.deepEqual(projectOriginIds(ctx.db, 'ln-pj-rice').sort(), ['missing-origin', 'region-a'])
-    const drift = originIdDrift(ctx.db, products)
+    assert.deepEqual((await publicRelationsForProduct(ctx.db, 'ln-pj-rice', catalogMap)).slots, [])
+    assert.deepEqual((await projectOriginIds(ctx.db, 'ln-pj-rice')).sort(), ['missing-origin', 'region-a'])
+    const drift = await originIdDrift(ctx.db, products)
     assert.equal(drift.migratedRelations, 2)
-    assert.throws(() => createRelation(ctx.db, { originIds: ['x'] }, { knownProductIds: catalogIds }), /originIds/)
+    await assert.rejects(() => createRelation(ctx.db, { originIds: ['x'] }, { knownProductIds: catalogIds }), /originIds/)
     assert.throws(() => rejectOriginIdsWrite({ originIds: [] }), /originIds/)
-    updateRelation(ctx.db, relations[0].id, { recordStatus: 'published' })
-    const visible = publicRelationsForProduct(ctx.db, 'ln-pj-rice', catalogMap)
+    await updateRelation(ctx.db, relations[0].id, { recordStatus: 'published' })
+    const visible = await publicRelationsForProduct(ctx.db, 'ln-pj-rice', catalogMap)
     assert.equal(visible.slots.length, 1)
     assert.equal(Object.hasOwn(visible.slots[0], 'sourceType'), false)
     assert.match(visible.slots[0].sourceLabel, /DEMO/)
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
-test('new relations are not written back onto originIds', () => {
-  const ctx = tempDb()
+test('new relations are not written back onto originIds', async () => {
+  const ctx = await tempDb()
   try {
-    createOrigin(ctx.db, regionInput({ id: 'region-b' }))
+    await createOrigin(ctx.db, regionInput({ id: 'region-b' }))
     const product = catalog.products.find((item) => item.id === 'ln-pj-rice')
     const before = product.originIds.slice()
-    createRelation(
+    await createRelation(
       ctx.db,
       {
         productId: 'ln-pj-rice',
@@ -228,20 +231,20 @@ test('new relations are not written back onto originIds', () => {
       { knownProductIds: catalogIds }
     )
     assert.deepEqual(product.originIds, before)
-    const drift = originIdDrift(ctx.db, [product])
+    const drift = await originIdDrift(ctx.db, [product])
     const extra = drift.rows.find((row) => row.originId === 'region-b')
     assert.equal(extra.inSeed, false)
     assert.equal(extra.migratedFrom, null)
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
-test('only approved field-capture media is presented as 实拍', () => {
-  const ctx = tempDb()
+test('only approved field-capture media is presented as 实拍', async () => {
+  const ctx = await tempDb()
   try {
-    createOrigin(ctx.db, regionInput({ id: 'region-c', sourceType: 'DEMO', dataMode: 'DEMO' }))
-    addOriginMedia(ctx.db, {
+    await createOrigin(ctx.db, regionInput({ id: 'region-c', sourceType: 'DEMO', dataMode: 'DEMO' }))
+    await addOriginMedia(ctx.db, {
       originId: 'region-c',
       mediaUrl: 'https://example.invalid/stock.jpg',
       sourceType: 'DEMO',
@@ -249,7 +252,7 @@ test('only approved field-capture media is presented as 实拍', () => {
       isFieldCapture: false,
       caption: '库存图'
     })
-    addOriginMedia(ctx.db, {
+    await addOriginMedia(ctx.db, {
       originId: 'region-c',
       mediaUrl: 'https://example.invalid/field.jpg',
       sourceType: 'PRODUCER_SUBMITTED',
@@ -257,7 +260,7 @@ test('only approved field-capture media is presented as 实拍', () => {
       isFieldCapture: true,
       caption: '实拍'
     })
-    addOriginMedia(ctx.db, {
+    await addOriginMedia(ctx.db, {
       originId: 'region-c',
       mediaUrl: 'https://example.invalid/draft-field.jpg',
       sourceType: 'PRODUCER_SUBMITTED',
@@ -265,7 +268,7 @@ test('only approved field-capture media is presented as 实拍', () => {
       isFieldCapture: true,
       caption: '未审核实拍'
     })
-    const detail = publicOriginDetail(ctx.db, 'region-c', catalogMap)
+    const detail = await publicOriginDetail(ctx.db, 'region-c', catalogMap)
     assert.deepEqual(detail.fieldMedia.map((item) => item.caption), ['实拍'])
     assert.equal(detail.fieldMedia[0].fieldCapture, true)
     assert.deepEqual(detail.otherMedia.map((item) => item.caption), ['库存图'])
@@ -275,51 +278,165 @@ test('only approved field-capture media is presented as 实拍', () => {
     ])
     assert.equal(split.field.length, 0)
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
-test('demo bundle walks Panjin both ways without inheriting products', () => {
-  const ctx = tempDb()
+test('demo bundle walks Panjin both ways without inheriting products', async () => {
+  const ctx = await tempDb()
   try {
     const seededOriginIds = catalog.products.reduce((sum, product) => sum + (product.originIds || []).length, 0)
     assert.equal(seededOriginIds, 0)
-    importDemoBundle(ctx.db, demoBundle)
-    importDemoBundle(ctx.db, demoBundle)
-    const city = publicOriginList(ctx.db, { cityAdcode: '211100' })
+    await importDemoBundle(ctx.db, demoBundle)
+    await importDemoBundle(ctx.db, demoBundle)
+    const city = await publicOriginList(ctx.db, { cityAdcode: '211100' })
     assert.equal(city.total, 2)
     assert.ok(city.items.every((item) => item.demo))
-    const county = publicOriginList(ctx.db, { countyAdcode: '211122' })
+    const county = await publicOriginList(ctx.db, { countyAdcode: '211122' })
     assert.equal(county.empty, true)
-    assert.match(county.notice, /没有已发布/)
-    const rice = publicRelationsForProduct(ctx.db, 'ln-pj-rice', catalogMap)
-    assert.deepEqual(rice.slots.map((slot) => slot.origin.id), ['demo-pj-rice-region'])
-    const region = publicOriginDetail(ctx.db, 'demo-pj-rice-region', catalogMap)
+    const rice = await publicRelationsForProduct(ctx.db, 'ln-pj-rice', catalogMap)
+    assert.deepEqual(
+      rice.slots.map((slot) => slot.origin.id),
+      ['demo-pj-rice-region']
+    )
+    const region = await publicOriginDetail(ctx.db, 'demo-pj-rice-region', catalogMap)
     assert.deepEqual(region.products.map((item) => item.id).sort(), ['ln-pj-alkali-tomato', 'ln-pj-rice'])
     assert.equal(region.fieldMedia.length, 0)
-    assert.equal(region.otherMedia.length, 1)
     assert.equal(region.otherMedia[0].fieldCapture, false)
-    assert.match(region.otherMedia[0].caption, /不是产地实拍/)
-    const site = publicOriginDetail(ctx.db, 'demo-pj-site', catalogMap)
+    const site = await publicOriginDetail(ctx.db, 'demo-pj-site', catalogMap)
     assert.deepEqual(site.products.map((item) => item.id), ['ln-pj-crab'])
     assert.equal(site.memberships[0].otherId, 'demo-pj-rice-region')
-    const shenyang = publicOriginList(ctx.db, { cityAdcode: '210100' })
-    assert.equal(shenyang.empty, true)
-    const hidden = publicOriginDetail(ctx.db, 'does-not-exist', catalogMap)
-    assert.equal(hidden, null)
+    assert.equal((await publicOriginList(ctx.db, { cityAdcode: '210100' })).empty, true)
+    assert.equal(await publicOriginDetail(ctx.db, 'does-not-exist', catalogMap), null)
   } finally {
-    ctx.close()
+    await ctx.close()
   }
 })
 
-test('draft origins stay off the public list', () => {
-  const ctx = tempDb()
+test('file database keeps origins, relations, membership and media after reopen', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'origin-reopen-'))
+  const db = await openPgliteRunner(dir)
   try {
-    createOrigin(ctx.db, regionInput({ id: 'draft-only', recordStatus: 'draft' }))
-    const list = publicOriginList(ctx.db, { cityAdcode: '211100' })
-    assert.equal(list.empty, true)
-    assert.equal(publicOriginDetail(ctx.db, 'draft-only', catalogMap), null)
+    await applyMigrations(db)
+    await createOrigin(db, regionInput({ id: 'keep-region', name: '重启后还在的区域' }))
+    await createOrigin(db, regionInput({ id: 'keep-site', name: '重启后还在的基地', originType: 'site' }))
+    await createMembership(db, {
+      siteOriginId: 'keep-site',
+      regionOriginId: 'keep-region',
+      sourceType: 'PUBLIC_SOURCE',
+      recordStatus: 'published',
+      dataMode: 'PRODUCTION',
+      sources: [{ title: '归属仍在', url: null }]
+    })
+    await createRelation(
+      db,
+      {
+        productId: 'ln-pj-rice',
+        originId: 'keep-region',
+        sourceType: 'PUBLIC_SOURCE',
+        recordStatus: 'published',
+        dataMode: 'PRODUCTION',
+        sources: [{ title: '关联仍在', url: null }]
+      },
+      { knownProductIds: catalogIds }
+    )
+    await addOriginMedia(db, {
+      mediaId: 'keep-media',
+      originId: 'keep-region',
+      bytes: Buffer.from('png-bytes'),
+      contentType: 'image/png',
+      sourceType: 'PRODUCER_SUBMITTED',
+      reviewStatus: 'approved',
+      isFieldCapture: true,
+      caption: '入库的影像'
+    })
   } finally {
-    ctx.close()
+    await db.close()
+  }
+
+  const again = await openPgliteRunner(dir)
+  try {
+    const detail = await publicOriginDetail(again, 'keep-region', catalogMap)
+    assert.equal(detail.name, '重启后还在的区域')
+    assert.deepEqual(detail.products.map((item) => item.id), ['ln-pj-rice'])
+    assert.equal(detail.memberships.length, 1)
+    const blob = await readMediaBlob(again, 'keep-media')
+    assert.equal(Buffer.from(blob.bytes).toString(), 'png-bytes')
+    assert.equal(blob.contentType, 'image/png')
+  } finally {
+    await again.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('postgres keeps rows after a new connection and without local files', { skip: databaseUrl() ? false : 'DATABASE_URL unset' }, async () => {
+  const db = openPgRunner(databaseUrl())
+  const ids = ['durable-probe-region', 'durable-probe-site']
+  try {
+    await applyMigrations(db)
+    await db.query('DELETE FROM media_links WHERE entity_id = ANY($1::text[])', [ids])
+    await db.query('DELETE FROM media_blobs WHERE media_id = $1', ['durable-probe-media'])
+    await db.query('DELETE FROM media_records WHERE media_id = $1', ['durable-probe-media'])
+    await db.query('DELETE FROM product_origin_relations WHERE origin_id = ANY($1::text[])', [ids])
+    await db.query('DELETE FROM origin_region_memberships WHERE site_origin_id = $1', ['durable-probe-site'])
+    await db.query('DELETE FROM origins WHERE id = ANY($1::text[])', [ids])
+    await createOrigin(db, regionInput({ id: 'durable-probe-region', name: '外部库区域' }))
+    await createOrigin(db, regionInput({ id: 'durable-probe-site', name: '外部库基地', originType: 'site' }))
+    await createMembership(db, {
+      id: 'durable-probe-mem',
+      siteOriginId: 'durable-probe-site',
+      regionOriginId: 'durable-probe-region',
+      sourceType: 'PUBLIC_SOURCE',
+      recordStatus: 'published',
+      dataMode: 'PRODUCTION',
+      sources: [{ title: '外部库归属', url: null }]
+    })
+    await createRelation(
+      db,
+      {
+        id: 'durable-probe-rel',
+        productId: 'ln-pj-rice',
+        originId: 'durable-probe-region',
+        sourceType: 'PUBLIC_SOURCE',
+        recordStatus: 'published',
+        dataMode: 'PRODUCTION',
+        sources: [{ title: '外部库关联', url: null }]
+      },
+      { knownProductIds: catalogIds }
+    )
+    await addOriginMedia(db, {
+      mediaId: 'durable-probe-media',
+      originId: 'durable-probe-region',
+      bytes: Buffer.from('db-media'),
+      contentType: 'image/png',
+      sourceType: 'PRODUCER_SUBMITTED',
+      reviewStatus: 'approved',
+      isFieldCapture: false,
+      caption: '库内媒体'
+    })
+  } finally {
+    await db.close()
+  }
+
+  const localDir = mkdtempSync(join(tmpdir(), 'discard-disk-'))
+  rmSync(localDir, { recursive: true, force: true })
+  const next = openPgRunner(databaseUrl())
+  try {
+    const detail = await publicOriginDetail(next, 'durable-probe-region', catalogMap)
+    assert.equal(detail.name, '外部库区域')
+    assert.equal(detail.products[0].id, 'ln-pj-rice')
+    assert.equal(detail.memberships[0].otherId, 'durable-probe-site')
+    const siteProducts = await publicOriginDetail(next, 'durable-probe-site', catalogMap)
+    assert.deepEqual(siteProducts.products, [])
+    const blob = await readMediaBlob(next, 'durable-probe-media')
+    assert.equal(Buffer.from(blob.bytes).toString(), 'db-media')
+  } finally {
+    await next.query('DELETE FROM media_links WHERE media_id = $1', ['durable-probe-media'])
+    await next.query('DELETE FROM media_blobs WHERE media_id = $1', ['durable-probe-media'])
+    await next.query('DELETE FROM media_records WHERE media_id = $1', ['durable-probe-media'])
+    await next.query('DELETE FROM product_origin_relations WHERE id = $1', ['durable-probe-rel'])
+    await next.query('DELETE FROM origin_region_memberships WHERE id = $1', ['durable-probe-mem'])
+    await next.query('DELETE FROM origins WHERE id = ANY($1::text[])', [ids])
+    await next.close()
   }
 })

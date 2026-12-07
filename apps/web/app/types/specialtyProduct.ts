@@ -208,6 +208,16 @@ export const ORIGIN_TYPE_LABELS: Record<OriginType, string> = {
 export const COORDINATE_SYSTEM = 'GCJ-02' as const
 export type CoordinateSystem = typeof COORDINATE_SYSTEM
 
+/** How precise the stored point is. Independent of whether an admin code is filled in. */
+export const LOCATION_PRECISIONS = ['unknown', 'approximate', 'surveyed'] as const
+export type LocationPrecision = (typeof LOCATION_PRECISIONS)[number]
+
+export const LOCATION_PRECISION_LABELS: Record<LocationPrecision, string> = {
+  unknown: '位置精度 · 未标注',
+  approximate: '位置精度 · 大致位置',
+  surveyed: '位置精度 · 实测点位'
+}
+
 export type OriginEnvironment = {
   climate: string | null
   terrain: string | null
@@ -228,6 +238,9 @@ export type OriginRecord = {
   countyName: string | null
   /** Human place description. Not a substitute for the admin codes. */
   locationLabel: string | null
+  /** unknown | approximate | surveyed. Not inferred from the admin code. */
+  locationPrecision: LocationPrecision
+  locationPrecisionNote: string | null
   longitude: number | null
   latitude: number | null
   coordinateSystem: CoordinateSystem | null

@@ -1,20 +1,21 @@
 /**
- * Origin archive — SQLite store behind the Nitro data routes.
- * ProductOriginRelation is the only production-fact write path.
+ * Origin archive rules. ProductOriginRelation is the only production-fact write.
  * OriginRegionMembership never copies product relations.
- * JSON demo files are import-only; they are not the live record.
+ * The runner is Postgres (deployed) or file-backed PGlite (local). Callers pass it in.
  *
- * Labels below must stay aligned with app/types/specialtyProduct.ts.
+ * Labels stay aligned with app/types/specialtyProduct.ts.
  */
 import { randomUUID } from 'node:crypto'
-import { DatabaseSync } from 'node:sqlite'
-import { originMatchesAdminQuery } from '../../app/services/origin/scope.mjs'
+import { originMatchesAdminQuery } from './scope.mjs'
+import { asBuffer } from './sql.mjs'
 
 export const SOURCE_TYPES = ['DEMO', 'PUBLIC_SOURCE', 'PRODUCER_SUBMITTED', 'PLATFORM_VERIFIED']
 export const RECORD_STATUSES = ['draft', 'published', 'archived']
 export const DATA_MODES = ['DEMO', 'PRODUCTION']
 export const ORIGIN_TYPES = ['region', 'site']
+export const LOCATION_PRECISIONS = ['unknown', 'approximate', 'surveyed']
 export const COORDINATE_SYSTEM = 'GCJ-02'
+export const MEDIA_REVIEW_STATUSES = ['draft', 'pending_review', 'approved', 'rejected', 'archived']
 
 export const SOURCE_TYPE_LABELS = {
   DEMO: '来源 · DEMO',
@@ -39,6 +40,12 @@ export const ORIGIN_TYPE_LABELS = {
   site: '具体基地'
 }
 
+export const LOCATION_PRECISION_LABELS = {
+  unknown: '位置精度 · 未标注',
+  approximate: '位置精度 · 大致位置',
+  surveyed: '位置精度 · 实测点位'
+}
+
 const MEMBERSHIP_DISCLAIMER =
   '基地归属于某个区域型产地，只说明这层从属。它不会因此带上该区域产地的物产，区域内的其他基地也不会自动算作这里的生产者。'
 
@@ -53,126 +60,22 @@ export class ArchiveError extends Error {
   }
 }
 
-export function openArchive(filename) {
-  const db = new DatabaseSync(filename)
-  try {
-    db.exec('PRAGMA journal_mode = WAL')
-  } catch {
-    /* :memory: may reject WAL */
-  }
-  db.exec('PRAGMA busy_timeout = 3000')
-  return db
+async function one(db, text, params = []) {
+  const rows = await db.query(text, params)
+  return rows[0] || null
 }
 
-export function closeArchive(db) {
-  db?.close?.()
-}
-
-export function ensureSchema(db) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS origins (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      origin_type TEXT NOT NULL,
-      province_adcode TEXT,
-      city_adcode TEXT,
-      county_adcode TEXT,
-      province_name TEXT,
-      city_name TEXT,
-      county_name TEXT,
-      location_label TEXT,
-      longitude REAL,
-      latitude REAL,
-      coordinate_system TEXT,
-      summary TEXT,
-      introduction TEXT,
-      environment_json TEXT,
-      source_type TEXT NOT NULL,
-      source_note TEXT,
-      sources_json TEXT NOT NULL DEFAULT '[]',
-      record_status TEXT NOT NULL,
-      data_mode TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS product_origin_relations (
-      id TEXT PRIMARY KEY,
-      product_id TEXT NOT NULL,
-      origin_id TEXT NOT NULL,
-      relation_note TEXT,
-      source_type TEXT NOT NULL,
-      source_note TEXT,
-      sources_json TEXT NOT NULL DEFAULT '[]',
-      record_status TEXT NOT NULL,
-      data_mode TEXT NOT NULL,
-      migrated_from TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(product_id, origin_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS origin_region_memberships (
-      id TEXT PRIMARY KEY,
-      site_origin_id TEXT NOT NULL,
-      region_origin_id TEXT NOT NULL,
-      relation_note TEXT,
-      source_type TEXT NOT NULL,
-      source_note TEXT,
-      sources_json TEXT NOT NULL DEFAULT '[]',
-      record_status TEXT NOT NULL,
-      data_mode TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE(site_origin_id, region_origin_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS media_records (
-      media_id TEXT PRIMARY KEY,
-      media_type TEXT NOT NULL,
-      media_url TEXT NOT NULL,
-      thumb_url TEXT,
-      source_type TEXT NOT NULL,
-      source_url TEXT,
-      captured_at TEXT,
-      review_status TEXT NOT NULL,
-      role TEXT,
-      caption TEXT,
-      is_field_capture INTEGER NOT NULL DEFAULT 0,
-      attribution TEXT,
-      license_note TEXT,
-      sort INTEGER,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS media_links (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      media_id TEXT NOT NULL,
-      entity_type TEXT NOT NULL,
-      entity_id TEXT NOT NULL,
-      role TEXT,
-      sort INTEGER,
-      UNIQUE(media_id, entity_type, entity_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS archive_meta (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
-  `)
-}
-
-export function metaGet(db, key) {
-  const row = db.prepare('SELECT value FROM archive_meta WHERE key = ?').get(key)
+export async function metaGet(db, key) {
+  const row = await one(db, 'SELECT value FROM archive_meta WHERE key = $1', [key])
   return row?.value ?? null
 }
 
-export function metaSet(db, key, value) {
-  db.prepare(
-    `INSERT INTO archive_meta (key, value) VALUES (?, ?)
-     ON CONFLICT(key) DO UPDATE SET value = excluded.value`
-  ).run(key, value)
+export async function metaSet(db, key, value) {
+  await db.query(
+    `INSERT INTO archive_meta (key, value) VALUES ($1, $2)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [key, value]
+  )
 }
 
 export function rejectOriginIdsWrite(body) {
@@ -183,131 +86,139 @@ export function rejectOriginIdsWrite(body) {
   }
 }
 
-export function createOrigin(db, input) {
+export async function createOrigin(db, input) {
   rejectOriginIdsWrite(input)
-  const row = normalizeOriginInput(input, { partial: false })
-  if (getOrigin(db, row.id)) throw new ArchiveError('产地编号已存在')
+  const row = normalizeOriginInput(input)
+  if (await getOrigin(db, row.id)) throw new ArchiveError('产地编号已存在')
   const now = timestamp()
-  db.prepare(
+  await db.query(
     `INSERT INTO origins (
       id, name, origin_type, province_adcode, city_adcode, county_adcode,
-      province_name, city_name, county_name, location_label, longitude, latitude,
-      coordinate_system, summary, introduction, environment_json, source_type,
-      source_note, sources_json, record_status, data_mode, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    row.id,
-    row.name,
-    row.originType,
-    row.provinceAdcode,
-    row.cityAdcode,
-    row.countyAdcode,
-    row.provinceName,
-    row.cityName,
-    row.countyName,
-    row.locationLabel,
-    row.longitude,
-    row.latitude,
-    row.coordinateSystem,
-    row.summary,
-    row.introduction,
-    row.environment ? JSON.stringify(row.environment) : null,
-    row.sourceType,
-    row.sourceNote,
-    JSON.stringify(row.sources),
-    row.recordStatus,
-    row.dataMode,
-    now,
-    now
+      province_name, city_name, county_name, location_label, location_precision,
+      location_precision_note, longitude, latitude, coordinate_system, summary,
+      introduction, environment_json, source_type, source_note, sources_json,
+      record_status, data_mode, created_at, updated_at
+    ) VALUES (
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25
+    )`,
+    [
+      row.id,
+      row.name,
+      row.originType,
+      row.provinceAdcode,
+      row.cityAdcode,
+      row.countyAdcode,
+      row.provinceName,
+      row.cityName,
+      row.countyName,
+      row.locationLabel,
+      row.locationPrecision,
+      row.locationPrecisionNote,
+      row.longitude,
+      row.latitude,
+      row.coordinateSystem,
+      row.summary,
+      row.introduction,
+      row.environment ? JSON.stringify(row.environment) : null,
+      row.sourceType,
+      row.sourceNote,
+      JSON.stringify(row.sources),
+      row.recordStatus,
+      row.dataMode,
+      now,
+      now
+    ]
   )
   return getOrigin(db, row.id)
 }
 
-export function updateOrigin(db, id, input) {
+export async function updateOrigin(db, id, input) {
   rejectOriginIdsWrite(input)
-  const current = getOrigin(db, id)
+  const current = await getOrigin(db, id)
   if (!current) throw new ArchiveError('产地不存在', 404)
-  const row = normalizeOriginInput({ ...current, ...input, id }, { partial: false })
-  if (row.originType !== current.originType && membershipCount(db, id) > 0) {
+  const row = normalizeOriginInput({ ...current, ...input, id })
+  if (row.originType !== current.originType && (await membershipCount(db, id)) > 0) {
     throw new ArchiveError('已有区域归属时不能改产地类型。请先解除归属。')
   }
-  db.prepare(
+  await db.query(
     `UPDATE origins SET
-      name = ?, origin_type = ?, province_adcode = ?, city_adcode = ?, county_adcode = ?,
-      province_name = ?, city_name = ?, county_name = ?, location_label = ?,
-      longitude = ?, latitude = ?, coordinate_system = ?, summary = ?, introduction = ?,
-      environment_json = ?, source_type = ?, source_note = ?, sources_json = ?,
-      record_status = ?, data_mode = ?, updated_at = ?
-     WHERE id = ?`
-  ).run(
-    row.name,
-    row.originType,
-    row.provinceAdcode,
-    row.cityAdcode,
-    row.countyAdcode,
-    row.provinceName,
-    row.cityName,
-    row.countyName,
-    row.locationLabel,
-    row.longitude,
-    row.latitude,
-    row.coordinateSystem,
-    row.summary,
-    row.introduction,
-    row.environment ? JSON.stringify(row.environment) : null,
-    row.sourceType,
-    row.sourceNote,
-    JSON.stringify(row.sources),
-    row.recordStatus,
-    row.dataMode,
-    timestamp(),
-    id
+      name = $1, origin_type = $2, province_adcode = $3, city_adcode = $4, county_adcode = $5,
+      province_name = $6, city_name = $7, county_name = $8, location_label = $9,
+      location_precision = $10, location_precision_note = $11, longitude = $12, latitude = $13,
+      coordinate_system = $14, summary = $15, introduction = $16, environment_json = $17,
+      source_type = $18, source_note = $19, sources_json = $20, record_status = $21,
+      data_mode = $22, updated_at = $23
+     WHERE id = $24`,
+    [
+      row.name,
+      row.originType,
+      row.provinceAdcode,
+      row.cityAdcode,
+      row.countyAdcode,
+      row.provinceName,
+      row.cityName,
+      row.countyName,
+      row.locationLabel,
+      row.locationPrecision,
+      row.locationPrecisionNote,
+      row.longitude,
+      row.latitude,
+      row.coordinateSystem,
+      row.summary,
+      row.introduction,
+      row.environment ? JSON.stringify(row.environment) : null,
+      row.sourceType,
+      row.sourceNote,
+      JSON.stringify(row.sources),
+      row.recordStatus,
+      row.dataMode,
+      timestamp(),
+      id
+    ]
   )
   return getOrigin(db, id)
 }
 
-export function deleteOrigin(db, id) {
-  const current = getOrigin(db, id)
+export async function deleteOrigin(db, id) {
+  const current = await getOrigin(db, id)
   if (!current) throw new ArchiveError('产地不存在', 404)
-  const relations = relationCountForOrigin(db, id)
-  const memberships = membershipCount(db, id)
-  if (relations || memberships) {
+  if ((await relationCountForOrigin(db, id)) || (await membershipCount(db, id))) {
     throw new ArchiveError('请先删除物产关联和区域归属，再删除产地档案。')
   }
-  db.prepare(`DELETE FROM media_links WHERE entity_type = 'origin' AND entity_id = ?`).run(id)
-  db.prepare('DELETE FROM origins WHERE id = ?').run(id)
+  await db.query(`DELETE FROM media_links WHERE entity_type = 'origin' AND entity_id = $1`, [id])
+  await db.query('DELETE FROM origins WHERE id = $1', [id])
   return { id, deleted: true }
 }
 
-export function getOrigin(db, id) {
-  return rowToOrigin(db.prepare('SELECT * FROM origins WHERE id = ?').get(id))
+export async function getOrigin(db, id) {
+  return rowToOrigin(await one(db, 'SELECT * FROM origins WHERE id = $1', [id]))
 }
 
-export function listOrigins(db, filter = {}) {
-  const rows = db.prepare('SELECT * FROM origins ORDER BY updated_at DESC, name ASC').all()
+export async function listOrigins(db, filter = {}) {
+  const rows = await db.query('SELECT * FROM origins ORDER BY updated_at DESC, name ASC')
   return rows.map(rowToOrigin).filter((origin) => matchesOriginFilter(origin, filter))
 }
 
-export function createRelation(db, input, options = {}) {
+export async function createRelation(db, input, options = {}) {
   rejectOriginIdsWrite(input)
   if (input?.migratedFrom) {
     throw new ArchiveError('不能手工写入迁移标记。新的生产关系请直接建立关联。')
   }
   const row = normalizeFactInput(input, { idPrefix: 'rel' })
   assertKnownProduct(row.productId, options)
-  if (!getOrigin(db, row.originId)) {
+  if (!(await getOrigin(db, row.originId))) {
     throw new ArchiveError('产地不存在。不会按行政区划或名称自动创建产地。')
   }
-  if (findRelation(db, row.productId, row.originId)) {
+  if (await findRelation(db, row.productId, row.originId)) {
     throw new ArchiveError('这条物产与产地的生产关联已经存在。请编辑原关联，不要另起一条。')
   }
-  insertRelation(db, { ...row, migratedFrom: null })
+  await insertRelation(db, { ...row, migratedFrom: null })
   return getRelation(db, row.id)
 }
 
-export function updateRelation(db, id, input) {
+export async function updateRelation(db, id, input) {
   rejectOriginIdsWrite(input)
-  const current = getRelation(db, id)
+  const current = await getRelation(db, id)
   if (!current) throw new ArchiveError('生产关联不存在', 404)
   if (input?.productId && input.productId !== current.productId) {
     throw new ArchiveError('不能把一条生产关联改挂到别的物产。请新建关联。')
@@ -319,37 +230,38 @@ export function updateRelation(db, id, input) {
     { ...current, ...input, id, productId: current.productId, originId: current.originId },
     { idPrefix: 'rel' }
   )
-  db.prepare(
+  await db.query(
     `UPDATE product_origin_relations SET
-      relation_note = ?, source_type = ?, source_note = ?, sources_json = ?,
-      record_status = ?, data_mode = ?, updated_at = ?
-     WHERE id = ?`
-  ).run(
-    row.relationNote,
-    row.sourceType,
-    row.sourceNote,
-    JSON.stringify(row.sources),
-    row.recordStatus,
-    row.dataMode,
-    timestamp(),
-    id
+      relation_note = $1, source_type = $2, source_note = $3, sources_json = $4,
+      record_status = $5, data_mode = $6, updated_at = $7
+     WHERE id = $8`,
+    [
+      row.relationNote,
+      row.sourceType,
+      row.sourceNote,
+      JSON.stringify(row.sources),
+      row.recordStatus,
+      row.dataMode,
+      timestamp(),
+      id
+    ]
   )
   return getRelation(db, id)
 }
 
-export function deleteRelation(db, id) {
-  const current = getRelation(db, id)
+export async function deleteRelation(db, id) {
+  const current = await getRelation(db, id)
   if (!current) throw new ArchiveError('生产关联不存在', 404)
-  db.prepare('DELETE FROM product_origin_relations WHERE id = ?').run(id)
+  await db.query('DELETE FROM product_origin_relations WHERE id = $1', [id])
   return { id, deleted: true }
 }
 
-export function getRelation(db, id) {
-  return rowToRelation(db.prepare('SELECT * FROM product_origin_relations WHERE id = ?').get(id))
+export async function getRelation(db, id) {
+  return rowToRelation(await one(db, 'SELECT * FROM product_origin_relations WHERE id = $1', [id]))
 }
 
-export function listRelations(db, filter = {}) {
-  const rows = db.prepare('SELECT * FROM product_origin_relations ORDER BY updated_at DESC').all()
+export async function listRelations(db, filter = {}) {
+  const rows = await db.query('SELECT * FROM product_origin_relations ORDER BY updated_at DESC')
   return rows.map(rowToRelation).filter((rel) => {
     if (filter.productId && rel.productId !== filter.productId) return false
     if (filter.originId && rel.originId !== filter.originId) return false
@@ -358,62 +270,90 @@ export function listRelations(db, filter = {}) {
   })
 }
 
-export function createMembership(db, input) {
+export async function createMembership(db, input) {
   rejectOriginIdsWrite(input)
   const row = normalizeFactInput(input, { idPrefix: 'mem' })
-  const site = getOrigin(db, input?.siteOriginId)
-  const region = getOrigin(db, input?.regionOriginId)
+  const site = await getOrigin(db, input?.siteOriginId)
+  const region = await getOrigin(db, input?.regionOriginId)
   if (!site || !region) throw new ArchiveError('区域归属的两端都必须是已存在的产地档案。')
   if (site.originType !== 'site') throw new ArchiveError('只有具体基地可以归入区域型产地。')
   if (region.originType !== 'region') throw new ArchiveError('归属目标必须是区域型产地。')
   if (site.id === region.id) throw new ArchiveError('产地不能归属于自己。')
-  const before = relationCountForOrigin(db, site.id)
-  const existing = db
-    .prepare(
-      `SELECT id FROM origin_region_memberships
-       WHERE site_origin_id = ? AND region_origin_id = ?`
-    )
-    .get(site.id, region.id)
+  const before = await relationCountForOrigin(db, site.id)
+  const existing = await one(
+    db,
+    `SELECT id FROM origin_region_memberships WHERE site_origin_id = $1 AND region_origin_id = $2`,
+    [site.id, region.id]
+  )
   if (existing) throw new ArchiveError('这条区域归属已经存在。')
   const now = timestamp()
-  db.prepare(
+  await db.query(
     `INSERT INTO origin_region_memberships (
       id, site_origin_id, region_origin_id, relation_note, source_type, source_note,
       sources_json, record_status, data_mode, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    row.id,
-    site.id,
-    region.id,
-    row.relationNote,
-    row.sourceType,
-    row.sourceNote,
-    JSON.stringify(row.sources),
-    row.recordStatus,
-    row.dataMode,
-    now,
-    now
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+    [
+      row.id,
+      site.id,
+      region.id,
+      row.relationNote,
+      row.sourceType,
+      row.sourceNote,
+      JSON.stringify(row.sources),
+      row.recordStatus,
+      row.dataMode,
+      now,
+      now
+    ]
   )
-  const after = relationCountForOrigin(db, site.id)
-  if (after !== before) {
-    throw new ArchiveError('区域归属不应改动物产关联。')
-  }
+  const after = await relationCountForOrigin(db, site.id)
+  if (after !== before) throw new ArchiveError('区域归属不应改动物产关联。')
   return getMembership(db, row.id)
 }
 
-export function deleteMembership(db, id) {
-  const current = getMembership(db, id)
+export async function updateMembership(db, id, input) {
+  rejectOriginIdsWrite(input)
+  const current = await getMembership(db, id)
   if (!current) throw new ArchiveError('区域归属不存在', 404)
-  db.prepare('DELETE FROM origin_region_memberships WHERE id = ?').run(id)
+  if (input?.siteOriginId && input.siteOriginId !== current.siteOriginId) {
+    throw new ArchiveError('不能改挂归属的基地。请解除后重建。')
+  }
+  if (input?.regionOriginId && input.regionOriginId !== current.regionOriginId) {
+    throw new ArchiveError('不能改挂归属的区域产地。请解除后重建。')
+  }
+  const row = normalizeFactInput({ ...current, ...input, id }, { idPrefix: 'mem' })
+  await db.query(
+    `UPDATE origin_region_memberships SET
+      relation_note = $1, source_type = $2, source_note = $3, sources_json = $4,
+      record_status = $5, data_mode = $6, updated_at = $7
+     WHERE id = $8`,
+    [
+      row.relationNote,
+      row.sourceType,
+      row.sourceNote,
+      JSON.stringify(row.sources),
+      row.recordStatus,
+      row.dataMode,
+      timestamp(),
+      id
+    ]
+  )
+  return getMembership(db, id)
+}
+
+export async function deleteMembership(db, id) {
+  const current = await getMembership(db, id)
+  if (!current) throw new ArchiveError('区域归属不存在', 404)
+  await db.query('DELETE FROM origin_region_memberships WHERE id = $1', [id])
   return { id, deleted: true }
 }
 
-export function getMembership(db, id) {
-  return rowToMembership(db.prepare('SELECT * FROM origin_region_memberships WHERE id = ?').get(id))
+export async function getMembership(db, id) {
+  return rowToMembership(await one(db, 'SELECT * FROM origin_region_memberships WHERE id = $1', [id]))
 }
 
-export function listMemberships(db, filter = {}) {
-  const rows = db.prepare('SELECT * FROM origin_region_memberships ORDER BY updated_at DESC').all()
+export async function listMemberships(db, filter = {}) {
+  const rows = await db.query('SELECT * FROM origin_region_memberships ORDER BY updated_at DESC')
   return rows.map(rowToMembership).filter((row) => {
     if (filter.siteOriginId && row.siteOriginId !== filter.siteOriginId) return false
     if (filter.regionOriginId && row.regionOriginId !== filter.regionOriginId) return false
@@ -425,84 +365,118 @@ export function listMemberships(db, filter = {}) {
   })
 }
 
-export function addOriginMedia(db, input) {
-  if (!getOrigin(db, input?.originId)) throw new ArchiveError('产地不存在', 404)
+export async function addOriginMedia(db, input) {
+  if (!(await getOrigin(db, input?.originId))) throw new ArchiveError('产地不存在', 404)
   const now = timestamp()
   const mediaId = cleanId(input.mediaId) || `media-${randomUUID()}`
   const mediaType = ['image', 'video', 'audio', 'other'].includes(input.mediaType) ? input.mediaType : 'image'
-  const mediaUrl = String(input.mediaUrl || '').trim()
-  if (!mediaUrl) throw new ArchiveError('请填写影像地址。')
+  const hasBytes = input.bytes && asBuffer(input.bytes).length > 0
+  const mediaUrl = hasBytes ? `/api/media/${mediaId}` : String(input.mediaUrl || '').trim()
+  if (!mediaUrl) throw new ArchiveError('请上传文件或填写影像地址。')
   const sourceType = mustEnum(input.sourceType, SOURCE_TYPES, '影像来源类型')
-  const reviewStatus = ['draft', 'pending_review', 'approved', 'rejected', 'archived'].includes(input.reviewStatus)
-    ? input.reviewStatus
-    : 'draft'
-  const isFieldCapture = input.isFieldCapture === true ? 1 : 0
-  const caption = textOrNull(input.caption)
-  const existing = db.prepare('SELECT media_id FROM media_records WHERE media_id = ?').get(mediaId)
+  const reviewStatus = MEDIA_REVIEW_STATUSES.includes(input.reviewStatus) ? input.reviewStatus : 'draft'
+  const isFieldCapture = input.isFieldCapture === true
+  const existing = await one(db, 'SELECT media_id FROM media_records WHERE media_id = $1', [mediaId])
   if (!existing) {
-    db.prepare(
+    await db.query(
       `INSERT INTO media_records (
         media_id, media_type, media_url, thumb_url, source_type, source_url, captured_at,
         review_status, role, caption, is_field_capture, attribution, license_note, sort,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      mediaId,
-      mediaType,
-      mediaUrl,
-      textOrNull(input.thumbUrl),
-      sourceType,
-      textOrNull(input.sourceUrl),
-      textOrNull(input.capturedAt),
-      reviewStatus,
-      textOrNull(input.role),
-      caption,
-      isFieldCapture,
-      textOrNull(input.attribution),
-      textOrNull(input.licenseNote),
-      Number.isFinite(Number(input.sort)) ? Number(input.sort) : 0,
-      now,
-      now
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      [
+        mediaId,
+        mediaType,
+        mediaUrl,
+        textOrNull(input.thumbUrl),
+        sourceType,
+        textOrNull(input.sourceUrl),
+        textOrNull(input.capturedAt),
+        reviewStatus,
+        textOrNull(input.role),
+        textOrNull(input.caption),
+        isFieldCapture,
+        textOrNull(input.attribution),
+        textOrNull(input.licenseNote),
+        Number.isFinite(Number(input.sort)) ? Number(input.sort) : 0,
+        now,
+        now
+      ]
     )
   }
-  db.prepare(
+  if (hasBytes) {
+    const contentType = textOrNull(input.contentType) || 'application/octet-stream'
+    await db.query(
+      `INSERT INTO media_blobs (media_id, content_type, bytes) VALUES ($1, $2, $3)
+       ON CONFLICT (media_id) DO UPDATE SET content_type = EXCLUDED.content_type, bytes = EXCLUDED.bytes`,
+      [mediaId, contentType, asBuffer(input.bytes)]
+    )
+  }
+  await db.query(
     `INSERT INTO media_links (media_id, entity_type, entity_id, role, sort)
-     VALUES (?, 'origin', ?, ?, ?)
-     ON CONFLICT(media_id, entity_type, entity_id) DO UPDATE SET role = excluded.role, sort = excluded.sort`
-  ).run(mediaId, input.originId, textOrNull(input.role), Number.isFinite(Number(input.sort)) ? Number(input.sort) : 0)
-  return listMediaForOrigin(db, input.originId).find((item) => item.mediaId === mediaId) || null
+     VALUES ($1, 'origin', $2, $3, $4)
+     ON CONFLICT (media_id, entity_type, entity_id) DO UPDATE SET role = EXCLUDED.role, sort = EXCLUDED.sort`,
+    [mediaId, input.originId, textOrNull(input.role), Number.isFinite(Number(input.sort)) ? Number(input.sort) : 0]
+  )
+  return (await listMediaForOrigin(db, input.originId)).find((item) => item.mediaId === mediaId) || null
 }
 
-export function listMediaForOrigin(db, originId) {
-  const rows = db
-    .prepare(
-      `SELECT m.*, l.role AS link_role, l.sort AS link_sort
-       FROM media_links l
-       JOIN media_records m ON m.media_id = l.media_id
-       WHERE l.entity_type = 'origin' AND l.entity_id = ?
-       ORDER BY COALESCE(l.sort, m.sort, 0), m.media_id`
-    )
-    .all(originId)
+export async function deleteOriginMedia(db, originId, mediaId) {
+  await db.query(
+    `DELETE FROM media_links WHERE media_id = $1 AND entity_type = 'origin' AND entity_id = $2`,
+    [mediaId, originId]
+  )
+  const left = await one(db, 'SELECT count(*)::int AS n FROM media_links WHERE media_id = $1', [mediaId])
+  if (Number(left?.n || 0) === 0) {
+    await db.query('DELETE FROM media_blobs WHERE media_id = $1', [mediaId])
+    await db.query('DELETE FROM media_records WHERE media_id = $1', [mediaId])
+  }
+  return { mediaId, deleted: true }
+}
+
+export async function readMediaBlob(db, mediaId) {
+  const row = await one(
+    db,
+    `SELECT b.bytes, b.content_type, m.review_status, m.media_url
+     FROM media_blobs b
+     JOIN media_records m ON m.media_id = b.media_id
+     WHERE b.media_id = $1`,
+    [mediaId]
+  )
+  if (!row) return null
+  return {
+    bytes: asBuffer(row.bytes),
+    contentType: row.content_type,
+    reviewStatus: row.review_status,
+    mediaUrl: row.media_url
+  }
+}
+
+export async function listMediaForOrigin(db, originId) {
+  const rows = await db.query(
+    `SELECT m.*, l.role AS link_role, l.sort AS link_sort
+     FROM media_links l
+     JOIN media_records m ON m.media_id = l.media_id
+     WHERE l.entity_type = 'origin' AND l.entity_id = $1
+     ORDER BY COALESCE(l.sort, m.sort, 0), m.media_id`,
+    [originId]
+  )
   return rows.map(rowToMedia)
 }
 
-/**
- * Idempotent transition: each legacy originIds entry becomes one draft relation.
- * Does not publish, does not create origin rows, does not rewrite the seed array.
- */
-export function migrateOriginIds(db, products) {
+export async function migrateOriginIds(db, products) {
   const report = { created: [], skipped: [], missingOrigin: [] }
   for (const product of products || []) {
     const ids = Array.isArray(product.originIds) ? product.originIds : []
     for (const originId of ids) {
       if (!originId) continue
-      const existing = findRelation(db, product.id, originId)
+      const existing = await findRelation(db, product.id, originId)
       if (existing) {
         report.skipped.push({ productId: product.id, originId, relationId: existing.id })
         continue
       }
       const id = `legacy-origin-id:${product.id}:${originId}`
-      insertRelation(db, {
+      await insertRelation(db, {
         id,
         productId: product.id,
         originId,
@@ -514,7 +488,7 @@ export function migrateOriginIds(db, products) {
         dataMode: mustEnum(product.dataMode, DATA_MODES, '物产数据模式'),
         migratedFrom: 'originIds'
       })
-      if (!getOrigin(db, originId)) {
+      if (!(await getOrigin(db, originId))) {
         report.missingOrigin.push({ productId: product.id, originId, relationId: id })
       }
       report.created.push({ productId: product.id, originId, relationId: id })
@@ -523,18 +497,18 @@ export function migrateOriginIds(db, products) {
   return report
 }
 
-export function projectOriginIds(db, productId) {
-  return listRelations(db, { productId: productId }).map((rel) => rel.originId)
+export async function projectOriginIds(db, productId) {
+  return (await listRelations(db, { productId })).map((rel) => rel.originId)
 }
 
-export function originIdDrift(db, products) {
+export async function originIdDrift(db, products) {
   const rows = []
+  const relations = await listRelations(db)
   for (const product of products || []) {
     const seedIds = Array.isArray(product.originIds) ? product.originIds.filter(Boolean) : []
-    const relations = listRelations(db, { productId: product.id })
-    const relationIds = new Set(relations.map((rel) => rel.originId))
+    const mine = relations.filter((rel) => rel.productId === product.id)
     for (const originId of seedIds) {
-      const rel = relations.find((item) => item.originId === originId) || null
+      const rel = mine.find((item) => item.originId === originId) || null
       rows.push({
         productId: product.id,
         originId,
@@ -544,7 +518,7 @@ export function originIdDrift(db, products) {
         migratedFrom: rel?.migratedFrom || null
       })
     }
-    for (const rel of relations) {
+    for (const rel of mine) {
       if (!seedIds.includes(rel.originId)) {
         rows.push({
           productId: product.id,
@@ -556,67 +530,63 @@ export function originIdDrift(db, products) {
         })
       }
     }
-    if (!seedIds.length && !relationIds.size) continue
   }
   return {
-    productsWithLegacyOriginIds: (products || []).filter((p) => (p.originIds || []).length > 0).length,
-    migratedRelations: listRelations(db).filter((rel) => rel.migratedFrom === 'originIds').length,
+    productsWithLegacyOriginIds: (products || []).filter((product) => (product.originIds || []).length > 0).length,
+    migratedRelations: relations.filter((rel) => rel.migratedFrom === 'originIds').length,
     rows
   }
 }
 
-export function importDemoBundle(db, bundle) {
+export async function importDemoBundle(db, bundle) {
   const created = { origins: 0, relations: 0, memberships: 0, media: 0 }
   for (const origin of bundle?.origins || []) {
     assertDemoFact(origin, '演示产地')
-    if (getOrigin(db, origin.id)) continue
-    createOrigin(db, origin)
+    if (await getOrigin(db, origin.id)) continue
+    await createOrigin(db, origin)
     created.origins += 1
   }
   for (const media of bundle?.media || []) {
     if (media.sourceType !== 'DEMO') throw new ArchiveError('演示影像的来源类型必须是 DEMO')
-    if (media.isFieldCapture === true) {
-      throw new ArchiveError('演示导入不能把影像标成产地实拍。')
-    }
+    if (media.isFieldCapture === true) throw new ArchiveError('演示导入不能把影像标成产地实拍。')
   }
   for (const relation of bundle?.relations || []) {
     assertDemoFact(relation, '演示生产关联')
-    if (findRelation(db, relation.productId, relation.originId)) continue
-    createRelation(db, relation, { trustProductId: true })
+    if (await findRelation(db, relation.productId, relation.originId)) continue
+    await createRelation(db, relation, { trustProductId: true })
     created.relations += 1
   }
   for (const membership of bundle?.memberships || []) {
     assertDemoFact(membership, '演示区域归属')
-    const exists = db
-      .prepare(
-        `SELECT id FROM origin_region_memberships
-         WHERE site_origin_id = ? AND region_origin_id = ?`
-      )
-      .get(membership.siteOriginId, membership.regionOriginId)
+    const exists = await one(
+      db,
+      `SELECT id FROM origin_region_memberships WHERE site_origin_id = $1 AND region_origin_id = $2`,
+      [membership.siteOriginId, membership.regionOriginId]
+    )
     if (exists) continue
-    createMembership(db, membership)
+    await createMembership(db, membership)
     created.memberships += 1
   }
   for (const media of bundle?.media || []) {
     const link = (bundle.links || []).find((item) => item.mediaId === media.mediaId && item.entityType === 'origin')
     if (!link) continue
-    const before = listMediaForOrigin(db, link.entityId).some((item) => item.mediaId === media.mediaId)
-    if (before) continue
-    addOriginMedia(db, { ...media, originId: link.entityId, isFieldCapture: false })
+    const already = (await listMediaForOrigin(db, link.entityId)).some((item) => item.mediaId === media.mediaId)
+    if (already) continue
+    await addOriginMedia(db, { ...media, originId: link.entityId, isFieldCapture: false })
     created.media += 1
   }
   return created
 }
 
-export function publicOriginList(db, query = {}) {
-  const items = listOrigins(db, {
+export async function publicOriginList(db, query = {}) {
+  const items = (await listOrigins(db, {
     provinceAdcode: query.provinceAdcode,
     cityAdcode: query.cityAdcode,
     countyAdcode: query.countyAdcode,
     originType: query.originType,
     q: query.q,
     recordStatus: 'published'
-  }).map(toPublicCard)
+  })).map(toPublicCard)
   return {
     items,
     total: items.length,
@@ -627,18 +597,19 @@ export function publicOriginList(db, query = {}) {
   }
 }
 
-export function publicOriginDetail(db, id, productsById) {
-  const origin = getOrigin(db, id)
+export async function publicOriginDetail(db, id, productsById) {
+  const origin = await getOrigin(db, id)
   if (!origin || origin.recordStatus !== 'published') return null
-  const products = listRelations(db, { originId: id, recordStatus: 'published' }).map((rel) =>
+  const products = (await listRelations(db, { originId: id, recordStatus: 'published' })).map((rel) =>
     toPublicProductLink(rel, productsById)
   )
-  const media = splitConsumerMedia(listMediaForOrigin(db, id))
-  const memberships = publishedMembershipViews(db, origin)
+  const media = splitConsumerMedia(await listMediaForOrigin(db, id))
+  const memberships = await publishedMembershipViews(db, origin)
   return {
     ...toPublicCard(origin),
     introduction: origin.introduction,
     locationLabel: origin.locationLabel,
+    precisionNote: origin.locationPrecisionNote,
     environment: origin.environment,
     sourceNote: origin.sourceNote,
     sources: origin.sources,
@@ -650,22 +621,24 @@ export function publicOriginDetail(db, id, productsById) {
   }
 }
 
-export function publicRelationsForProduct(db, productId, productsById) {
-  const slots = listRelations(db, { productId, recordStatus: 'published' }).map((rel) => {
-    const origin = getOrigin(db, rel.originId)
-    const published = origin && origin.recordStatus === 'published' ? origin : null
-    return {
-      relationId: rel.id,
-      note: rel.relationNote,
-      sourceLabel: SOURCE_TYPE_LABELS[rel.sourceType],
-      statusLabel: RECORD_STATUS_LABELS[rel.recordStatus],
-      modeLabel: DATA_MODE_LABELS[rel.dataMode],
-      demo: rel.dataMode === 'DEMO' || rel.sourceType === 'DEMO',
-      originPending: Boolean(origin) && !published,
-      originMissing: !origin,
-      origin: published ? toPublicCard(published) : null
-    }
-  })
+export async function publicRelationsForProduct(db, productId, productsById) {
+  const slots = await Promise.all(
+    (await listRelations(db, { productId, recordStatus: 'published' })).map(async (rel) => {
+      const origin = await getOrigin(db, rel.originId)
+      const published = origin && origin.recordStatus === 'published' ? origin : null
+      return {
+        relationId: rel.id,
+        note: rel.relationNote,
+        sourceLabel: SOURCE_TYPE_LABELS[rel.sourceType],
+        statusLabel: RECORD_STATUS_LABELS[rel.recordStatus],
+        modeLabel: DATA_MODE_LABELS[rel.dataMode],
+        demo: rel.dataMode === 'DEMO' || rel.sourceType === 'DEMO',
+        originPending: Boolean(origin) && !published,
+        originMissing: !origin,
+        origin: published ? toPublicCard(published) : null
+      }
+    })
+  )
   return {
     productId,
     productName: productsById?.get?.(productId)?.name || null,
@@ -694,22 +667,43 @@ export function splitConsumerMedia(records) {
   return { field, other }
 }
 
-export function maintainSnapshot(db) {
+export async function maintainSnapshot(db) {
+  const origins = await listOrigins(db)
+  const media = []
+  for (const origin of origins) {
+    const rows = await listMediaForOrigin(db, origin.id)
+    for (const row of rows) media.push({ ...row, originId: origin.id })
+  }
   return {
-    origins: listOrigins(db),
-    relations: listRelations(db),
-    memberships: listMemberships(db)
+    origins,
+    relations: await listRelations(db),
+    memberships: await listMemberships(db),
+    media
   }
 }
 
-function publishedMembershipViews(db, origin) {
-  const rows = listMemberships(db, { originId: origin.id, recordStatus: 'published' })
+export async function mediaIsPublic(db, mediaId) {
+  const links = await db.query(
+    `SELECT entity_id FROM media_links WHERE media_id = $1 AND entity_type = 'origin'`,
+    [mediaId]
+  )
+  const record = await one(db, 'SELECT review_status FROM media_records WHERE media_id = $1', [mediaId])
+  if (!record || record.review_status !== 'approved') return false
+  for (const link of links) {
+    const origin = await getOrigin(db, link.entity_id)
+    if (origin?.recordStatus === 'published') return true
+  }
+  return false
+}
+
+async function publishedMembershipViews(db, origin) {
+  const rows = await listMemberships(db, { originId: origin.id, recordStatus: 'published' })
   const views = []
   for (const row of rows) {
     const otherId = origin.originType === 'site' ? row.regionOriginId : row.siteOriginId
     if (origin.originType === 'region' && row.regionOriginId !== origin.id) continue
     if (origin.originType === 'site' && row.siteOriginId !== origin.id) continue
-    const other = getOrigin(db, otherId)
+    const other = await getOrigin(db, otherId)
     if (!other || other.recordStatus !== 'published') continue
     views.push({
       id: row.id,
@@ -757,6 +751,7 @@ function toPublicCard(origin) {
     provinceAdcode: origin.provinceAdcode,
     cityAdcode: origin.cityAdcode,
     countyAdcode: origin.countyAdcode,
+    precisionLabel: LOCATION_PRECISION_LABELS[origin.locationPrecision] || LOCATION_PRECISION_LABELS.unknown,
     sourceLabel: SOURCE_TYPE_LABELS[origin.sourceType],
     statusLabel: RECORD_STATUS_LABELS[origin.recordStatus],
     modeLabel: DATA_MODE_LABELS[origin.dataMode],
@@ -783,19 +778,15 @@ function matchesOriginFilter(origin, filter) {
   return true
 }
 
-function normalizeOriginInput(input, _options) {
+function normalizeOriginInput(input) {
   const id = cleanId(input?.id) || `origin-${randomUUID()}`
-  if (/^\d{6}$/.test(id)) {
-    throw new ArchiveError('产地编号不能使用六位行政区划代码。县区不是产地。')
-  }
+  if (/^\d{6}$/.test(id)) throw new ArchiveError('产地编号不能使用六位行政区划代码。县区不是产地。')
   const name = String(input?.name || '').trim()
   if (name.length < 2) throw new ArchiveError('请填写产地名称。')
-  const originType = mustEnum(input?.originType, ORIGIN_TYPES, '产地类型')
-  const coords = normalizeCoordinates(input)
   return {
     id,
     name,
-    originType,
+    originType: mustEnum(input?.originType, ORIGIN_TYPES, '产地类型'),
     provinceAdcode: exactAdcodeOrNull(input?.provinceAdcode),
     cityAdcode: exactAdcodeOrNull(input?.cityAdcode),
     countyAdcode: exactAdcodeOrNull(input?.countyAdcode),
@@ -803,7 +794,9 @@ function normalizeOriginInput(input, _options) {
     cityName: textOrNull(input?.cityName),
     countyName: textOrNull(input?.countyName),
     locationLabel: textOrNull(input?.locationLabel),
-    ...coords,
+    locationPrecision: mustEnum(input?.locationPrecision || 'unknown', LOCATION_PRECISIONS, '位置精度'),
+    locationPrecisionNote: textOrNull(input?.locationPrecisionNote),
+    ...normalizeCoordinates(input),
     summary: textOrNull(input?.summary),
     introduction: textOrNull(input?.introduction),
     environment: normalizeEnvironment(input?.environment),
@@ -816,9 +809,8 @@ function normalizeOriginInput(input, _options) {
 }
 
 function normalizeFactInput(input, { idPrefix }) {
-  const id = cleanId(input?.id) || `${idPrefix}-${randomUUID()}`
   return {
-    id,
+    id: cleanId(input?.id) || `${idPrefix}-${randomUUID()}`,
     productId: textOrNull(input?.productId),
     originId: textOrNull(input?.originId),
     relationNote: textOrNull(input?.relationNote),
@@ -845,49 +837,51 @@ function assertDemoFact(row, label) {
   }
 }
 
-function insertRelation(db, row) {
+async function insertRelation(db, row) {
   const now = timestamp()
-  db.prepare(
+  await db.query(
     `INSERT INTO product_origin_relations (
       id, product_id, origin_id, relation_note, source_type, source_note, sources_json,
       record_status, data_mode, migrated_from, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    row.id,
-    row.productId,
-    row.originId,
-    row.relationNote,
-    row.sourceType,
-    row.sourceNote,
-    JSON.stringify(row.sources || []),
-    row.recordStatus,
-    row.dataMode,
-    row.migratedFrom || null,
-    now,
-    now
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [
+      row.id,
+      row.productId,
+      row.originId,
+      row.relationNote,
+      row.sourceType,
+      row.sourceNote,
+      JSON.stringify(row.sources || []),
+      row.recordStatus,
+      row.dataMode,
+      row.migratedFrom || null,
+      now,
+      now
+    ]
   )
 }
 
-function findRelation(db, productId, originId) {
+async function findRelation(db, productId, originId) {
   return rowToRelation(
-    db
-      .prepare('SELECT * FROM product_origin_relations WHERE product_id = ? AND origin_id = ?')
-      .get(productId, originId)
+    await one(db, 'SELECT * FROM product_origin_relations WHERE product_id = $1 AND origin_id = $2', [
+      productId,
+      originId
+    ])
   )
 }
 
-function relationCountForOrigin(db, originId) {
-  const row = db.prepare('SELECT COUNT(*) AS n FROM product_origin_relations WHERE origin_id = ?').get(originId)
+async function relationCountForOrigin(db, originId) {
+  const row = await one(db, 'SELECT count(*)::int AS n FROM product_origin_relations WHERE origin_id = $1', [originId])
   return Number(row?.n || 0)
 }
 
-function membershipCount(db, originId) {
-  const row = db
-    .prepare(
-      `SELECT COUNT(*) AS n FROM origin_region_memberships
-       WHERE site_origin_id = ? OR region_origin_id = ?`
-    )
-    .get(originId, originId)
+async function membershipCount(db, originId) {
+  const row = await one(
+    db,
+    `SELECT count(*)::int AS n FROM origin_region_memberships
+     WHERE site_origin_id = $1 OR region_origin_id = $2`,
+    [originId, originId]
+  )
   return Number(row?.n || 0)
 }
 
@@ -895,7 +889,7 @@ function normalizeCoordinates(input) {
   const lng = input?.longitude
   const lat = input?.latitude
   const system = input?.coordinateSystem
-  const empty = lng == null && lat == null && (system == null || system === '')
+  const empty = (lng == null || lng === '') && (lat == null || lat === '') && (system == null || system === '')
   if (empty) return { longitude: null, latitude: null, coordinateSystem: null }
   if (lng == null || lat == null || lng === '' || lat === '') {
     throw new ArchiveError('经纬度需要同时填写，或全部留空。')
@@ -905,9 +899,7 @@ function normalizeCoordinates(input) {
   }
   const longitude = Number(lng)
   const latitude = Number(lat)
-  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) {
-    throw new ArchiveError('经纬度无效。')
-  }
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) throw new ArchiveError('经纬度无效。')
   if (longitude < 73 || longitude > 136 || latitude < 3 || latitude > 54) {
     throw new ArchiveError('经纬度超出中国陆域常用范围。请确认没有把经纬度填反，且使用 GCJ-02。')
   }
@@ -970,6 +962,12 @@ function placeOf(origin) {
   return parts.length ? parts.join(' / ') : '行政区尚未填写'
 }
 
+function iso(value) {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? String(value) : date.toISOString()
+}
+
 function rowToOrigin(row) {
   if (!row) return null
   return {
@@ -983,6 +981,8 @@ function rowToOrigin(row) {
     cityName: row.city_name,
     countyName: row.county_name,
     locationLabel: row.location_label,
+    locationPrecision: row.location_precision,
+    locationPrecisionNote: row.location_precision_note,
     longitude: row.longitude,
     latitude: row.latitude,
     coordinateSystem: row.coordinate_system,
@@ -994,8 +994,8 @@ function rowToOrigin(row) {
     sources: JSON.parse(row.sources_json || '[]'),
     recordStatus: row.record_status,
     dataMode: row.data_mode,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at)
   }
 }
 
@@ -1012,8 +1012,8 @@ function rowToRelation(row) {
     recordStatus: row.record_status,
     dataMode: row.data_mode,
     migratedFrom: row.migrated_from,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at)
   }
 }
 
@@ -1029,8 +1029,8 @@ function rowToMembership(row) {
     sources: JSON.parse(row.sources_json || '[]'),
     recordStatus: row.record_status,
     dataMode: row.data_mode,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
+    createdAt: iso(row.created_at),
+    updatedAt: iso(row.updated_at)
   }
 }
 
