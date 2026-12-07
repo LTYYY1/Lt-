@@ -2,13 +2,13 @@
   <div>
     <section class="hero">
       <div class="container">
-        <div class="kicker">CHINA PRODUCE GUIDE</div>
-        <h1>发现中国好物<br />走进真实产地</h1>
+        <div class="kicker">LIAONING PILOT · 辽宁试点</div>
+        <h1>发现辽宁好物<br />走进真实产地</h1>
         <p class="lede">
-          先认识物产，再认识产地，再认识真正在种养的人。这里不是商城，也不是短视频流。首期用两个样板产区验证这条路能不能走通。
+          先认识物产，再认识产地，再认识真正在种养的人。这里不是商城，也不是短视频流。首期以辽宁省为试点，用宽品类知识库验证这条路能不能走通。
         </p>
         <form class="search-bar" @submit.prevent="goSearch">
-          <input v-model="q" placeholder="搜物产、产地或生产者，例如：铁观音、烟台" />
+          <input v-model="q" placeholder="搜物产、产地或生产者，例如：东港草莓、盘锦、南果梨" />
           <button class="btn" type="submit">发现</button>
         </form>
       </div>
@@ -16,12 +16,12 @@
 
     <div class="container">
       <div class="notice">
-        当前为验证版：仅含烟台苹果、安溪铁观音两条样板档案和两名演示生产者。知识条目标为「地方特色资料整理」，不是官方名录或品质认证。
+        辽宁试点验证版：物产档案约 59 条（14 市）、样例生产者约 12 名。季节标「有来源 / 待核验 / 季节未核验」；名录整理 ≠ 官方认证或品质排名，生产者页均带样例标签。
       </div>
 
       <section class="section">
         <div class="section-head">
-          <h2>今日中国好物</h2>
+          <h2>辽宁试点好物</h2>
           <NuxtLink class="muted" to="/wuchan">全部物产</NuxtLink>
         </div>
         <div class="grid cards">
@@ -83,7 +83,9 @@
 <script setup lang="ts">
 const q = ref("");
 const { data: home } = await useFetch("/api/home", { default: () => ({ products: [], producers: [], regions: [], records: [] }) });
-const featuredRegions = computed(() => (home.value.regions || []).filter((r: any) => r.level === "city" || r.level === "county"));
+const featuredRegions = computed(() =>
+  (home.value.regions || []).filter((r: any) => r.level === "province" || r.level === "city").slice(0, 8),
+);
 
 function levelLabel(level: string) {
   return { province: "省", city: "市", county: "县" }[level] || level;

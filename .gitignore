@@ -4,6 +4,8 @@ node_modules
 dist
 data/*.json
 !data/.gitkeep
+!data/seeds/
+!data/seeds/**
 public/uploads/*
 !public/uploads/.gitkeep
 .DS_Store

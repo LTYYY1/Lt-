@@ -2,7 +2,7 @@
   <div class="page">
     <div class="container" style="max-width: 460px">
       <h1>登录</h1>
-      <p class="muted">演示农户：13800000001 / 123456（秋实果园）或 13800000002 / 123456（谷雨茶垄）</p>
+      <p class="muted">演示农户：13800000001 / 123456（东港莓农样例）或 13800000002 / 123456（盘锦粳米样例）</p>
       <form class="form" @submit.prevent="onLogin">
         <label>手机号<input v-model="phone" maxlength="11" /></label>
         <label>密码<input v-model="password" type="password" /></label>

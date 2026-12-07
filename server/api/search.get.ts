@@ -9,7 +9,15 @@ export default defineEventHandler((event) => {
   return {
     q,
     products: db.products
-      .filter((p) => hit(p.name) || p.aliases.some(hit) || hit(p.category) || hit(p.summary))
+      .filter(
+        (p) =>
+          hit(p.name) ||
+          p.aliases.some(hit) ||
+          hit(p.category) ||
+          hit(p.summary) ||
+          hit(p.description) ||
+          hit(p.seasonNote),
+      )
       .map((p) => productCard(p.id)),
     regions: db.regions.filter((r) => hit(r.name) || hit(r.intro)),
     producers: db.producers.filter((p) => hit(p.displayName) || hit(p.bio)).map((p) => producerView(p.id)),

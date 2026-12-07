@@ -34,7 +34,18 @@
         </div>
       </div>
       <aside>
-        <div class="notice">来源等级 {{ data.product.sourceLevel }} · {{ data.product.sourceNote }}</div>
+        <div class="notice">
+          {{
+            data.product.verificationStatus === "sourced"
+              ? "有来源"
+              : data.product.verificationStatus === "unknown"
+                ? "季节未核验"
+                : data.product.verificationStatus === "estimated"
+                  ? "待核验"
+                  : `来源等级 ${data.product.sourceLevel}`
+          }}
+          · 来源等级 {{ data.product.sourceLevel }} · {{ data.product.sourceNote }}
+        </div>
         <div class="panel" style="margin-top: 16px">
           <h3>相关生产者</h3>
           <p class="muted">仅展示与该物产有实际经营关系的主体。</p>

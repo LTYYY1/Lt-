@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 export type SourceLevel = "A" | "B" | "C" | "D" | "E";
 export type ReviewStatus = "draft" | "pending" | "published" | "rejected";
+export type SeasonVerification = "sourced" | "estimated" | "unknown";
 
 export interface User {
   id: string;
@@ -34,6 +35,8 @@ export interface Product {
   sourceLevel: SourceLevel;
   sourceNote: string;
   coverTone: string;
+  /** 季节诚实标签：有来源 / 待核验 / 季节未核验 */
+  verificationStatus?: SeasonVerification;
 }
 
 export interface ProductRegion {
@@ -148,6 +151,61 @@ export interface DB {
 
 const dataDir = join(process.cwd(), "data");
 const dbFile = join(dataDir, "store.json");
+const seedsDir = join(dataDir, "seeds");
+
+const CITY_CODE: Record<string, string> = {
+  沈阳: "sy",
+  大连: "dl",
+  鞍山: "as",
+  本溪: "bx",
+  丹东: "dd",
+  辽阳: "ly",
+  盘锦: "pj",
+  朝阳: "cy",
+  葫芦岛: "hld",
+  锦州: "jz",
+  营口: "yk",
+  铁岭: "tl",
+  抚顺: "fs",
+  阜新: "fx",
+};
+
+const COVER_TONES = [
+  "linear-gradient(135deg,#8b3a2f,#d4a574)",
+  "linear-gradient(135deg,#2f4a3c,#a8c4a0)",
+  "linear-gradient(135deg,#3d4f6f,#9db4c8)",
+  "linear-gradient(135deg,#6b4c2a,#c9a66b)",
+  "linear-gradient(135deg,#5c3d5e,#c4a0b8)",
+  "linear-gradient(135deg,#1f4d3a,#7fa890)",
+  "linear-gradient(135deg,#7a3b2e,#e0b089)",
+  "linear-gradient(135deg,#2c5548,#b7c9a8)",
+];
+
+type SeedSource = { title: string; url?: string | null; publisher?: string | null; date?: string | null };
+type CatalogProduct = {
+  id: string;
+  name: string;
+  city: string;
+  county?: string | null;
+  category: string;
+  seasonMonths: number[];
+  verificationStatus: SeasonVerification;
+  sources: SeedSource[];
+  giOrCatalogNotes?: string;
+  summary?: string;
+  reviewStatus?: string;
+};
+type SeedProducer = {
+  id: string;
+  name: string;
+  uiLabel: string;
+  orgType: Producer["type"];
+  location: { text: string };
+  externalLinks?: { title: string; url?: string | null }[];
+  products: string[];
+  shortStory: string;
+  storySource?: string;
+};
 
 function hashPassword(password: string, salt?: string) {
   const s = salt || randomBytes(8).toString("hex");
@@ -162,230 +220,321 @@ export function verifyPassword(password: string, stored: string) {
   return prev.length === next.length && timingSafeEqual(prev, next);
 }
 
+function loadJson<T>(filename: string): T {
+  return JSON.parse(readFileSync(join(seedsDir, filename), "utf-8")) as T;
+}
+
+function cityRegionId(city: string) {
+  const code = CITY_CODE[city];
+  if (!code) throw new Error(`未知城市：${city}`);
+  return `ln-${code}`;
+}
+
+function countyRegionId(city: string, county: string) {
+  return `${cityRegionId(city)}-${createHash("sha1").update(county).digest("hex").slice(0, 8)}`;
+}
+
+function seasonHonesty(status: SeasonVerification) {
+  if (status === "sourced") return "有来源";
+  if (status === "estimated") return "待核验";
+  return "季节未核验";
+}
+
+function sourceLevelFor(status: SeasonVerification): SourceLevel {
+  if (status === "sourced") return "B";
+  if (status === "estimated") return "D";
+  return "E";
+}
+
+function formatMonths(months: number[]) {
+  if (!months?.length) return null;
+  return months.map((m) => `${m}月`).join("、");
+}
+
+function buildSeasonNote(p: CatalogProduct) {
+  const honesty = seasonHonesty(p.verificationStatus);
+  const months = formatMonths(p.seasonMonths || []);
+  if (p.verificationStatus === "unknown") {
+    return `季节标注：${honesty}。不展示可靠在季月份；参考月份仅作线索，不等于可售。`;
+  }
+  if (p.verificationStatus === "sourced") {
+    return `季节参考：${months || "见来源说明"}。季节标注：${honesty}（仍待人工复核）。季节参考 ≠ 某个生产者当前有货。`;
+  }
+  return `季节参考（编辑估计）：${months || "待补"}。季节标注：${honesty}。非正式时令结论，上线前需人工复核。`;
+}
+
+function buildSourceNote(p: CatalogProduct) {
+  const primary = p.sources?.[0];
+  const bits = [
+    `季节${seasonHonesty(p.verificationStatus)}`,
+    primary?.title || "公开资料整理",
+    primary?.publisher || "",
+    p.giOrCatalogNotes || "",
+  ].filter(Boolean);
+  return bits.join(" · ");
+}
+
+function coverToneFor(id: string) {
+  let n = 0;
+  for (let i = 0; i < id.length; i++) n = (n + id.charCodeAt(i) * (i + 1)) % COVER_TONES.length;
+  return COVER_TONES[n];
+}
+
 function seed(): DB {
   const now = "2026-12-07T00:00:00.000Z";
-  const farmer1 = hashPassword("123456");
-  const farmer2 = hashPassword("123456");
+  const catalog = loadJson<{ products: CatalogProduct[]; meta: { primaryCatalogSource?: SeedSource } }>(
+    "liaoning-catalog-seed.json",
+  );
+  const producerSeed = loadJson<{ producers: SeedProducer[] }>("liaoning-producers-seed.json");
+  const catalogSource = catalog.meta?.primaryCatalogSource;
+
+  const regions: Region[] = [
+    {
+      id: "cn",
+      name: "中国",
+      level: "country",
+      parentId: null,
+      intro: "全国物产知识骨架。首期以辽宁省为试点，不宣称已覆盖全国各县。",
+      sourceNote: "平台结构说明",
+    },
+    {
+      id: "ln",
+      name: "辽宁省",
+      level: "province",
+      parentId: "cn",
+      intro: "辽宁试点：宽品类物产知识库样例。条目优先取自省农产品区域公用品牌名单等公开整理，不等于全省完整名录或官方推荐。",
+      sourceNote: catalogSource
+        ? `${catalogSource.title}（${catalogSource.publisher || "公开来源"}）`
+        : "辽宁省公开名录整理 / 试点数据",
+    },
+  ];
+
+  const cityIds = new Map<string, string>();
+  for (const city of Object.keys(CITY_CODE)) {
+    const id = cityRegionId(city);
+    cityIds.set(city, id);
+    regions.push({
+      id,
+      name: `${city}市`,
+      level: "city",
+      parentId: "ln",
+      intro: `${city}试点城市页。用于验证「地区 → 物产 → 生产者」路径；仅展示已整理条目，不是全市物产普查。`,
+      sourceNote: "辽宁试点整理，待正式来源持续补证",
+    });
+  }
+
+  const countyIds = new Map<string, string>();
+  for (const p of catalog.products) {
+    if (!p.county) continue;
+    const key = `${p.city}::${p.county}`;
+    if (countyIds.has(key)) continue;
+    const id = countyRegionId(p.city, p.county);
+    countyIds.set(key, id);
+    regions.push({
+      id,
+      name: p.county,
+      level: "county",
+      parentId: cityIds.get(p.city)!,
+      intro: `${p.city} · ${p.county}。县域页仅挂已整理物产，精确基地坐标默认不公开。`,
+      sourceNote: "辽宁试点整理；县域不等于地标保护范围或在产证明",
+    });
+  }
+
+  const products: Product[] = catalog.products.map((p) => {
+    const aliases = [p.city, p.county].filter(Boolean) as string[];
+    const summary =
+      p.summary && p.summary !== "资料待补"
+        ? p.summary
+        : `${p.city}${p.county ? "·" + p.county : ""}特产条目（${seasonHonesty(p.verificationStatus)}）。资料待补时不编造风味或产量。`;
+    const sourceLines = (p.sources || [])
+      .map((s) => s.title + (s.url ? ` ${s.url}` : ""))
+      .filter(Boolean)
+      .join("；");
+    const description = [
+      p.giOrCatalogNotes || "名录/公开整理条目，不作官方认证展示。",
+      sourceLines ? `主要来源：${sourceLines}` : "",
+      "本档案用于发现站试点：说明物产、产区关系与季节诚实标签。平台不把「地方知名」写成官方认证，也不把季节参考写成某主体当前有货。",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    return {
+      id: p.id,
+      name: p.name,
+      aliases,
+      category: p.category,
+      summary,
+      description,
+      seasonNote: buildSeasonNote(p),
+      sourceLevel: sourceLevelFor(p.verificationStatus),
+      sourceNote: buildSourceNote(p),
+      coverTone: coverToneFor(p.id),
+      verificationStatus: p.verificationStatus,
+    };
+  });
+
+  const productRegions: ProductRegion[] = catalog.products.map((p, idx) => {
+    const countyKey = p.county ? `${p.city}::${p.county}` : null;
+    const regionId = (countyKey && countyIds.get(countyKey)) || cityIds.get(p.city)!;
+    const confidence = sourceLevelFor(p.verificationStatus);
+    return {
+      id: `pr-${idx + 1}`,
+      productId: p.id,
+      regionId,
+      relationType: "地方特色关联",
+      evidence: p.giOrCatalogNotes || "公开名录/二次整理关联；不等于当地所有生产者均生产该物产。",
+      confidence,
+    };
+  });
+
+  // Demo logins stay on 13800000001 / 13800000002，映射到辽宁样例生产者
+  const demoProducerIds = ["demo-dd-family-strawberry", "demo-pj-rice-mill"] as const;
+  const users: User[] = [];
+  const producers: Producer[] = [];
+  const farms: Farm[] = [];
+  const producerProducts: ProducerProduct[] = [];
+  const availability: Availability[] = [];
+  const records: RecordItem[] = [];
+
+  producerSeed.producers.forEach((sp, index) => {
+    const isDemo1 = sp.id === demoProducerIds[0];
+    const isDemo2 = sp.id === demoProducerIds[1];
+    const userId = `u-${sp.id}`;
+    const phone = isDemo1 ? "13800000001" : isDemo2 ? "13800000002" : `1390000${String(index + 1).padStart(4, "0")}`;
+    const passwordHash = hashPassword("123456");
+    const displayName = isDemo1 ? "东港莓农家庭农场（样例）" : isDemo2 ? "大洼滨海粳米加工社（样例）" : sp.name;
+    users.push({
+      id: userId,
+      phone,
+      passwordHash,
+      name: isDemo1 ? "林秋实" : isDemo2 ? "陈谷雨" : sp.name.replace(/^样例·/, "").slice(0, 12),
+      role: "producer",
+      createdAt: now,
+    });
+
+    const linkedProduct = catalog.products.find((p) => p.id === sp.products[0]);
+    const city = linkedProduct?.city || "沈阳";
+    const county = linkedProduct?.county;
+    const regionId =
+      (county && countyIds.get(`${city}::${county}`)) || cityIds.get(city) || cityRegionId(city);
+    const firstLink = (sp.externalLinks || []).find((l) => l.url);
+    producers.push({
+      id: sp.id,
+      userId,
+      displayName,
+      type: sp.orgType,
+      regionId,
+      bio: `${sp.uiLabel}。${sp.shortStory}${sp.storySource ? `（来源说明：${sp.storySource}）` : ""}`,
+      verification: "资料待核验",
+      publicContact: "站内咨询",
+      externalChannel: firstLink?.url || "样例外链未提供 / 待运营补授权素材",
+    });
+
+    farms.push({
+      id: `f-${sp.id}`,
+      producerId: sp.id,
+      name: `${displayName.replace(/（样例）$/, "")}·示意基地`,
+      regionId,
+      locationPublic: "不公开精确位置，仅到县级",
+      description: `${sp.location.text}。精确坐标默认不公开；样例主体不可作产地鉴定。`,
+    });
+
+    sp.products.forEach((productId, pIdx) => {
+      producerProducts.push({
+        id: `pp-${sp.id}-${pIdx + 1}`,
+        producerId: sp.id,
+        productId,
+        role: sp.orgType === "农业企业" || productId.includes("rice") ? "加工" : "生产",
+        status: "published",
+      });
+    });
+  });
+
+  // 两个演示账号挂自报上市与样板记录，便于工作台路径仍可走通
+  availability.push(
+    {
+      id: "a-demo-berry",
+      producerId: demoProducerIds[0],
+      productId: "ln-dd-donggang-strawberry",
+      status: "正在上市/接受咨询",
+      note: "生产者自报（样例）：设施草莓咨询窗口演示。非平台库存，亦非实地核验。",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      expiresAt: "2026-12-31T00:00:00.000Z",
+    },
+    {
+      id: "a-demo-rice",
+      producerId: demoProducerIds[1],
+      productId: "ln-pj-rice",
+      status: "有货（自报）",
+      note: "生产者自报（样例）：新米咨询演示。仓储可售窗 ≠ 田间开割日；非平台库存。",
+      updatedAt: "2026-11-20T00:00:00.000Z",
+      expiresAt: "2027-02-01T00:00:00.000Z",
+    },
+  );
+
+  records.push(
+    {
+      id: "r-demo-berry",
+      producerId: demoProducerIds[0],
+      farmId: `f-${demoProducerIds[0]}`,
+      productId: "ln-dd-donggang-strawberry",
+      stage: "采收",
+      eventTime: "2026-11-18",
+      publishedAt: now,
+      description: "演示记录：设施草莓分批采摘。此为样板内容，不是实地核验。",
+      photoUrl: null,
+      reviewStatus: "published",
+    },
+    {
+      id: "r-demo-rice",
+      producerId: demoProducerIds[1],
+      farmId: `f-${demoProducerIds[1]}`,
+      productId: "ln-pj-rice",
+      stage: "加工",
+      eventTime: "2026-10-28",
+      publishedAt: now,
+      description: "演示记录：新米碾制包装。样板内容，不引用真实销量。",
+      photoUrl: null,
+      reviewStatus: "published",
+    },
+  );
+
   return {
-    users: [
-      {
-        id: "u-p1",
-        phone: "13800000001",
-        passwordHash: farmer1,
-        name: "林秋实",
-        role: "producer",
-        createdAt: now,
-      },
-      {
-        id: "u-p2",
-        phone: "13800000002",
-        passwordHash: farmer2,
-        name: "陈谷雨",
-        role: "producer",
-        createdAt: now,
-      },
-    ],
-    regions: [
-      {
-        id: "cn",
-        name: "中国",
-        level: "country",
-        parentId: null,
-        intro: "全国物产知识骨架。首期只做样板区域，不宣称已覆盖全国各县。",
-        sourceNote: "平台结构说明",
-      },
-      {
-        id: "sd",
-        name: "山东省",
-        level: "province",
-        parentId: "cn",
-        intro: "样板省份之一。本页仅展示已整理条目，不是全省物产名录。",
-        sourceNote: "平台样板整理，待正式来源补证",
-      },
-      {
-        id: "yt",
-        name: "烟台市",
-        level: "city",
-        parentId: "sd",
-        intro: "试点城市。用于验证「地区 → 物产 → 生产者」路径，不代表官方推荐。",
-        sourceNote: "平台样板整理，待正式来源补证",
-      },
-      {
-        id: "fj",
-        name: "福建省",
-        level: "province",
-        parentId: "cn",
-        intro: "样板省份之一。茶叶条目仅为验证分类与季节参考。",
-        sourceNote: "平台样板整理，待正式来源补证",
-      },
-      {
-        id: "ax",
-        name: "泉州市安溪县",
-        level: "county",
-        parentId: "fj",
-        intro: "试点县域。展示茶产地页面结构，精确基地坐标默认不公开。",
-        sourceNote: "平台样板整理，待正式来源补证",
-      },
-    ],
-    products: [
-      {
-        id: "apple-yantai",
-        name: "烟台苹果",
-        aliases: ["栖霞苹果", "红富士（地方俗称需核验）"],
-        category: "果品",
-        summary: "北方温带水果样板条目。用于验证物产档案，而非品质排名。",
-        description:
-          "本档案是平台样板：说明物产、产区关系、季节参考如何展示。公开资料中烟台是中国重要苹果产区之一，但本平台不把「地方知名」写成官方认证，也不把季节参考写成某果园当前有货。",
-        seasonNote: "部分产区通常在秋季采收、秋冬上市（季节参考，存在品种与年份差异）。",
-        sourceLevel: "C",
-        sourceNote: "地方特色资料整理 / 样板数据，非正式名录摘录",
-        coverTone: "linear-gradient(135deg,#c45c48,#e8c48a)",
-      },
-      {
-        id: "tieguanyin",
-        name: "安溪铁观音",
-        aliases: ["铁观音"],
-        category: "茶叶",
-        summary: "乌龙茶样板条目。名称与地理标志制度需在后续用官方记录单独建表，此处不作认证展示。",
-        description:
-          "本档案用于验证茶类物产页：品种/地方称谓、产区关系、生产记录和咨询入口分开。平台不将本页视为官方地理标志证书，也不保证任何茶品品质。",
-        seasonNote: "春茶、秋茶为常见采制季节参考，具体以生产者更新为准。",
-        sourceLevel: "C",
-        sourceNote: "地方特色资料整理 / 样板数据，非正式名录摘录",
-        coverTone: "linear-gradient(135deg,#35543b,#c5b48a)",
-      },
-    ],
-    productRegions: [
-      {
-        id: "pr1",
-        productId: "apple-yantai",
-        regionId: "yt",
-        relationType: "主要产区",
-        evidence: "样板关系：用于演示「主要产区」标签，上线前需替换为可追溯来源摘录。",
-        confidence: "C",
-      },
-      {
-        id: "pr2",
-        productId: "tieguanyin",
-        regionId: "ax",
-        relationType: "地方特色关联",
-        evidence: "样板关系：用于演示县域与茶类关联，不自动推导当地所有生产者都生产该茶。",
-        confidence: "C",
-      },
-    ],
-    producers: [
-      {
-        id: "p1",
-        userId: "u-p1",
-        displayName: "秋实果园",
-        type: "家庭农场",
-        regionId: "yt",
-        bio: "演示主体。种植苹果，记录疏果、套袋与采收过程。资料为生产者自述，平台未做现场核验。",
-        verification: "资料待核验",
-        publicContact: "站内咨询",
-        externalChannel: "微信（演示，未填写真实号码）",
-      },
-      {
-        id: "p2",
-        userId: "u-p2",
-        displayName: "谷雨茶垄",
-        type: "个人生产者",
-        regionId: "ax",
-        bio: "演示主体。记录采茶与晒青。不代表安溪全部茶农，也不构成质量背书。",
-        verification: "资料待核验",
-        publicContact: "站内咨询",
-        externalChannel: "暂未公开",
-      },
-    ],
-    farms: [
-      {
-        id: "f1",
-        producerId: "p1",
-        name: "南山果园",
-        regionId: "yt",
-        locationPublic: "不公开精确位置，仅到县级",
-        description: "演示基地。精确坐标默认不公开。",
-      },
-      {
-        id: "f2",
-        producerId: "p2",
-        name: "西坡茶园",
-        regionId: "ax",
-        locationPublic: "不公开精确位置，仅到县级",
-        description: "演示基地。精确坐标默认不公开。",
-      },
-    ],
-    producerProducts: [
-      {
-        id: "pp1",
-        producerId: "p1",
-        productId: "apple-yantai",
-        role: "生产",
-        status: "published",
-      },
-      {
-        id: "pp2",
-        producerId: "p2",
-        productId: "tieguanyin",
-        role: "生产",
-        status: "published",
-      },
-    ],
-    availability: [
-      {
-        id: "a1",
-        producerId: "p1",
-        productId: "apple-yantai",
-        status: "本季结束",
-        note: "生产者自报：2026 年鲜果季已结束，可咨询明年预计。",
-        updatedAt: "2026-11-20T00:00:00.000Z",
-        expiresAt: "2027-01-01T00:00:00.000Z",
-      },
-      {
-        id: "a2",
-        producerId: "p2",
-        productId: "tieguanyin",
-        status: "正在上市/接受咨询",
-        note: "生产者自报：秋茶已制完，接受规格咨询。非平台库存。",
-        updatedAt: "2026-12-01T00:00:00.000Z",
-        expiresAt: "2026-12-21T00:00:00.000Z",
-      },
-    ],
-    records: [
-      {
-        id: "r1",
-        producerId: "p1",
-        farmId: "f1",
-        productId: "apple-yantai",
-        stage: "采收",
-        eventTime: "2026-10-12",
-        publishedAt: now,
-        description: "演示记录：红富士开始分批采收。此为样板内容，不是实地核验。",
-        photoUrl: null,
-        reviewStatus: "published",
-      },
-      {
-        id: "r2",
-        producerId: "p2",
-        farmId: "f2",
-        productId: "tieguanyin",
-        stage: "采收",
-        eventTime: "2026-10-08",
-        publishedAt: now,
-        description: "演示记录：秋茶采青。天气与具体工艺以生产者自述为准。",
-        photoUrl: null,
-        reviewStatus: "published",
-      },
-    ],
+    users,
+    regions,
+    products,
+    productRegions,
+    producers,
+    farms,
+    producerProducts,
+    availability,
+    records,
     inquiries: [],
     follows: [],
     favorites: [],
   };
 }
 
+function needsLiaoningReseed(db: DB) {
+  const hasLn = db.products?.some((p) => String(p.id).startsWith("ln-"));
+  const stillDemoOnly = db.products?.some((p) => p.id === "apple-yantai" || p.id === "tieguanyin");
+  return !hasLn || !!stillDemoOnly;
+}
+
 function ensure() {
   if (!existsSync(dataDir)) mkdirSync(dataDir, { recursive: true });
-  if (!existsSync(dbFile)) writeFileSync(dbFile, JSON.stringify(seed(), null, 2), "utf-8");
+  if (!existsSync(dbFile)) {
+    writeFileSync(dbFile, JSON.stringify(seed(), null, 2), "utf-8");
+    return;
+  }
+  try {
+    const existing = JSON.parse(readFileSync(dbFile, "utf-8")) as DB;
+    if (needsLiaoningReseed(existing)) {
+      writeFileSync(dbFile, JSON.stringify(seed(), null, 2), "utf-8");
+    }
+  } catch {
+    writeFileSync(dbFile, JSON.stringify(seed(), null, 2), "utf-8");
+  }
 }
 
 export function readDb(): DB {
@@ -408,4 +557,9 @@ export function hashNewPassword(password: string) {
 
 export function publicUser(user: User) {
   return { id: user.id, phone: user.phone, name: user.name, role: user.role };
+}
+
+export function honestyLabel(status?: SeasonVerification) {
+  if (!status) return null;
+  return seasonHonesty(status);
 }

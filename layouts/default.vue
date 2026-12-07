@@ -4,7 +4,7 @@
       <div class="container header-inner">
         <NuxtLink to="/" class="brand">
           <strong>中国物产发现</strong>
-          <span>发现中国好物，走进真实产地</span>
+          <span>辽宁试点 · 发现好物，走进产地</span>
         </NuxtLink>
         <nav class="nav">
           <NuxtLink to="/wuchan">发现物产</NuxtLink>
@@ -23,7 +23,7 @@
     <slot />
     <footer class="footer">
       <div class="container">
-        本站首期不做购物车、支付与物流。季节参考不等于当前有货；生产者自述不等于平台核验或质量保证。样板数据仅用于验证产品路径。
+        本站首期不做购物车、支付与物流。辽宁试点：季节参考不等于当前有货；生产者自述不等于平台核验或质量保证；样例生产者须保留样例标签。
       </div>
     </footer>
   </div>
