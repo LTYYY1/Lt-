@@ -4,30 +4,69 @@ import type { Product } from '../composables/useCatalog'
 const props = defineProps<{ product: Product; dense?: boolean }>()
 const { seasonLabel } = useCatalog()
 const season = computed(() => seasonLabel(props.product))
+
+/** Editorial category washes — illustrative, not claimed field photos */
+const toneByCategory: Record<string, string> = {
+  '果蔬·浆果': 'linear-gradient(145deg, #f3d9d4 0%, #e8c4bc 55%, #d9a89f 100%)',
+  '果蔬·果品': 'linear-gradient(145deg, #efe0c8 0%, #e2cb9f 55%, #c9ad78 100%)',
+  '水产品': 'linear-gradient(145deg, #d5e4ea 0%, #b9d0db 55%, #8fb0c0 100%)',
+  '粮油·粳米': 'linear-gradient(145deg, #ebe4d4 0%, #ddd1b5 55%, #c4b48e 100%)',
+  '地方加工食品·酒类': 'linear-gradient(145deg, #e8d9c8 0%, #d4b896 55%, #b89268 100%)'
+}
+
+const mediaTone = computed(
+  () =>
+    toneByCategory[props.product.category] ||
+    'linear-gradient(145deg, #e4ebe8 0%, #cfdad5 55%, #b3c3bc 100%)'
+)
 </script>
 
 <template>
   <NuxtLink :to="`/wuchan/${product.id}`" class="product-card card" :class="{ dense }">
-    <div class="meta">
-      <span>{{ product.city }}{{ product.county ? ` · ${product.county}` : '' }}</span>
-      <span v-if="season" class="tag tag-season">{{ season }}</span>
+    <div class="media" :style="{ background: mediaTone }" aria-hidden="true">
+      <span class="media-label">{{ product.category.split('·')[0] }}</span>
     </div>
-    <h3>{{ product.name }}</h3>
-    <p class="soft">{{ product.category }}</p>
+    <div class="body">
+      <div class="meta">
+        <span>{{ product.city }}{{ product.county ? ` · ${product.county}` : '' }}</span>
+        <span v-if="season" class="tag tag-season">{{ season }}</span>
+      </div>
+      <h3>{{ product.name }}</h3>
+      <p class="soft">{{ product.category }}</p>
+    </div>
   </NuxtLink>
 </template>
 
 <style scoped>
 .product-card {
-  display: block;
-  padding: 1.1rem 1.15rem 1.2rem;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .product-card:hover {
-  transform: translateY(-3px);
-  border-color: #b8cdc7;
-  box-shadow: 0 14px 34px rgba(28, 36, 34, 0.09);
+  border-color: var(--line-strong);
+  box-shadow: 0 2px 4px rgba(26, 34, 31, 0.04), 0 16px 32px rgba(26, 34, 31, 0.07);
+}
+
+.media {
+  aspect-ratio: 16 / 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0.75rem 0.9rem;
+}
+
+.media-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: rgba(26, 34, 31, 0.55);
+  font-weight: 500;
+}
+
+.body {
+  padding: 1rem 1.1rem 1.15rem;
 }
 
 .meta {
@@ -35,23 +74,27 @@ const season = computed(() => seasonLabel(props.product))
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.55rem;
   color: var(--ink-muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 h3 {
-  font-size: 1.12rem;
-  margin-bottom: 0.35rem;
+  font-size: 1.08rem;
+  margin-bottom: 0.3rem;
 }
 
 p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
-.dense {
-  padding: 0.9rem 1rem;
+.dense .media {
+  aspect-ratio: 16 / 8;
+}
+
+.dense .body {
+  padding: 0.85rem 0.95rem 0.95rem;
 }
 
 .dense h3 {

@@ -27,15 +27,17 @@ useHead({ title: `${cityName.value}物产 · 辽宁物产发现` })
 
 <style scoped>
 .page {
-  padding: 6.5rem 0 2rem;
+  padding: 6.75rem 0 2.5rem;
 }
 
 h1 {
-  font-size: clamp(2rem, 4vw, 2.8rem);
-  margin-bottom: 0.5rem;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  margin-bottom: 0.55rem;
 }
 
 .lead {
-  margin: 0 0 1.4rem;
+  margin: 0 0 1.65rem;
+  max-width: 36rem;
+  line-height: 1.7;
 }
 </style>

@@ -9,14 +9,38 @@ const links = [
   { to: '/laiyuan', label: '来源说明', match: (path: string) => path.startsWith('/laiyuan') }
 ]
 
-const solid = computed(() => route.path !== '/')
+const scrolled = ref(false)
+
+function syncScroll() {
+  scrolled.value = typeof window !== 'undefined' ? window.scrollY > 48 : false
+}
+
+onMounted(() => {
+  syncScroll()
+  window.addEventListener('scroll', syncScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', syncScroll)
+})
+
+watch(
+  () => route.path,
+  () => {
+    nextTick(syncScroll)
+  }
+)
+
+const solid = computed(() => route.path !== '/' || scrolled.value)
 </script>
 
 <template>
   <header class="header" :class="{ solid }">
     <div class="container bar">
       <NuxtLink to="/" class="brand">
-        <span class="brand-ln">辽宁</span><span class="brand-rest">物产发现</span>
+        <span class="brand-mark">中国物产</span>
+        <span class="brand-split" aria-hidden="true">·</span>
+        <span class="brand-rest">辽宁发现</span>
       </NuxtLink>
       <nav class="nav" aria-label="主导航">
         <NuxtLink
@@ -38,19 +62,18 @@ const solid = computed(() => route.path !== '/')
   position: sticky;
   top: 0;
   z-index: 20;
-  backdrop-filter: blur(10px);
-  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  backdrop-filter: blur(12px);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .header:not(.solid) {
-  position: absolute;
-  inset: 0 0 auto 0;
-  background: linear-gradient(180deg, rgba(12, 20, 18, 0.45), transparent);
+  background: linear-gradient(180deg, rgba(12, 18, 16, 0.42), transparent);
   color: #fff;
+  border-bottom: 1px solid transparent;
 }
 
 .header.solid {
-  background: rgba(243, 246, 245, 0.92);
+  background: rgba(246, 247, 245, 0.94);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
@@ -60,27 +83,30 @@ const solid = computed(() => route.path !== '/')
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 4.25rem;
+  min-height: 4.15rem;
 }
 
 .brand {
   font-family: var(--font-serif);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.12rem;
+  font-weight: 650;
   letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
 }
 
-.brand-ln {
-  color: inherit;
-  opacity: 0.82;
+.brand-mark {
+  opacity: 0.9;
 }
 
-.header.solid .brand-ln {
-  color: #3a4743;
+.brand-split {
+  opacity: 0.45;
+  font-weight: 400;
 }
 
 .brand-rest {
-  color: #7ecfc7;
+  color: #9fd9d2;
 }
 
 .header.solid .brand-rest {
@@ -90,15 +116,15 @@ const solid = computed(() => route.path !== '/')
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1rem;
+  gap: 0.35rem 1.05rem;
   justify-content: flex-end;
 }
 
 .nav-link {
   position: relative;
   padding: 0.35rem 0;
-  font-size: 0.95rem;
-  opacity: 0.88;
+  font-size: 0.92rem;
+  opacity: 0.86;
 }
 
 .nav-link.active {
@@ -111,9 +137,9 @@ const solid = computed(() => route.path !== '/')
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -0.15rem;
-  height: 2px;
-  background: #7ecfc7;
+  bottom: -0.12rem;
+  height: 1.5px;
+  background: #9fd9d2;
   border-radius: 999px;
 }
 
@@ -125,13 +151,13 @@ const solid = computed(() => route.path !== '/')
   .bar {
     flex-direction: column;
     align-items: flex-start;
-    padding-block: 0.85rem;
+    padding-block: 0.8rem;
     min-height: auto;
   }
 
   .nav {
     justify-content: flex-start;
-    gap: 0.55rem 0.9rem;
+    gap: 0.5rem 0.85rem;
   }
 }
 </style>
