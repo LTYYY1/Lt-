@@ -58,9 +58,6 @@ const filtered = computed(() =>
 </template>
 
 <style scoped>
-.page {
-  padding: 6.5rem 0 2rem;
-}
 
 h1 {
   font-size: clamp(2rem, 4vw, 2.8rem);

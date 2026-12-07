@@ -1,0 +1,629 @@
+<script setup lang="ts">
+import {
+  buildSelection,
+  fetchDistrict,
+  getProvinceByAdcode,
+  LIAONING_ADCODE,
+  matchLiaoningCityName,
+  provinceAdcodeOf,
+  searchProvinces,
+  shortNameOf,
+  type DistrictBoundary,
+  type MapCategoryId,
+  type MapSelection
+} from '../../services/map/MapDataService'
+import { cityToSlug } from '../../utils/cities'
+import {
+  attachAdministrativeLayer,
+  type AdminClickPayload,
+  type AdministrativeLayerHandle
+} from './AdministrativeLayer'
+import { attachProductLayer } from './ProductLayer'
+import { attachOriginLayer } from './OriginLayer'
+import { attachProducerLayer } from './ProducerLayer'
+import { attachContentLayer } from './ContentLayer'
+import type { CrumbItem } from './MapBreadcrumb.vue'
+
+const emit = defineEmits<{
+  enterPilot: []
+}>()
+
+const router = useRouter()
+const { loadAmap, state, errorMessage } = useAmapLoader()
+const { badgeLabel, isDemo } = useMapMode()
+const { products } = useCatalog()
+
+const mapEl = ref<HTMLElement | null>(null)
+const query = ref('')
+const categoryId = ref<MapCategoryId>('all')
+const selection = ref<MapSelection | null>(null)
+const hoveredName = ref('')
+const viewLevel = ref<'country' | 'province' | 'city' | 'county'>('country')
+const trail = ref<{ adcode: string; name: string; level: 'province' | 'city' | 'county' }[]>([])
+const drillLoading = ref(false)
+const drillError = ref('')
+
+let map: any = null
+let admin: AdministrativeLayerHandle | null = null
+let stubLayers: { destroy: () => void }[] = []
+/** Drop stale drill responses after newer navigation. */
+let navGeneration = 0
+
+const crumbs = computed<CrumbItem[]>(() =>
+  trail.value.map((t) => ({
+    id: t.adcode,
+    label: shortNameOf(t.name),
+    actionable: true
+  }))
+)
+
+function matchesCategory(category: string) {
+  const cat = categoryId.value
+  if (cat === 'all') return true
+  if (cat === '果蔬') return category.startsWith('果蔬')
+  if (cat === '粮油') return category.startsWith('粮油')
+  if (cat === '加工') return category.includes('加工')
+  if (cat === '水产品') return category.includes('水产品')
+  return category.includes(cat)
+}
+
+function normalizePlaceLabel(s: string) {
+  return s.replace(/[市区县]/g, '').trim()
+}
+
+/**
+ * Scope produce overview to the current admin selection.
+ * County: strict county-name match only — never leak parent city items.
+ */
+function matchesSelectionRegion(p: { city: string; county?: string | null }) {
+  if (!selection.value || selection.value.coverage !== 'pilot') return false
+  if (selection.value.level === 'province' || selection.value.level === 'country') return true
+  if (selection.value.level === 'city') {
+    const cityKey = matchLiaoningCityName(selection.value.name) || selection.value.shortName
+    return p.city === cityKey || p.city.includes(selection.value.shortName)
+  }
+  if (selection.value.level === 'county') {
+    if (!p.county) return false
+    const productCounty = normalizePlaceLabel(p.county)
+    const selected =
+      normalizePlaceLabel(selection.value.name) || normalizePlaceLabel(selection.value.shortName)
+    if (!productCounty || !selected) return false
+    return (
+      productCounty === selected ||
+      p.county === selection.value.name ||
+      p.county === selection.value.shortName
+    )
+  }
+  return false
+}
+
+const filteredRegionProducts = computed(() => {
+  if (!selection.value || selection.value.coverage !== 'pilot') return []
+  return products.filter((p) => matchesCategory(p.category) && matchesSelectionRegion(p))
+})
+
+const catalogMatchCount = computed(() => {
+  if (!selection.value || selection.value.coverage !== 'pilot') return null
+  return filteredRegionProducts.value.length
+})
+
+const overviewProducts = computed(() =>
+  filteredRegionProducts.value.slice(0, 5).map((p) => ({
+    id: p.id,
+    name: p.name,
+    city: p.city,
+    county: p.county || null
+  }))
+)
+
+const toolbarDisabled = computed(() => state.value !== 'ready')
+
+function selectionFromPayload(payload: AdminClickPayload): MapSelection {
+  const provinceAdcode =
+    payload.level === 'province' ? payload.adcode : provinceAdcodeOf(payload.adcode)
+  let citySlug: string | null = null
+  if (payload.level === 'city' || payload.level === 'county') {
+    const cityName =
+      payload.level === 'city'
+        ? matchLiaoningCityName(payload.name)
+        : matchLiaoningCityName(trail.value.find((t) => t.level === 'city')?.name || '')
+    if (cityName) citySlug = cityToSlug(cityName)
+  }
+  return buildSelection({
+    level: payload.level,
+    adcode: payload.adcode,
+    name: payload.name,
+    provinceAdcode,
+    citySlug
+  })
+}
+
+function onHover(payload: AdminClickPayload | null) {
+  hoveredName.value = payload?.name || ''
+}
+
+function logDrillClient(step: string, data?: Record<string, unknown>) {
+  try {
+    // eslint-disable-next-line no-console
+    console.info('[map-drill]', step, data || {})
+  } catch {
+    /* ignore */
+  }
+}
+
+/** subdistrict=1 loads official children for generic click fallback (any province/city). */
+async function loadBoundary(
+  adcode: string,
+  subdistrict = 1
+): Promise<DistrictBoundary | null> {
+  drillLoading.value = true
+  drillError.value = ''
+  logDrillClient('drill-request', { keywords: adcode, subdistrict, extensions: 'all' })
+  try {
+    const res = await fetchDistrict({ keywords: adcode, subdistrict, extensions: 'all' })
+    if (!res.ok) {
+      drillError.value = res.message
+      logDrillClient('drill-request-failed', { keywords: adcode, code: res.code })
+      return null
+    }
+    logDrillClient('drill-request-ok', {
+      keywords: adcode,
+      childCount: res.district.children?.length ?? 0,
+      hasBoundary: Boolean(res.district.boundaries?.length)
+    })
+    return res.district
+  } finally {
+    drillLoading.value = false
+  }
+}
+
+async function onMapClick(payload: AdminClickPayload | null) {
+  logDrillClient('click-handler', {
+    hasPayload: Boolean(payload),
+    viewLevel: viewLevel.value,
+    mapState: state.value,
+    adcode: payload?.adcode || null,
+    payloadLevel: payload?.level || null
+  })
+  if (!payload || !admin || state.value !== 'ready') return
+  selection.value = selectionFromPayload(payload)
+  admin.setSelectedAdcode(payload.adcode)
+
+  if (viewLevel.value === 'country' && payload.level === 'province') {
+    await drillToProvince(payload.adcode, payload.name)
+  } else if (viewLevel.value === 'province' && payload.level === 'city') {
+    await drillToCity(payload.adcode, payload.name)
+  } else if (
+    (viewLevel.value === 'city' || viewLevel.value === 'county') &&
+    payload.level === 'county'
+  ) {
+    await drillToCounty(payload.adcode, payload.name)
+  }
+}
+
+async function drillToProvince(adcode: string, name: string) {
+  if (!admin || state.value !== 'ready') {
+    drillError.value = '地图尚未就绪，无法下钻'
+    return
+  }
+  const gen = ++navGeneration
+  const boundary = await loadBoundary(adcode, 1)
+  if (gen !== navGeneration) return
+  if (!boundary) return
+
+  await admin.showProvince(adcode, name, boundary, boundary.children)
+  if (gen !== navGeneration) return
+  viewLevel.value = 'province'
+  trail.value = [{ adcode, name, level: 'province' }]
+  selection.value = buildSelection({
+    level: 'province',
+    adcode,
+    name,
+    provinceAdcode: adcode
+  })
+  logDrillClient('state-update', {
+    viewLevel: 'province',
+    adcode,
+    crumb: trail.value.map((t) => t.name),
+    children: boundary.children.length
+  })
+}
+
+async function drillToCity(adcode: string, name: string) {
+  if (!admin || state.value !== 'ready') {
+    drillError.value = '地图尚未就绪，无法下钻'
+    return
+  }
+  const gen = ++navGeneration
+  const province = trail.value.find((t) => t.level === 'province')
+  const provinceAdcode = province?.adcode || provinceAdcodeOf(adcode)
+  const boundary = await loadBoundary(adcode, 1)
+  if (gen !== navGeneration) return
+  if (!boundary) return
+
+  await admin.showCity(adcode, name, provinceAdcode, boundary, boundary.children)
+  if (gen !== navGeneration) return
+  viewLevel.value = 'city'
+  trail.value = [
+    ...(province
+      ? [province]
+      : [
+          {
+            adcode: provinceAdcode,
+            name: getProvinceByAdcode(provinceAdcode)?.name || provinceAdcode,
+            level: 'province' as const
+          }
+        ]),
+    { adcode, name, level: 'city' }
+  ]
+  const cityKey = matchLiaoningCityName(name)
+  selection.value = buildSelection({
+    level: 'city',
+    adcode,
+    name,
+    provinceAdcode,
+    citySlug: cityKey ? cityToSlug(cityKey) : null
+  })
+  logDrillClient('state-update', {
+    viewLevel: 'city',
+    adcode,
+    crumb: trail.value.map((t) => t.name),
+    children: boundary.children.length
+  })
+}
+
+async function drillToCounty(adcode: string, name: string) {
+  if (!admin || state.value !== 'ready') {
+    drillError.value = '地图尚未就绪，无法下钻'
+    return
+  }
+  const gen = ++navGeneration
+  const province = trail.value.find((t) => t.level === 'province')
+  const city = trail.value.find((t) => t.level === 'city')
+  // Prefer trail city adcode; else derive prefecture code (210102 → 210100)
+  const resolvedCityAdcode = city?.adcode || normalizeCityAdcode(adcode)
+  const provinceAdcode = province?.adcode || provinceAdcodeOf(adcode)
+
+  const boundary = await loadBoundary(adcode, 0)
+  if (gen !== navGeneration) return
+  if (!boundary) return
+
+  await admin.focusCounty(adcode, name, resolvedCityAdcode, provinceAdcode, boundary)
+  if (gen !== navGeneration) return
+
+  viewLevel.value = 'county'
+  const provinceCrumb =
+    province ||
+    ({
+      adcode: provinceAdcode,
+      name: getProvinceByAdcode(provinceAdcode)?.name || provinceAdcode,
+      level: 'province' as const
+    } as const)
+  const cityCrumb =
+    city ||
+    ({
+      adcode: resolvedCityAdcode,
+      name: resolvedCityAdcode,
+      level: 'city' as const
+    } as const)
+  trail.value = [provinceCrumb, cityCrumb, { adcode, name, level: 'county' }]
+
+  const cityKey = matchLiaoningCityName(cityCrumb.name)
+  selection.value = buildSelection({
+    level: 'county',
+    adcode,
+    name,
+    provinceAdcode,
+    citySlug: cityKey ? cityToSlug(cityKey) : selection.value?.citySlug || null
+  })
+  logDrillClient('state-update', {
+    viewLevel: 'county',
+    adcode,
+    crumb: trail.value.map((t) => t.name)
+  })
+}
+
+/** Derive prefecture city adcode from a county adcode (210102 → 210100). */
+function normalizeCityAdcode(countyAdcode: string) {
+  const code = countyAdcode.replace(/\D/g, '').padEnd(6, '0').slice(0, 6)
+  return `${code.slice(0, 4)}00`
+}
+
+async function goCountry() {
+  if (!admin) return
+  navGeneration += 1
+  drillError.value = ''
+  drillLoading.value = false
+  await admin.showCountry()
+  viewLevel.value = 'country'
+  trail.value = []
+  hoveredName.value = ''
+  selection.value = buildSelection({
+    level: 'province',
+    adcode: LIAONING_ADCODE,
+    name: '辽宁省'
+  })
+  admin.setSelectedAdcode(LIAONING_ADCODE)
+}
+
+async function onBreadcrumbNavigate(id: string) {
+  if (id === 'country') {
+    await goCountry()
+    return
+  }
+  const idx = trail.value.findIndex((t) => t.adcode === id)
+  if (idx < 0) return
+  const target = trail.value[idx]
+  if (target.level === 'province') {
+    await drillToProvince(target.adcode, target.name)
+  } else if (target.level === 'city') {
+    await drillToCity(target.adcode, target.name)
+  } else if (target.level === 'county') {
+    await drillToCounty(target.adcode, target.name)
+  }
+}
+
+async function onSearch() {
+  const hits = searchProvinces(query.value)
+  if (!hits.length) return
+  const preferred = hits.find((h) => h.coverage === 'pilot') || hits[0]
+  await drillToProvince(preferred.adcode, preferred.name)
+}
+
+async function onReset() {
+  query.value = ''
+  categoryId.value = 'all'
+  await goCountry()
+}
+
+function openCity(slug: string) {
+  router.push(`/chandi/${slug}`)
+}
+
+async function panelDrill() {
+  if (!selection.value) return
+  if (selection.value.level === 'province') {
+    await drillToProvince(selection.value.adcode, selection.value.name)
+  }
+}
+
+function emphasizeLiaoningInPanel() {
+  selection.value = buildSelection({
+    level: 'province',
+    adcode: LIAONING_ADCODE,
+    name: '辽宁省'
+  })
+}
+
+async function initMap() {
+  // Panel can still show pilot overview without a live map
+  emphasizeLiaoningInPanel()
+
+  const AMap = await loadAmap()
+  if (!AMap || !mapEl.value) return
+
+  map = new AMap.Map(mapEl.value, {
+    zoom: 4.2,
+    center: [104.2, 35.8],
+    viewMode: '2D',
+    mapStyle: 'amap://styles/whitesmoke',
+    showLabel: true,
+    // Basemap POI hotspots (city name markers) must not swallow admin drill clicks
+    isHotspot: false,
+    defaultCursor: 'pointer'
+  })
+
+  admin = attachAdministrativeLayer(AMap, map, {
+    onHover,
+    onClick: onMapClick
+  })
+
+  stubLayers = [
+    attachProductLayer(AMap, map),
+    attachOriginLayer(AMap, map),
+    attachProducerLayer(AMap, map),
+    attachContentLayer(AMap, map)
+  ]
+
+  admin.setSelectedAdcode(LIAONING_ADCODE)
+}
+
+onMounted(() => {
+  initMap()
+})
+
+onBeforeUnmount(() => {
+  admin?.destroy()
+  stubLayers.forEach((l) => l.destroy())
+  stubLayers = []
+  admin = null
+  if (map) {
+    map.destroy()
+    map = null
+  }
+})
+</script>
+
+<template>
+  <div class="china-map">
+    <MapBreadcrumb :items="crumbs" @navigate="onBreadcrumbNavigate" />
+    <MapToolbar
+      v-model:query="query"
+      v-model:category-id="categoryId"
+      :disabled="toolbarDisabled"
+      @search="onSearch"
+      @reset="onReset"
+    />
+
+    <div class="stage">
+      <div class="map-shell card">
+        <div ref="mapEl" class="map-canvas" role="application" aria-label="中国物产行政区探索地图" />
+
+        <div v-if="state === 'missing-key'" class="map-overlay">
+          <p class="eyebrow">地图未就绪</p>
+          <h3>缺少高德 Key</h3>
+          <p class="soft">{{ errorMessage }}</p>
+          <p class="note muted">
+            Cursor 发布请绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>）。本地可用
+            <code>NUXT_PUBLIC_AMAP_KEY</code>。勿提交真实 Key。
+          </p>
+        </div>
+
+        <div v-else-if="state === 'error'" class="map-overlay">
+          <p class="eyebrow">加载失败</p>
+          <h3>高德地图脚本不可用</h3>
+          <p class="soft">{{ errorMessage }}</p>
+          <button type="button" class="btn btn-teal" @click="initMap">重试</button>
+        </div>
+
+        <div v-else-if="state === 'loading' || state === 'idle'" class="map-overlay subtle">
+          <p class="soft">正在加载高德地图…</p>
+        </div>
+
+        <div v-else-if="drillLoading" class="map-chip subtle" role="status">
+          正在通过服务端拉取行政区边界…
+        </div>
+        <div v-else-if="drillError" class="map-chip error" role="alert">
+          下钻 / 适配失败：{{ drillError }}
+        </div>
+
+        <p class="attrib muted">
+          © 高德地图 · {{ badgeLabel }}
+          <span v-if="isDemo"> · 试点草稿，非官方物产统计</span>
+          · 支持省→市→区县下钻 · 边界适配走服务端 Web Service
+        </p>
+      </div>
+
+      <MapInfoPanel
+        :selection="selection"
+        :hovered-name="hoveredName"
+        :category-id="categoryId"
+        :mode-label="badgeLabel"
+        :catalog-match-count="catalogMatchCount"
+        :view-level="viewLevel"
+        :overview-products="overviewProducts"
+        @enter-pilot="emit('enterPilot')"
+        @open-city="openCity"
+        @drill="panelDrill"
+        @clear="goCountry"
+        @go-country="goCountry"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.china-map {
+  display: flex;
+  flex-direction: column;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(260px, 1fr);
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+.map-shell {
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+  background:
+    radial-gradient(120% 90% at 70% 18%, rgba(42, 100, 96, 0.07), transparent 52%),
+    linear-gradient(180deg, #e7efeb 0%, #f4f7f5 55%, #eef2f0 100%);
+  border-color: #c9d6d1;
+}
+
+.map-canvas {
+  width: 100%;
+  height: min(58vh, 520px);
+  min-height: 360px;
+  background: transparent;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 1.5rem;
+  background: rgba(246, 247, 245, 0.94);
+}
+
+.map-overlay.subtle {
+  background: rgba(246, 247, 245, 0.72);
+}
+
+.map-overlay h3 {
+  font-size: 1.25rem;
+}
+
+.map-overlay .soft,
+.map-overlay .note {
+  margin: 0;
+  max-width: 36rem;
+  line-height: 1.65;
+}
+
+.map-overlay .note {
+  font-size: 0.84rem;
+}
+
+.map-overlay code {
+  font-size: 0.86em;
+  background: var(--bg-subtle);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.map-chip {
+  position: absolute;
+  left: 0.85rem;
+  right: 0.85rem;
+  bottom: 2.1rem;
+  z-index: 3;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  background: rgba(246, 247, 245, 0.94);
+  border: 1px solid var(--line);
+}
+
+.map-chip.subtle {
+  color: var(--ink-muted);
+}
+
+.map-chip.error {
+  color: var(--teal-deep);
+  border-color: rgba(42, 100, 96, 0.35);
+  background: var(--teal-soft);
+}
+
+.attrib {
+  margin: 0;
+  padding: 0.45rem 0.85rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 900px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+
+  .map-canvas {
+    height: 360px;
+  }
+}
+
+/* ~68% / 32% intent on wide desktops */
+@media (min-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 2.15fr) minmax(280px, 1fr);
+  }
+}
+</style>

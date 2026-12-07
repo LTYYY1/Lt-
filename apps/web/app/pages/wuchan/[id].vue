@@ -101,23 +101,20 @@ useHead({ title: `${product.value.name} · 辽宁物产发现` })
 </template>
 
 <style scoped>
-.page {
-  padding: 6.5rem 0 2rem;
-}
 
 h1 {
-  font-size: clamp(2rem, 4vw, 2.8rem);
-  margin: 0.2rem 0 0.85rem;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  margin: 0.2rem 0 0.9rem;
 }
 
 .badges {
-  margin-bottom: 1.4rem;
+  margin-bottom: 1.55rem;
 }
 
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.9fr);
-  gap: 1.1rem;
+  gap: 1.35rem;
   align-items: start;
 }
 

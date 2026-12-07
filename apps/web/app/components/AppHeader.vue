@@ -1,22 +1,67 @@
 <script setup lang="ts">
 const route = useRoute()
 
-const links = [
-  { to: '/', label: '首页', match: (path: string) => path === '/' },
-  { to: '/wuchan', label: '物产库', match: (path: string) => path.startsWith('/wuchan') || path.startsWith('/chandi') },
-  { to: '/jijie', label: '物产日历', match: (path: string) => path.startsWith('/jijie') },
-  { to: '/shengchanzhe', label: '生产者', match: (path: string) => path.startsWith('/shengchanzhe') },
-  { to: '/laiyuan', label: '来源说明', match: (path: string) => path.startsWith('/laiyuan') }
+const links: { to: string; label: string; match: (path: string, hash: string) => boolean }[] = [
+  { to: '/', label: '首页', match: (path, hash) => path === '/' && hash !== '#china-map' },
+  { to: '/#china-map', label: '地图', match: (path, hash) => path === '/' && hash === '#china-map' },
+  { to: '/wuchan', label: '物产库', match: (path) => path.startsWith('/wuchan') || path.startsWith('/chandi') },
+  { to: '/jijie', label: '物产日历', match: (path) => path.startsWith('/jijie') },
+  { to: '/shengchanzhe', label: '生产者', match: (path) => path.startsWith('/shengchanzhe') },
+  { to: '/laiyuan', label: '来源说明', match: (path) => path.startsWith('/laiyuan') }
 ]
 
-const solid = computed(() => route.path !== '/')
+const scrolled = ref(false)
+const headerEl = ref<HTMLElement | null>(null)
+let resizeObserver: ResizeObserver | null = null
+
+function syncScroll() {
+  scrolled.value = typeof window !== 'undefined' ? window.scrollY > 48 : false
+}
+
+function syncHeaderHeight() {
+  if (!import.meta.client || !headerEl.value) return
+  const h = Math.ceil(headerEl.value.getBoundingClientRect().height)
+  document.documentElement.style.setProperty('--app-header-height', `${h}px`)
+}
+
+onMounted(() => {
+  syncScroll()
+  syncHeaderHeight()
+  window.addEventListener('scroll', syncScroll, { passive: true })
+  window.addEventListener('resize', syncHeaderHeight, { passive: true })
+  if (typeof ResizeObserver !== 'undefined' && headerEl.value) {
+    resizeObserver = new ResizeObserver(() => syncHeaderHeight())
+    resizeObserver.observe(headerEl.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', syncScroll)
+  window.removeEventListener('resize', syncHeaderHeight)
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
+
+watch(
+  () => route.path,
+  () => {
+    nextTick(() => {
+      syncScroll()
+      syncHeaderHeight()
+    })
+  }
+)
+
+/** Home at top: translucent over hero. Else: solid chrome. Always fixed — no absolute↔sticky jump. */
+const solid = computed(() => route.path !== '/' || scrolled.value)
 </script>
 
 <template>
-  <header class="header" :class="{ solid }">
+  <header ref="headerEl" class="header" :class="{ solid }">
     <div class="container bar">
       <NuxtLink to="/" class="brand">
-        <span class="brand-ln">辽宁</span><span class="brand-rest">物产发现</span>
+        <span class="brand-mark">中国物产</span>
+        <span class="pilot-chip">辽宁试点</span>
       </NuxtLink>
       <nav class="nav" aria-label="主导航">
         <NuxtLink
@@ -24,7 +69,7 @@ const solid = computed(() => route.path !== '/')
           :key="link.to"
           :to="link.to"
           class="nav-link"
-          :class="{ active: link.match(route.path) }"
+          :class="{ active: link.match(route.path, route.hash) }"
         >
           {{ link.label }}
         </NuxtLink>
@@ -35,22 +80,23 @@ const solid = computed(() => route.path !== '/')
 
 <style scoped>
 .header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 20;
-  backdrop-filter: blur(10px);
-  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  backdrop-filter: blur(12px);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .header:not(.solid) {
-  position: absolute;
-  inset: 0 0 auto 0;
-  background: linear-gradient(180deg, rgba(12, 20, 18, 0.45), transparent);
+  background: linear-gradient(180deg, rgba(12, 18, 16, 0.55) 0%, rgba(12, 18, 16, 0.28) 55%, transparent 100%);
   color: #fff;
+  border-bottom: 1px solid transparent;
 }
 
 .header.solid {
-  background: rgba(243, 246, 245, 0.92);
+  background: rgba(246, 247, 245, 0.94);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
@@ -59,46 +105,56 @@ const solid = computed(() => route.path !== '/')
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: 4.25rem;
+  gap: 0.75rem 1rem;
+  min-height: 4.15rem;
+  flex-wrap: wrap;
+  padding-block: 0.55rem;
 }
 
 .brand {
   font-family: var(--font-serif);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.18rem;
+  font-weight: 650;
   letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
 }
 
-.brand-ln {
-  color: inherit;
-  opacity: 0.82;
+.brand-mark {
+  opacity: 0.95;
 }
 
-.header.solid .brand-ln {
-  color: #3a4743;
+.pilot-chip {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.brand-rest {
-  color: #7ecfc7;
-}
-
-.header.solid .brand-rest {
-  color: var(--teal);
+.header.solid .pilot-chip {
+  border-color: rgba(42, 100, 96, 0.28);
+  color: var(--teal-deep);
+  background: var(--teal-soft);
 }
 
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1rem;
+  gap: 0.35rem 0.95rem;
   justify-content: flex-end;
 }
 
 .nav-link {
   position: relative;
   padding: 0.35rem 0;
-  font-size: 0.95rem;
-  opacity: 0.88;
+  font-size: 0.92rem;
+  opacity: 0.86;
 }
 
 .nav-link.active {
@@ -111,9 +167,9 @@ const solid = computed(() => route.path !== '/')
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -0.15rem;
-  height: 2px;
-  background: #7ecfc7;
+  bottom: -0.12rem;
+  height: 1.5px;
+  background: #9fd9d2;
   border-radius: 999px;
 }
 
@@ -123,15 +179,19 @@ const solid = computed(() => route.path !== '/')
 
 @media (max-width: 720px) {
   .bar {
-    flex-direction: column;
-    align-items: flex-start;
-    padding-block: 0.85rem;
-    min-height: auto;
+    /* Keep a compact horizontal wrap — avoid tall stacked column that ate page titles */
+    align-items: center;
+    padding-block: 0.65rem;
   }
 
   .nav {
     justify-content: flex-start;
-    gap: 0.55rem 0.9rem;
+    gap: 0.45rem 0.75rem;
+    max-width: 100%;
+  }
+
+  .nav-link {
+    font-size: 0.88rem;
   }
 }
 </style>

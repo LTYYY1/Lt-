@@ -91,9 +91,6 @@ useHead({ title: `${producer.value.name} · 辽宁物产发现` })
 </template>
 
 <style scoped>
-.page {
-  padding: 6.5rem 0 2rem;
-}
 
 h1 {
   font-size: clamp(1.7rem, 3.5vw, 2.4rem);

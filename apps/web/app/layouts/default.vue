@@ -6,7 +6,7 @@
     </main>
     <footer class="site-footer">
       <div class="container">
-        辽宁物产发现 · 中国物产发现平台试点前台 · 目录草稿，不当作完整名录
+        中国物产 · 辽宁试点 · 地图入口 → 物产 → 产地 → 真实生产者 · 目录草稿 · 底图©高德
       </div>
     </footer>
   </div>

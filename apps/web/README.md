@@ -1,75 +1,55 @@
-# Nuxt Minimal Starter
-
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+# 中国物产发现平台 · 辽宁试点（Nuxt）
 
 ## Setup
 
-Make sure to install dependencies:
-
 ```bash
-# npm
-npm install
-
-# pnpm
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+cp .env.example .env
+# 填入 AMAP_WEB_KEY=...（JS 底图）与 AMAP_WEB_SERVICE_KEY=...（区划 Web 服务）
+# 勿提交 .env / 真实 Key
 ```
 
-## Development Server
-
-Start the development server on `http://localhost:3000`:
+## Dev
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+NUXT_TELEMETRY_DISABLED=1 pnpm run dev
+# http://127.0.0.1:3000
 ```
 
-## Production
+无 JS Key 时底图显示缺 Key 空态；有 JS Key 无 Web Service Key 时底图可加载，但省→市下钻适配会诚实失败。
 
-Build the application for production:
+## Map env
+
+| Variable | Role | Browser? |
+| --- | --- | --- |
+| `AMAP_WEB_KEY` | JS API 底图 / DistrictLayer（Cursor Secrets） | via `/api/map-config` only |
+| `AMAP_SECURITY_CODE` | 可选 JS 安全密钥 | via `/api/map-config` |
+| `AMAP_WEB_SERVICE_KEY` | **Web 服务**行政区域查询（私有） | **Never** |
+| `NUXT_PUBLIC_AMAP_KEY` | JS Key 本地别名 | yes (Nuxt public) |
+| `MAP_MODE` / `NUXT_PUBLIC_MAP_MODE` | `DEMO` \| `PRODUCTION` | public mode badge |
+
+### Config read chain
+
+**JS Key (`/api/map-config`):**  
+`AMAP_WEB_KEY` → `runtimeConfig.amapWebKey` → `NUXT_PUBLIC_AMAP_KEY` → `runtimeConfig.public.amapKey`
+
+**Web Service Key (server only):**  
+`process.env.AMAP_WEB_SERVICE_KEY` → `runtimeConfig.amapWebServiceKey`  
+→ used only inside `GET /api/map/district` when calling `restapi.amap.com`.  
+Never on `runtimeConfig.public`, never in `/api/map-config`, never in district JSON.
+
+### District drill
+
+Client `MapDataService.fetchDistrict` → `GET /api/map/district` → official district API.  
+`AdministrativeLayer` fits with returned boundaries; **no** browser `AMap.DistrictSearch` / `restapi.amap.com`.
+
+### Run check (no secrets in output logs)
 
 ```bash
-# npm
-npm run build
+# JS key presence (value itself is returned for AMap JS — treat carefully locally)
+curl -s http://127.0.0.1:3000/api/map-config | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d); console.log({hasKey:j.hasKey,hasServiceKeyField:'amapWebServiceKey' in j})})"
 
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+# District proxy without printing key
+curl -s 'http://127.0.0.1:3000/api/map/district?keywords=210000&subdistrict=0&extensions=all' \
+  | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const j=JSON.parse(d); console.log({ok:j.ok,code:j.code||null,hasKeyField:JSON.stringify(j).includes('amapWebServiceKey')||/\"key\"\s*:/.test(JSON.stringify(j))})})"
 ```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.

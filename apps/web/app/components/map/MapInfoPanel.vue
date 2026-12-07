@@ -1,0 +1,284 @@
+<script setup lang="ts">
+import type { MapCategoryId, MapSelection } from '../../services/map/MapDataService'
+
+export type OverviewProduct = {
+  id: string
+  name: string
+  city: string
+  county?: string | null
+}
+
+const props = defineProps<{
+  selection: MapSelection | null
+  hoveredName: string
+  categoryId: MapCategoryId
+  modeLabel: string
+  catalogMatchCount: number | null
+  viewLevel: string
+  overviewProducts: OverviewProduct[]
+}>()
+
+const emit = defineEmits<{
+  enterPilot: []
+  openCity: [slug: string]
+  drill: []
+  clear: []
+  goCountry: []
+}>()
+
+const title = computed(() => props.selection?.name || '从地图开始发现')
+
+const levelHint = computed(() => {
+  if (props.viewLevel === 'country') return '地图入口 · 点选省域'
+  if (props.viewLevel === 'province') return '继续下钻市 / 区县'
+  if (props.viewLevel === 'city') return '点选区县 · 连接产区与物产'
+  if (props.viewLevel === 'county') return '区县视图 · 按当前行政区筛选'
+  return '探索路径'
+})
+
+const isCountyEmpty = computed(
+  () =>
+    props.selection?.level === 'county' &&
+    props.selection.coverage === 'pilot' &&
+    props.catalogMatchCount === 0
+)
+</script>
+
+<template>
+  <aside class="panel card" aria-live="polite">
+    <p class="path-rail muted">
+      <span>地图入口</span>
+      <span aria-hidden="true">→</span>
+      <span>认识物产</span>
+      <span aria-hidden="true">→</span>
+      <span>走进产地</span>
+      <span aria-hidden="true">→</span>
+      <span class="core">真实生产者</span>
+    </p>
+    <p class="eyebrow">{{ modeLabel }} · {{ levelHint }}</p>
+    <h3>{{ title }}</h3>
+
+    <p v-if="hoveredName && hoveredName !== selection?.name" class="hover muted">
+      悬停：{{ hoveredName }}
+    </p>
+
+    <template v-if="!selection">
+      <p class="soft">
+        地图帮你发现一个地方；再认识那里的特色物产，并找到可核验的真实生产者——不是清点全国农产品数量。
+      </p>
+      <p class="note muted">底图与行政区划由高德提供。搜索/品类仅作用于辽宁试点目录草稿。</p>
+      <button type="button" class="btn btn-teal" @click="emit('enterPilot')">从辽宁试点走完路径</button>
+    </template>
+
+    <template v-else-if="selection.coverage === 'pilot'">
+      <p class="tag-row">
+        <span class="tag tag-pilot">试点已覆盖</span>
+        <span class="tag tag-demo">DEMO 草稿</span>
+        <span class="tag">{{ selection.level }}</span>
+        <span v-if="selection.adcode" class="tag muted-tag">adcode {{ selection.adcode }}</span>
+        <span v-if="categoryId !== 'all'" class="tag">筛选：{{ categoryId }}</span>
+      </p>
+      <p class="soft">
+        <template v-if="selection.level === 'province'">
+          先选这一处地方，再看特色物产，再进入产区与样例生产者——试点目录草稿，非正式全国统计。
+        </template>
+        <template v-else-if="selection.level === 'city'">
+          市级入口：可继续点选区县。物产概览仅含本市目录草稿，非正式入驻数据。
+        </template>
+        <template v-else-if="selection.level === 'county'">
+          区县视图：物产概览严格按当前区县匹配；不以所属城市条目顶替。目录为 DEMO 草稿，非已核验入驻。
+        </template>
+        <template v-else>
+          继续从物产库 / 产区页走向真实生产者，不展示虚构产量。
+        </template>
+      </p>
+
+      <div v-if="overviewProducts.length" class="overview">
+        <p class="overview-label">本区物产概览（DEMO 草稿 · 非正式统计）</p>
+        <ul>
+          <li v-for="item in overviewProducts" :key="item.id">
+            <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
+            <span class="muted">
+              · {{ item.county || item.city }}
+            </span>
+          </li>
+        </ul>
+        <p v-if="catalogMatchCount != null && catalogMatchCount > overviewProducts.length" class="note muted">
+          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（DEMO 草稿）。
+        </p>
+      </div>
+      <div v-else-if="isCountyEmpty" class="soft empty" role="status">
+        <strong>该区县 DEMO 目录暂无条目</strong>
+        <span>
+          当前行政区（{{ selection.name }} / {{ selection.adcode }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
+        </span>
+      </div>
+      <p v-else-if="catalogMatchCount === 0" class="soft empty">
+        当前筛选下暂无匹配 DEMO 草稿条目。
+      </p>
+
+      <div class="actions">
+        <button
+          v-if="selection.level === 'province' || selection.level === 'country'"
+          type="button"
+          class="btn btn-outline"
+          @click="emit('drill')"
+        >
+          下钻市级
+        </button>
+        <button
+          v-if="selection.citySlug && selection.level === 'city'"
+          type="button"
+          class="btn btn-teal"
+          @click="emit('openCity', selection.citySlug)"
+        >
+          走进 {{ selection.shortName }} 产地
+        </button>
+        <button
+          v-else-if="selection.citySlug && selection.level === 'county'"
+          type="button"
+          class="btn btn-outline"
+          @click="emit('openCity', selection.citySlug)"
+        >
+          打开所属市级产区
+        </button>
+        <NuxtLink class="btn btn-teal" to="/wuchan">认识物产</NuxtLink>
+        <NuxtLink class="btn btn-outline" to="/shengchanzhe">找真实生产者</NuxtLink>
+        <button type="button" class="btn btn-outline" @click="emit('enterPilot')">十四城探索</button>
+      </div>
+    </template>
+
+    <template v-else>
+      <p class="tag-row">
+        <span class="tag">试点未覆盖</span>
+        <span class="tag tag-demo">DEMO</span>
+        <span class="tag">{{ selection.level }}</span>
+      </p>
+      <p class="soft empty">
+        该地暂无试点物产与生产者内容。可继续看行政区划骨架，但不虚构特产清单或正式统计——请先走辽宁试点路径。
+      </p>
+      <p class="note muted">发现地方 → 认识物产 → 走进产地 → 连接真实生产者。</p>
+      <div class="actions">
+        <button
+          v-if="selection.level === 'province'"
+          type="button"
+          class="btn btn-outline"
+          @click="emit('drill')"
+        >
+          继续下钻市级
+        </button>
+        <button type="button" class="btn btn-teal" @click="emit('enterPilot')">从辽宁试点开始</button>
+        <button type="button" class="btn btn-outline" @click="emit('goCountry')">回全国地图</button>
+      </div>
+    </template>
+  </aside>
+</template>
+
+<style scoped>
+.panel {
+  padding: 1.2rem 1.25rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 100%;
+}
+
+.path-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem 0.35rem;
+  margin: 0 0 0.15rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.path-rail .core {
+  color: var(--teal-deep);
+  font-weight: 600;
+}
+
+h3 {
+  font-size: 1.28rem;
+}
+
+.soft,
+.note,
+.hover {
+  margin: 0;
+  line-height: 1.65;
+  font-size: 0.94rem;
+}
+
+.note {
+  font-size: 0.82rem;
+}
+
+.empty {
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--teal-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.tag-pilot {
+  background: var(--teal-soft);
+  color: var(--teal-deep);
+}
+
+.tag-demo {
+  background: #eef2f1;
+  color: var(--ink-muted);
+}
+
+.muted-tag {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.overview {
+  margin-top: 0.15rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.overview-label {
+  margin: 0 0 0.45rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+
+.overview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.overview a {
+  color: var(--teal-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+</style>
