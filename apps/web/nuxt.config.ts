@@ -6,14 +6,16 @@ export default defineNuxtConfig({
   // Keep component names = filenames (ChinaMap, not MapChinaMap)
   components: [{ path: '~/components', pathPrefix: false }],
   runtimeConfig: {
-    // Bound via Cursor secrets as AMAP_WEB_KEY / AMAP_SECURITY_CODE (runtime override)
-    amapWebKey: '',
-    amapSecurityCode: '',
+    // Prefer plain env names (Cursor secrets cannot bind NUXT_PUBLIC_*).
+    // Nuxt also accepts NUXT_AMAP_WEB_KEY / NUXT_AMAP_SECURITY_CODE / NUXT_MAP_MODE overrides.
+    amapWebKey: process.env.AMAP_WEB_KEY || '',
+    amapSecurityCode: process.env.AMAP_SECURITY_CODE || '',
+    mapMode: process.env.MAP_MODE || 'DEMO',
     public: {
-      // Local Nuxt convention: NUXT_PUBLIC_AMAP_KEY / NUXT_PUBLIC_MAP_MODE
-      amapKey: '',
-      amapSecurityCode: '',
-      mapMode: 'DEMO'
+      // Local Nuxt convention aliases
+      amapKey: process.env.NUXT_PUBLIC_AMAP_KEY || '',
+      amapSecurityCode: process.env.NUXT_PUBLIC_AMAP_SECURITY_CODE || '',
+      mapMode: process.env.NUXT_PUBLIC_MAP_MODE || process.env.MAP_MODE || 'DEMO'
     }
   },
   app: {
