@@ -107,8 +107,19 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
           <p class="soft">
             {{ product.summary === '资料待补' ? `${placeLabel}。` : product.summary }}
           </p>
-          <p class="detail">{{ product.detail }}</p>
-          <p v-if="product.catalogNotes" class="notes">{{ product.catalogNotes }}</p>
+          <p
+            v-if="product.detail && product.detail !== product.summary"
+            class="detail"
+          >
+            {{ product.detail }}
+          </p>
+          <p
+            v-if="product.catalogNotes && product.catalogNotes !== product.detail && product.catalogNotes !== product.summary"
+            class="notes"
+          >
+            <span class="notes-label">名录 / 公开备注</span>
+            {{ product.catalogNotes }}
+          </p>
         </section>
       </div>
 
@@ -244,6 +255,13 @@ h1 {
   border-top: 1px solid var(--line);
   color: var(--ink-soft);
   font-size: 0.92rem;
+}
+
+.notes-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
 }
 
 .note {

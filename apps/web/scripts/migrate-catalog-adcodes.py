@@ -108,9 +108,16 @@ def migrate_product(raw: dict) -> dict:
         raise SystemExit(f"Unknown category path: {path} ({raw['id']})")
     category_id, category_name = CATEGORY_PATH_TO_ID[path]
 
-    notes = raw.get("giOrCatalogNotes") or None
+    # catalogNotes = public list / GI remarks; detail = narrative body. Never copy notes into detail.
+    notes = raw.get("giOrCatalogNotes") or raw.get("catalogNotes") or None
     summary = raw.get("summary") or "资料待补"
-    detail = notes or (summary if summary != "资料待补" else "详情待补。本条为辽宁 DEMO 目录草稿，非正式统计。")
+    existing_detail = raw.get("detail")
+    if existing_detail and existing_detail != notes:
+        detail = existing_detail
+    elif summary != "资料待补":
+        detail = summary
+    else:
+        detail = "详情待补。本条为辽宁 DEMO 目录草稿，非正式统计。"
 
     season_status = raw.get("verificationStatus") or "unknown"
     review = raw.get("reviewStatus") or "pending_manual_review"
