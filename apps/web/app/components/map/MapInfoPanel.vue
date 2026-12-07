@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { MapCategoryId, MapSelection } from '../../services/map/MapDataService'
 
-export type OverviewProduct = { id: string; name: string; city: string }
+export type OverviewProduct = {
+  id: string
+  name: string
+  city: string
+  county?: string | null
+}
 
 const props = defineProps<{
   selection: MapSelection | null
@@ -26,9 +31,17 @@ const title = computed(() => props.selection?.name || '从地图开始发现')
 const levelHint = computed(() => {
   if (props.viewLevel === 'country') return '地图入口 · 点选省域'
   if (props.viewLevel === 'province') return '继续下钻市 / 区县'
-  if (props.viewLevel === 'city') return '连接产区与物产'
+  if (props.viewLevel === 'city') return '点选区县 · 连接产区与物产'
+  if (props.viewLevel === 'county') return '区县视图 · 按当前行政区筛选'
   return '探索路径'
 })
+
+const isCountyEmpty = computed(
+  () =>
+    props.selection?.level === 'county' &&
+    props.selection.coverage === 'pilot' &&
+    props.catalogMatchCount === 0
+)
 </script>
 
 <template>
@@ -60,34 +73,49 @@ const levelHint = computed(() => {
     <template v-else-if="selection.coverage === 'pilot'">
       <p class="tag-row">
         <span class="tag tag-pilot">试点已覆盖</span>
+        <span class="tag tag-demo">DEMO 草稿</span>
         <span class="tag">{{ selection.level }}</span>
+        <span v-if="selection.adcode" class="tag muted-tag">adcode {{ selection.adcode }}</span>
         <span v-if="categoryId !== 'all'" class="tag">筛选：{{ categoryId }}</span>
       </p>
       <p class="soft">
         <template v-if="selection.level === 'province'">
-          先选辽宁这一处地方，再看特色物产，再进入产区与样例生产者——试点目录草稿，非正式全国统计。
+          先选这一处地方，再看特色物产，再进入产区与样例生产者——试点目录草稿，非正式全国统计。
         </template>
         <template v-else-if="selection.level === 'city'">
-          市级入口：可继续点选区县，或打开产区页查看物产，并连到生产者档案。
+          市级入口：可继续点选区县。物产概览仅含本市目录草稿，非正式入驻数据。
+        </template>
+        <template v-else-if="selection.level === 'county'">
+          区县视图：物产概览严格按当前区县匹配；不以所属城市条目顶替。目录为 DEMO 草稿，非已核验入驻。
         </template>
         <template v-else>
-          区县叶子节点。继续从物产库 / 产区页走向真实生产者，不展示虚构产量。
+          继续从物产库 / 产区页走向真实生产者，不展示虚构产量。
         </template>
       </p>
 
       <div v-if="overviewProducts.length" class="overview">
-        <p class="overview-label">本区物产概览（DEMO 草稿）</p>
+        <p class="overview-label">本区物产概览（DEMO 草稿 · 非正式统计）</p>
         <ul>
           <li v-for="item in overviewProducts" :key="item.id">
             <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
-            <span class="muted"> · {{ item.city }}</span>
+            <span class="muted">
+              · {{ item.county || item.city }}
+            </span>
           </li>
         </ul>
         <p v-if="catalogMatchCount != null && catalogMatchCount > overviewProducts.length" class="note muted">
-          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（非正式统计）。
+          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（DEMO 草稿）。
         </p>
       </div>
-      <p v-else-if="catalogMatchCount === 0" class="soft empty">当前筛选下暂无匹配草稿条目。</p>
+      <div v-else-if="isCountyEmpty" class="soft empty" role="status">
+        <strong>该区县 DEMO 目录暂无条目</strong>
+        <span>
+          当前行政区（{{ selection.name }} / {{ selection.adcode }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
+        </span>
+      </div>
+      <p v-else-if="catalogMatchCount === 0" class="soft empty">
+        当前筛选下暂无匹配 DEMO 草稿条目。
+      </p>
 
       <div class="actions">
         <button
@@ -99,12 +127,20 @@ const levelHint = computed(() => {
           下钻市级
         </button>
         <button
-          v-if="selection.citySlug"
+          v-if="selection.citySlug && selection.level === 'city'"
           type="button"
           class="btn btn-teal"
           @click="emit('openCity', selection.citySlug)"
         >
           走进 {{ selection.shortName }} 产地
+        </button>
+        <button
+          v-else-if="selection.citySlug && selection.level === 'county'"
+          type="button"
+          class="btn btn-outline"
+          @click="emit('openCity', selection.citySlug)"
+        >
+          打开所属市级产区
         </button>
         <NuxtLink class="btn btn-teal" to="/wuchan">认识物产</NuxtLink>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">找真实生产者</NuxtLink>
@@ -115,6 +151,7 @@ const levelHint = computed(() => {
     <template v-else>
       <p class="tag-row">
         <span class="tag">试点未覆盖</span>
+        <span class="tag tag-demo">DEMO</span>
         <span class="tag">{{ selection.level }}</span>
       </p>
       <p class="soft empty">
@@ -180,6 +217,9 @@ h3 {
   padding: 0.8rem 0.9rem;
   border-radius: 12px;
   background: var(--teal-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 
 .tag-row {
@@ -192,6 +232,18 @@ h3 {
 .tag-pilot {
   background: var(--teal-soft);
   color: var(--teal-deep);
+}
+
+.tag-demo {
+  background: #eef2f1;
+  color: var(--ink-muted);
+}
+
+.muted-tag {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-weight: 500;
 }
 
 .overview {

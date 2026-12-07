@@ -42,6 +42,14 @@ type ViewState =
   | { level: 'country' }
   | { level: 'province'; adcode: string; name: string }
   | { level: 'city'; adcode: string; name: string; provinceAdcode: string }
+  /** County focus keeps the city DistrictLayer (depth 2) mounted for sibling borders. */
+  | {
+      level: 'county'
+      adcode: string
+      name: string
+      cityAdcode: string
+      provinceAdcode: string
+    }
 
 /** Debug trail for drill interaction — never log secrets/keys. */
 function logDrill(step: string, data?: Record<string, unknown>) {
@@ -60,10 +68,11 @@ function fillStyle(
   emphasizePilot: boolean
 ) {
   const adcode = normalizeAdcode(props.adcode || props.adcode_cit || props.adcode_pro)
-  if (selectedAdcode && adcode === selectedAdcode) return 'rgba(42, 100, 96, 0.45)'
-  if (hoveredAdcode && adcode === hoveredAdcode) return 'rgba(42, 100, 96, 0.28)'
-  if (emphasizePilot && isPilotAdcode(adcode)) return 'rgba(42, 100, 96, 0.2)'
-  return 'rgba(42, 100, 96, 0.12)'
+  // Selected county: clear but low-saturation fill (siblings stay visible)
+  if (selectedAdcode && adcode === selectedAdcode) return 'rgba(42, 100, 96, 0.32)'
+  if (hoveredAdcode && adcode === hoveredAdcode) return 'rgba(42, 100, 96, 0.2)'
+  if (emphasizePilot && isPilotAdcode(adcode)) return 'rgba(42, 100, 96, 0.18)'
+  return 'rgba(42, 100, 96, 0.1)'
 }
 
 function haversineKm(a: [number, number], b: [number, number]) {
@@ -115,18 +124,55 @@ export function attachAdministrativeLayer(
   let layer: any = null
   let children: AdminChildRef[] = []
   let parentBoundary: DistrictBoundary | null = null
+  let countyOutline: any = null
   /** Ignore stale async fits after newer navigation. */
   let fitGeneration = 0
 
   function childLevel(): MapLevel {
     if (view.level === 'country') return 'province'
     if (view.level === 'province') return 'city'
+    // city or county focus: clicks resolve to county units
     return 'county'
   }
 
   function currentViewAdcode(): string {
     if (view.level === 'country') return ''
+    if (view.level === 'county') return view.cityAdcode
     return view.adcode
+  }
+
+  function clearCountyOutline() {
+    if (!countyOutline) return
+    try {
+      map.remove(countyOutline)
+    } catch {
+      /* ignore */
+    }
+    countyOutline = null
+  }
+
+  function drawCountyOutline(boundary: DistrictBoundary | null | undefined) {
+    clearCountyOutline()
+    if (!boundary?.boundaries?.length) return
+    try {
+      const paths = boundary.boundaries.map((ring) =>
+        ring.map(([lng, lat]) => new AMap.LngLat(lng, lat))
+      )
+      countyOutline = new AMap.Polygon({
+        path: paths.length === 1 ? paths[0] : paths,
+        strokeColor: '#2a6460',
+        strokeOpacity: 0.7,
+        strokeWeight: 2,
+        fillColor: '#2a6460',
+        fillOpacity: 0.14,
+        zIndex: 40,
+        bubble: true,
+        cursor: 'pointer'
+      })
+      map.add(countyOutline)
+    } catch {
+      clearCountyOutline()
+    }
   }
 
   function emphasizePilot() {
@@ -229,13 +275,18 @@ export function attachAdministrativeLayer(
       return { adcode: cityCode, name: name || cityCode }
     }
 
-    // city → county/district
+    // city / county focus → county/district (parent for pick filter is the city adcode)
+    const cityParent =
+      view.level === 'county'
+        ? view.cityAdcode
+        : view.level === 'city'
+          ? view.adcode
+          : parent
     const countyCode = normalizeAdcode(props.adcode)
-    if (!countyCode || countyCode === parent) return null
-    if (countyCode === normalizeAdcode(props.adcode_cit) && countyCode === parent) return null
-    // Prefer true county codes (not the city itself)
-    if (countyCode === normalizeAdcode((view as Extract<ViewState, { level: 'city' }>).adcode)) {
-      return null
+    if (!countyCode || countyCode === cityParent) return null
+    if (countyCode.endsWith('00') && countyCode === normalizeAdcode(props.adcode_cit)) {
+      // city-level feature, not a county
+      if (countyCode === cityParent) return null
     }
     return { adcode: countyCode, name: name || countyCode }
   }
@@ -337,13 +388,17 @@ export function attachAdministrativeLayer(
 
   function mountLayer() {
     destroyLayer()
+    clearCountyOutline()
     hoveredAdcode = null
     if (view.level === 'country') {
       layer = buildCountryLayer()
     } else if (view.level === 'province') {
       layer = buildProvinceLayer(view.adcode, 1)
-    } else {
+    } else if (view.level === 'city') {
       layer = buildProvinceLayer(view.adcode, 2)
+    } else {
+      // county focus: keep city-scoped depth-2 layer so sibling county borders remain
+      layer = buildProvinceLayer(view.cityAdcode, 2)
     }
     if (typeof layer.setMap === 'function') layer.setMap(map)
     else map.add(layer)
@@ -457,6 +512,7 @@ export function attachAdministrativeLayer(
       selectedAdcode = null
       children = []
       parentBoundary = null
+      clearCountyOutline()
       mountLayer()
       map.setZoomAndCenter(4.2, [104.2, 35.8])
       logDrill('state-update', { viewLevel: 'country' })
@@ -472,6 +528,7 @@ export function attachAdministrativeLayer(
       selectedAdcode = null
       parentBoundary = boundary || null
       children = nextChildren || boundary?.children || []
+      clearCountyOutline()
       mountLayer()
       fitToBoundary(boundary, 7.2)
       logDrill('state-update', {
@@ -497,6 +554,7 @@ export function attachAdministrativeLayer(
       selectedAdcode = null
       parentBoundary = boundary || null
       children = nextChildren || boundary?.children || []
+      clearCountyOutline()
       mountLayer()
       fitToBoundary(boundary, 9.2)
       logDrill('state-update', {
@@ -505,10 +563,49 @@ export function attachAdministrativeLayer(
         children: children.length
       })
     },
+    /**
+     * Focus a county: keep city depth-2 admin borders, fit to official county
+     * boundary, and draw a low-saturation outline highlight.
+     */
+    async focusCounty(
+      adcode: string,
+      name: string,
+      cityAdcode: string,
+      provinceAdcode: string,
+      boundary?: DistrictBoundary | null,
+      nextChildren?: AdminChildRef[]
+    ) {
+      const code = normalizeAdcode(adcode)
+      const cityCode = normalizeAdcode(cityAdcode)
+      const needRemount = view.level !== 'city' && view.level !== 'county'
+        ? true
+        : currentViewAdcode() !== cityCode
+
+      view = {
+        level: 'county',
+        adcode: code,
+        name,
+        cityAdcode: cityCode,
+        provinceAdcode: normalizeAdcode(provinceAdcode)
+      }
+      selectedAdcode = code
+      parentBoundary = boundary || null
+      if (nextChildren) children = nextChildren
+      if (needRemount) mountLayer()
+      else applyStyles()
+      drawCountyOutline(boundary)
+      fitToBoundary(boundary, 11)
+      logDrill('state-update', {
+        viewLevel: 'county',
+        adcode: code,
+        cityAdcode: cityCode
+      })
+    },
     destroy() {
       fitGeneration += 1
       map.off('mousemove', onMove)
       map.off('click', onClick)
+      clearCountyOutline()
       destroyLayer()
     }
   }

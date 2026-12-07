@@ -38,8 +38,8 @@ const query = ref('')
 const categoryId = ref<MapCategoryId>('all')
 const selection = ref<MapSelection | null>(null)
 const hoveredName = ref('')
-const viewLevel = ref<'country' | 'province' | 'city'>('country')
-const trail = ref<{ adcode: string; name: string; level: 'province' | 'city' }[]>([])
+const viewLevel = ref<'country' | 'province' | 'city' | 'county'>('country')
+const trail = ref<{ adcode: string; name: string; level: 'province' | 'city' | 'county' }[]>([])
 const drillLoading = ref(false)
 const drillError = ref('')
 
@@ -67,6 +67,14 @@ function matchesCategory(category: string) {
   return category.includes(cat)
 }
 
+function normalizePlaceLabel(s: string) {
+  return s.replace(/[市区县]/g, '').trim()
+}
+
+/**
+ * Scope produce overview to the current admin selection.
+ * County: strict county-name match only — never leak parent city items.
+ */
 function matchesSelectionRegion(p: { city: string; county?: string | null }) {
   if (!selection.value || selection.value.coverage !== 'pilot') return false
   if (selection.value.level === 'province' || selection.value.level === 'country') return true
@@ -74,13 +82,17 @@ function matchesSelectionRegion(p: { city: string; county?: string | null }) {
     const cityKey = matchLiaoningCityName(selection.value.name) || selection.value.shortName
     return p.city === cityKey || p.city.includes(selection.value.shortName)
   }
-  const county = (p.county || '').replace(/[市区县]/g, '')
-  const target = selection.value.shortName.replace(/[市区县]/g, '')
-  if (county && (county.includes(target) || target.includes(county))) return true
-  const parentCity = trail.value.find((t) => t.level === 'city')
-  if (parentCity) {
-    const pk = matchLiaoningCityName(parentCity.name)
-    return pk ? p.city === pk : false
+  if (selection.value.level === 'county') {
+    if (!p.county) return false
+    const productCounty = normalizePlaceLabel(p.county)
+    const selected =
+      normalizePlaceLabel(selection.value.name) || normalizePlaceLabel(selection.value.shortName)
+    if (!productCounty || !selected) return false
+    return (
+      productCounty === selected ||
+      p.county === selection.value.name ||
+      p.county === selection.value.shortName
+    )
   }
   return false
 }
@@ -99,7 +111,8 @@ const overviewProducts = computed(() =>
   filteredRegionProducts.value.slice(0, 5).map((p) => ({
     id: p.id,
     name: p.name,
-    city: p.city
+    city: p.city,
+    county: p.county || null
   }))
 )
 
@@ -180,8 +193,12 @@ async function onMapClick(payload: AdminClickPayload | null) {
     await drillToProvince(payload.adcode, payload.name)
   } else if (viewLevel.value === 'province' && payload.level === 'city') {
     await drillToCity(payload.adcode, payload.name)
+  } else if (
+    (viewLevel.value === 'city' || viewLevel.value === 'county') &&
+    payload.level === 'county'
+  ) {
+    await drillToCounty(payload.adcode, payload.name)
   }
-  // city view: county selection (leaf for panel); DistrictLayer depth 2 already shows counties
 }
 
 async function drillToProvince(adcode: string, name: string) {
@@ -255,6 +272,63 @@ async function drillToCity(adcode: string, name: string) {
   })
 }
 
+async function drillToCounty(adcode: string, name: string) {
+  if (!admin || state.value !== 'ready') {
+    drillError.value = '地图尚未就绪，无法下钻'
+    return
+  }
+  const gen = ++navGeneration
+  const province = trail.value.find((t) => t.level === 'province')
+  const city = trail.value.find((t) => t.level === 'city')
+  // Prefer trail city adcode; else derive prefecture code (210102 → 210100)
+  const resolvedCityAdcode = city?.adcode || normalizeCityAdcode(adcode)
+  const provinceAdcode = province?.adcode || provinceAdcodeOf(adcode)
+
+  const boundary = await loadBoundary(adcode, 0)
+  if (gen !== navGeneration) return
+  if (!boundary) return
+
+  await admin.focusCounty(adcode, name, resolvedCityAdcode, provinceAdcode, boundary)
+  if (gen !== navGeneration) return
+
+  viewLevel.value = 'county'
+  const provinceCrumb =
+    province ||
+    ({
+      adcode: provinceAdcode,
+      name: getProvinceByAdcode(provinceAdcode)?.name || provinceAdcode,
+      level: 'province' as const
+    } as const)
+  const cityCrumb =
+    city ||
+    ({
+      adcode: resolvedCityAdcode,
+      name: resolvedCityAdcode,
+      level: 'city' as const
+    } as const)
+  trail.value = [provinceCrumb, cityCrumb, { adcode, name, level: 'county' }]
+
+  const cityKey = matchLiaoningCityName(cityCrumb.name)
+  selection.value = buildSelection({
+    level: 'county',
+    adcode,
+    name,
+    provinceAdcode,
+    citySlug: cityKey ? cityToSlug(cityKey) : selection.value?.citySlug || null
+  })
+  logDrillClient('state-update', {
+    viewLevel: 'county',
+    adcode,
+    crumb: trail.value.map((t) => t.name)
+  })
+}
+
+/** Derive prefecture city adcode from a county adcode (210102 → 210100). */
+function normalizeCityAdcode(countyAdcode: string) {
+  const code = countyAdcode.replace(/\D/g, '').padEnd(6, '0').slice(0, 6)
+  return `${code.slice(0, 4)}00`
+}
+
 async function goCountry() {
   if (!admin) return
   navGeneration += 1
@@ -284,6 +358,8 @@ async function onBreadcrumbNavigate(id: string) {
     await drillToProvince(target.adcode, target.name)
   } else if (target.level === 'city') {
     await drillToCity(target.adcode, target.name)
+  } else if (target.level === 'county') {
+    await drillToCounty(target.adcode, target.name)
   }
 }
 
