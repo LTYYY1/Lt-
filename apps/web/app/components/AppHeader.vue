@@ -31,6 +31,7 @@ watch(
   }
 )
 
+/** Home at top: translucent over hero. Else: solid chrome. Always fixed — no absolute↔sticky jump. */
 const solid = computed(() => route.path !== '/' || scrolled.value)
 </script>
 
@@ -59,7 +60,10 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 
 <style scoped>
 .header {
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 20;
   backdrop-filter: blur(12px);
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -67,17 +71,13 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
 
 /* Overlay the dark hero so white nav text stays readable at top of home */
 .header:not(.solid) {
-  position: absolute;
-  inset: 0 0 auto 0;
-  width: 100%;
   background: linear-gradient(180deg, rgba(12, 18, 16, 0.55) 0%, rgba(12, 18, 16, 0.28) 55%, transparent 100%);
   color: #fff;
   border-bottom: 1px solid transparent;
 }
 
-/* After scroll (or on inner pages): sticky bar on light page chrome */
+/* After scroll (or on inner pages): solid bar on light page chrome */
 .header.solid {
-  position: sticky;
   background: rgba(246, 247, 245, 0.94);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
