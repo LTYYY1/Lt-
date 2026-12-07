@@ -1,0 +1,331 @@
+{
+  "meta": {
+    "title": "辽宁生产者展示种子数据（样例）",
+    "version": "2026-12-07",
+    "totalProducers": 12,
+    "warning": "全部为样例/线索，禁止在UI省略样例标签；禁止写成平台认证或已合作名单。",
+    "priorityFocus": [
+      "草莓",
+      "樱桃",
+      "河蟹",
+      "大米",
+      "南果梨"
+    ]
+  },
+  "producers": [
+    {
+      "id": "demo-dd-shengye-berry",
+      "name": "丹东市圣野浆果专业合作社（公开线索样例）",
+      "isSample": true,
+      "sampleKind": "public_directory_clue",
+      "uiLabel": "样例生产者·公开线索",
+      "orgType": "合作社",
+      "location": {
+        "text": "辽宁省丹东市东港市（公开报道涉及十字街镇赤榆村等，精确地块不公开）",
+        "lat": 39.86,
+        "lng": 124.15,
+        "precision": "county_centroid",
+        "precisionNote": "县域示意坐标，非基地GPS，不可作产地鉴定"
+      },
+      "videoUrl": null,
+      "videoNote": "样例无稳定公共演示视频；上线前由运营补授权素材或外链",
+      "externalLinks": [
+        {
+          "title": "辽宁日报报道中出现的合作社公开信息（非官网）",
+          "url": "http://epaper.lnd.com.cn/lnrbepaper/pc/con/202510/14/content_303027.html"
+        }
+      ],
+      "products": [
+        "ln-dd-donggang-strawberry"
+      ],
+      "shortStory": "公开报道多次提及该合作社的设施草莓与技术改造。本条仅作发现站样例与招募线索，不代表已入驻、销量或平台认证。",
+      "storySource": "辽宁日报等公开报道；编辑整理样例"
+    },
+    {
+      "id": "demo-dd-liujiatun-strawberry",
+      "name": "东港市柳家屯草莓专业合作社（公开线索样例）",
+      "isSample": true,
+      "sampleKind": "public_directory_clue",
+      "uiLabel": "样例生产者·公开线索",
+      "orgType": "合作社",
+      "location": {
+        "text": "辽宁省丹东市东港市",
+        "lat": 39.87,
+        "lng": 124.12,
+        "precision": "county_centroid",
+        "precisionNote": "仅到县级示意"
+      },
+      "videoUrl": null,
+      "videoNote": "无公共演示视频",
+      "externalLinks": [],
+      "products": [
+        "ln-dd-donggang-strawberry"
+      ],
+      "shortStory": "出现在地理标志专用标志核准使用主体等公开转载名单类材料中的线索名称，用于知识库 Source 演示。是否真实在产、是否入驻须另行核验。",
+      "storySource": "公开名录线索；编辑整理样例"
+    },
+    {
+      "id": "demo-dd-family-strawberry",
+      "name": "样例·东港莓农家庭农场",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "家庭农场",
+      "location": {
+        "text": "辽宁省丹东市东港市（演示用，无真实门牌）",
+        "lat": 39.88,
+        "lng": 124.08,
+        "precision": "city_demo_offset",
+        "precisionNote": "演示偏移点，禁止当作真实地址"
+      },
+      "videoUrl": null,
+      "videoNote": "编辑样例无视频",
+      "externalLinks": [
+        {
+          "title": "外链占位：生产者可填写微信小店/短视频主页",
+          "url": null,
+          "note": "null 表示未提供"
+        }
+      ],
+      "products": [
+        "ln-dd-donggang-strawberry"
+      ],
+      "shortStory": "用于验证「物产→生产者→咨询/外链」路径的虚构家庭农场。非真实农户。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-dl-delisi-cherry",
+      "name": "样例·得利寺暖棚樱桃园",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "家庭农场",
+      "location": {
+        "text": "辽宁省大连市瓦房店市得利寺镇（产区叙事示意，非门牌）",
+        "lat": 39.65,
+        "lng": 121.95,
+        "precision": "town_centroid_estimate",
+        "precisionNote": "乡镇中心附近估计，非测绘成果"
+      },
+      "videoUrl": null,
+      "videoNote": "无公共授权演示视频；可后续外链地方融媒体公开片",
+      "externalLinks": [
+        {
+          "title": "科技日报：得利寺镇樱桃公开报道（背景阅读）",
+          "url": "https://www.stdaily.com/web/gdxw/2025-05/14/content_339238.html"
+        }
+      ],
+      "products": [
+        "ln-dl-dalian-cherry"
+      ],
+      "shortStory": "虚构暖棚樱桃园，用于挂接大连大樱桃条目与设施季叙事。产区镇名来自公开报道，主体本身为编辑样例。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-dl-lvshun-cherry",
+      "name": "样例·旅顺口大樱桃种植户",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "个人生产者",
+      "location": {
+        "text": "辽宁省大连市旅顺口区（仅到区）",
+        "lat": 38.85,
+        "lng": 121.26,
+        "precision": "district_centroid",
+        "precisionNote": "区级示意"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频",
+      "externalLinks": [],
+      "products": [
+        "ln-dl-lvshun-cherry",
+        "ln-dl-dalian-cherry"
+      ],
+      "shortStory": "虚构个人生产者，演示一主体可关联市级与区县级樱桃条目。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-as-qianshan-nanguo",
+      "name": "样例·千山大孤山南果梨园",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "家庭农场",
+      "location": {
+        "text": "辽宁省鞍山市千山区大孤山镇（公开报道常见核心乡镇叙事，主体为虚构）",
+        "lat": 41.05,
+        "lng": 123.05,
+        "precision": "town_name_only",
+        "precisionNote": "按乡镇名估计，非审图坐标"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频；冬销季可用仓储照片占位（须授权）",
+      "externalLinks": [
+        {
+          "title": "人民网辽宁：鞍山南果梨公开介绍（背景）",
+          "url": "http://ln.people.com.cn/BIG5/n2/2020/0423/c378316-33970752-3.html"
+        }
+      ],
+      "products": [
+        "ln-as-nanguo-pear"
+      ],
+      "shortStory": "虚构千山区果园，演示后熟与气调贮藏季的生产者页。不编造祖树权属。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-as-haicheng-nanguo",
+      "name": "样例·海城马风南果梨合作社",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "合作社",
+      "location": {
+        "text": "辽宁省鞍山市海城市马风镇（乡镇名为公开报道线索，主体虚构）",
+        "lat": 40.85,
+        "lng": 122.85,
+        "precision": "town_name_only",
+        "precisionNote": "示意"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频",
+      "externalLinks": [],
+      "products": [
+        "ln-as-nanguo-pear"
+      ],
+      "shortStory": "虚构海城侧南果梨合作社，用于第二聚焦产区页样例。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-pj-rice-mill",
+      "name": "样例·大洼区滨海粳米加工社",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "合作社",
+      "location": {
+        "text": "辽宁省盘锦市大洼区（仅到区）",
+        "lat": 40.99,
+        "lng": 122.06,
+        "precision": "district_centroid",
+        "precisionNote": "区级示意，不等于地标保护范围内某具体基地"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频",
+      "externalLinks": [
+        {
+          "title": "省政府网站转载：盘锦稻米秋收公开报道",
+          "url": "https://www.ln.gov.cn/web/ywdt/zymtkln/2025102408515729122/"
+        }
+      ],
+      "products": [
+        "ln-pj-rice"
+      ],
+      "shortStory": "虚构加工型主体，演示粮油类「仓储碾米包装+外链」模板，避免套用水果采收日记。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-pj-crab-coop",
+      "name": "样例·盘锦稻蟹共生养殖户",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "个人生产者",
+      "location": {
+        "text": "辽宁省盘锦市大洼区（稻蟹区叙事示意）",
+        "lat": 41.0,
+        "lng": 122.1,
+        "precision": "district_centroid",
+        "precisionNote": "示意"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频；开捕季可外链政府公开活动片（须注明非本主体）",
+      "externalLinks": [
+        {
+          "title": "盘锦市政府：河蟹开捕节公开报道",
+          "url": "http://www.panjin.gov.cn/html/3059/2026-09-16/content-153390.html"
+        }
+      ],
+      "products": [
+        "ln-pj-crab",
+        "ln-pj-rice"
+      ],
+      "shortStory": "虚构稻蟹户，演示一主体关联大米与河蟹两物产；不引用真实直播销量数字。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-pj-yuntong-clue",
+      "name": "盘锦运通农场（公开报道线索样例）",
+      "isSample": true,
+      "sampleKind": "public_directory_clue",
+      "uiLabel": "样例生产者·公开线索",
+      "orgType": "农业企业",
+      "location": {
+        "text": "辽宁省盘锦市大洼区田庄台镇（报道提及，待核验）",
+        "lat": 40.72,
+        "lng": 122.05,
+        "precision": "town_from_news",
+        "precisionNote": "来自新闻地名，非测绘定位"
+      },
+      "videoUrl": null,
+      "videoNote": "报道提及田间直播，无稳定可嵌公共URL",
+      "externalLinks": [
+        {
+          "title": "中新社/省政府网站：运通农场直播卖新米报道",
+          "url": "https://www.ln.gov.cn/web/ywdt/zymtkln/2025102408515729122/"
+        }
+      ],
+      "products": [
+        "ln-pj-rice"
+      ],
+      "shortStory": "2025年秋收公开报道中出现的经营主体名称，仅作线索样例。报道中的销量数字不写入平台事实字段。",
+      "storySource": "公开新闻线索；非合作确认"
+    },
+    {
+      "id": "demo-dd-crab-boat",
+      "name": "样例·东港黄海梭子蟹捕捞户",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "个人生产者",
+      "location": {
+        "text": "辽宁省丹东市东港市沿海（渔港级以下不公开）",
+        "lat": 39.8,
+        "lng": 124.1,
+        "precision": "county_coast_demo",
+        "precisionNote": "示意点"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频",
+      "externalLinks": [],
+      "products": [
+        "ln-dd-donggang-swimming-crab"
+      ],
+      "shortStory": "虚构捕捞户，用于梭子蟹条目的生产者挂接与休渔期诚实状态演示。",
+      "storySource": "编辑整理样例"
+    },
+    {
+      "id": "demo-as-xiuyan-mushroom",
+      "name": "样例·岫岩滑子蘑种植户",
+      "isSample": true,
+      "sampleKind": "editorial_fiction",
+      "uiLabel": "样例生产者·编辑虚构",
+      "orgType": "家庭农场",
+      "location": {
+        "text": "辽宁省鞍山市岫岩满族自治县",
+        "lat": 40.28,
+        "lng": 123.28,
+        "precision": "county_centroid",
+        "precisionNote": "县级示意"
+      },
+      "videoUrl": null,
+      "videoNote": "无视频",
+      "externalLinks": [],
+      "products": [
+        "ln-as-xiuyan-huazimo"
+      ],
+      "shortStory": "虚构菌农，补齐鞍山非南果梨品类的生产者样例宽度。",
+      "storySource": "编辑整理样例"
+    }
+  ]
+}
