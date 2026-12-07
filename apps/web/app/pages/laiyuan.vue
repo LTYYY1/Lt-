@@ -17,11 +17,11 @@ const bySourceType = computed(() =>
 
 <template>
   <div class="container page">
-    <p class="eyebrow">证据与诚实规则</p>
+    <p class="eyebrow">我们如何标注信息</p>
     <h1>来源说明</h1>
     <p class="soft lead">
-      本站为辽宁试点目录草稿。媒体荣誉称号 ≠ 官方认证；名录/地标状态 ≠ 生产者在产证明；季节参考 ≠ 可售库存。
-      运营三维独立：来源、发布状态、数据模式，禁止混为一个标签。
+      中国物产发现平台先把辽宁试点目录摊开给你看。媒体报道里的荣誉不等于官方认证；名录或地标状态不等于某位生产者正在出货；
+      季节参考也不等于可售库存。来源、发布状态、数据模式会分开写清楚，避免把样例说成已核验。
     </p>
 
     <section class="panel card">
@@ -65,20 +65,20 @@ const bySourceType = computed(() =>
       <div class="stats">
         <div>
           <strong>{{ sourced.length }}</strong>
-          <span>sourced · 当季可标「有来源」</span>
+          <span>季节有公开来源</span>
         </div>
         <div>
           <strong>{{ estimated.length }}</strong>
-          <span>estimated · 须标待核验</span>
+          <span>季节仍待核验</span>
         </div>
         <div>
           <strong>{{ unknown.length }}</strong>
-          <span>unknown · 季节未核验</span>
+          <span>季节尚未核验</span>
         </div>
       </div>
       <p class="soft">
-        sourced 名单：
-        {{ sourced.map((p) => p.name).join('、') }}。
+        季节有公开来源的物产：
+        {{ sourced.map((p) => p.name).join('、') || '暂无' }}。
       </p>
     </section>
 

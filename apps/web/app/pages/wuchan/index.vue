@@ -31,11 +31,11 @@ const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
 
 <template>
   <div class="container page">
-    <p class="eyebrow">特色物产 · 目录草稿</p>
+    <p class="eyebrow">特色物产 · 辽宁试点</p>
     <h1>物产库</h1>
     <p class="soft lead">
-      共 {{ products.length }} 种辽宁试点样例物产。城市筛选按行政区划精确匹配；名称仅展示。
-      来源、发布状态、数据模式为三个独立维度。当前中国标准时间 {{ currentMonth }} 月。非正式统计。
+      共 {{ products.length }} 种辽宁试点样例物产，可按城市、品类与本月在季筛选。每条都会标明信息来自样例还是公开整理，以及当前发布状态。
+      现在是中国标准时间 {{ currentMonth }} 月；本页不是产量或库存统计。
     </p>
 
     <div class="filters card">

@@ -32,10 +32,11 @@ useHead({
       <div class="hero-media" aria-hidden="true" />
       <div class="hero-scrim" />
       <div class="container hero-copy anim-rise">
-        <p class="hero-kicker">中国物产 · {{ currentMonth }}月 · <span class="pilot-tag">辽宁试点</span></p>
+        <p class="hero-kicker">中国物产发现平台 · {{ currentMonth }}月 · <span class="pilot-tag">辽宁试点</span></p>
         <h1>今天，中国哪里有好物？</h1>
         <p class="hero-lead">
-          地图只是入口：发现一个地方，认识那里的特色物产，再找到真实生产者。当前仅辽宁试点可走通路径——不作虚假全国繁荣。
+          发现中国好物，走进真实产地。地图只是入口：先认识一处地方的特色物产，再按兴趣了解产地与生产者。
+          当前仅辽宁试点可走通路径——不作虚假的全国繁荣。
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#china-map">从地图发现地方</a>
@@ -89,7 +90,7 @@ useHead({
           <p class="eyebrow">走进产地 · 辽宁试点</p>
           <h2>十四城探索入口</h2>
           <p class="soft section-lead">
-            根据行政区划查看物产：城市入口打开试点样例目录（不是真实产地页）。真实产地与生产者仅展示已建立关联的条目。
+            从城市进入试点样例目录，继续认识当地好物。目录不是真实产地页；产地与生产者只在各条物产里、且仅在已建立关联时出现。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
@@ -114,7 +115,7 @@ useHead({
           <p class="eyebrow">真实生产者（核心）</p>
           <h2>样例生产者入口</h2>
           <p class="soft section-lead">
-            发现路径的终点是可核验的真实生产者。下列均为<strong>样例 / 公开资料整理</strong>，不是平台已核验入驻主体；视频位如实说明，不伪造实拍。
+            好物背后是真实的人。下列为<strong>样例或公开资料整理</strong>，不是平台已核验入驻；有视频就展示，没有就如实说明，不伪造实拍。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">全部生产者</NuxtLink>

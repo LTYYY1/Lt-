@@ -56,17 +56,17 @@ useHead({ title: `${cityName || resolvedAdcode}目录 · 中国物产 · 辽宁�
 
 <template>
   <div class="container page">
-    <p class="eyebrow">市级目录入口 · 非真实产地页 · 行政区划 {{ resolvedAdcode }}</p>
+    <p class="eyebrow">市级物产目录 · 辽宁试点样例 · 区划 {{ resolvedAdcode }}</p>
     <h1>{{ cityName || resolvedAdcode }}</h1>
     <p class="soft lead">
-      根据行政区划查看物产：按市级区划代码 <code>{{ resolvedAdcode }}</code> 筛选的试点样例目录（{{ list.length }} 条）。
-      本页<strong>不是</strong>真实产地业务页；真实产地仅展示已建立关联的产地。
+      这里按行政区整理了 {{ cityName || '本市' }} 的试点样例物产（{{ list.length }} 条），方便从城市走进物产。
+      它<strong>不是</strong>真实产地页；田间故事与生产者介绍，要看各条物产是否已经建立关联。
     </p>
     <div class="grid-products">
       <ProductCard v-for="item in list" :key="item.id" :product="item" />
     </div>
     <p v-if="!list.length" class="empty muted" role="status">
-      当前市级区划下暂无样例物产条目。
+      这座城市的样例目录里暂时还没有物产条目。
     </p>
   </div>
 </template>

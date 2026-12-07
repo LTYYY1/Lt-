@@ -87,7 +87,7 @@ const isCountyEmpty = computed(
     <template v-else-if="selection.coverage === 'pilot'">
       <p class="tag-row">
         <span class="tag tag-pilot">试点已覆盖</span>
-        <span class="tag tag-demo">样例草稿</span>
+        <span class="tag tag-demo">样例目录</span>
         <span class="tag">{{ levelLabel }}</span>
         <span v-if="selection.adcode" class="tag muted-tag">区划 {{ selection.adcode }}</span>
         <span v-if="categoryId !== 'all'" class="tag">筛选：{{ categoryId }}</span>
@@ -108,7 +108,7 @@ const isCountyEmpty = computed(
       </p>
 
       <div v-if="overviewProducts.length" class="overview">
-        <p class="overview-label">本区物产概览（按行政区划筛选 · 非正式统计）</p>
+        <p class="overview-label">本区物产概览（按当前行政区 · 非正式统计）</p>
         <ul>
           <li v-for="item in overviewProducts" :key="item.id">
             <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>

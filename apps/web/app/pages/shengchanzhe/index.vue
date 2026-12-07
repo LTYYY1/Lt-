@@ -8,11 +8,11 @@ function relatedProducts(producerId: string) {
 
 <template>
   <div class="container page">
-    <p class="eyebrow">样例与线索</p>
+    <p class="eyebrow">样例与公开线索</p>
     <h1>生产者</h1>
     <p class="soft lead">
-      全部为样例/公开线索，UI 始终保留样例标签；不代表平台认证、已合作或可售证明。
-      仅展示已建立关联的物产，与详情页同一规则。
+      从物产走进真实生产者，是发现路径的下一步。下列条目均为样例或公开资料整理，会始终标明「样例」——
+      不代表平台认证、已合作或可售证明。右侧只显示已经建立关联的物产。
     </p>
 
     <div class="list">
@@ -38,7 +38,7 @@ function relatedProducts(producerId: string) {
               {{ item.name }}
             </span>
           </template>
-          <span v-else class="empty-rel">暂无关联物产</span>
+          <span v-else class="empty-rel">相关物产待补充</span>
         </div>
       </NuxtLink>
     </div>

@@ -25,7 +25,7 @@ const placeLabel = computed(() => {
     </div>
     <div v-else class="media" aria-hidden="true">
       <span class="media-label">{{ product.categoryPath.split('·')[0] }}</span>
-      <span class="media-hint">暂无产地实拍</span>
+      <span class="media-hint">产地实拍待补充</span>
     </div>
     <div class="body">
       <div class="meta">

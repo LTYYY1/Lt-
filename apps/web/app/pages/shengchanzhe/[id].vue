@@ -11,6 +11,21 @@ const relatedMedia = computed(() =>
   producer.value ? mediaForProducer(producer.value.id) : []
 )
 
+const PRECISION_LABELS: Record<string, string> = {
+  county_centroid: '县域中心示意',
+  city_demo_offset: '城市演示偏移点',
+  town_centroid_estimate: '乡镇中心估计',
+  district_centroid: '区级中心示意',
+  town_name_only: '仅按乡镇名估计',
+  town_from_news: '来自新闻地名的示意',
+  county_coast_demo: '县域沿海示意'
+}
+
+const precisionLabel = computed(() => {
+  const key = producer.value?.location?.precision || ''
+  return PRECISION_LABELS[key] || '位置精度示意'
+})
+
 if (!producer.value) {
   throw createError({ statusCode: 404, statusMessage: '生产者不存在' })
 }
@@ -20,7 +35,7 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
 
 <template>
   <div v-if="producer" class="container page">
-    <p class="eyebrow">生产者（样例页 · 非物产业务链自动关联）</p>
+    <p class="eyebrow">生产者样例 · 公开线索整理</p>
     <h1>{{ producer.name }}</h1>
     <div class="tags">
       <span class="tag" :class="producer.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
@@ -32,48 +47,49 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
     <div class="layout">
       <div class="main">
         <section class="video card">
-          <h2>视频位</h2>
+          <h2>视频介绍</h2>
           <template v-if="producer.videoUrl">
             <video :src="producer.videoUrl" controls playsinline />
           </template>
           <p v-else class="soft">
-            {{ producer.videoNote || '样例无稳定公共演示视频；上线前由运营补授权素材或外链。暂无视频时保留说明位，不伪造实拍。' }}
+            {{ producer.videoNote || '暂无公开演示视频。有授权素材后会在此补充，不伪造实拍。' }}
           </p>
         </section>
 
         <section class="panel card">
-          <h2>简介</h2>
+          <h2>他们是谁</h2>
           <p class="soft">{{ producer.shortStory }}</p>
-          <p class="muted note">整理说明：{{ producer.storySource }}</p>
+          <p class="muted note">整理依据：{{ producer.storySource }}</p>
         </section>
       </div>
 
       <aside>
         <section class="panel card">
-          <h3>位置</h3>
+          <h3>在哪里</h3>
           <p>{{ producer.location.text }}</p>
           <p class="muted small">
-            {{ producer.location.precisionNote }}（{{ producer.location.lat }}, {{ producer.location.lng }} · {{ producer.location.precision }}）
+            {{ producer.location.precisionNote }}
+            · {{ precisionLabel }}
           </p>
           <p class="muted small">
-            不根据地点文案猜测城市或跳转市级目录。目录入口请从物产页按行政区进入。
+            位置仅供发现参考，不会根据地点文案自动跳转市级目录。同城物产请从物产页进入。
           </p>
         </section>
 
         <section class="panel card">
-          <h3>外链渠道</h3>
+          <h3>站外线索</h3>
           <ul v-if="producer.externalLinks.length" class="list">
             <li v-for="(link, idx) in producer.externalLinks" :key="idx">
               <a :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.title }}</a>
               <span class="tag tag-sample">样例外链</span>
             </li>
           </ul>
-          <p v-else class="muted">暂无外链</p>
-          <p class="muted small">购买发生在站外；本站不处理支付与售后。</p>
+          <p v-else class="muted">暂无站外线索</p>
+          <p class="muted small">购买与售后发生在站外；本站不做交易与支付。</p>
         </section>
 
         <section class="panel card">
-          <h3>关联物产</h3>
+          <h3>相关物产</h3>
           <p class="muted small">
             仅展示已建立关联的物产。
           </p>
@@ -83,11 +99,12 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
             </li>
           </ul>
           <div v-else class="empty" role="status">
-            <strong>暂无关联物产</strong>
-            <span>当前试点样例尚未建立物产关联。</span>
+            <strong>相关物产待补充</strong>
+            <span>这位生产者样例还没有关联到具体物产条目。公开线索里的品类名称不会自动写到这里。</span>
           </div>
           <p class="muted small" style="margin-top: 0.75rem">
-            相关影像资料：{{ relatedMedia.length }} 条（本阶段暂无）
+            <template v-if="relatedMedia.length">相关影像 {{ relatedMedia.length }} 条</template>
+            <template v-else>相关影像暂无</template>
           </p>
         </section>
       </aside>

@@ -26,8 +26,48 @@ const placeLabel = computed(() => {
 })
 
 const seasonText = computed(() => {
-  if (!product.value?.seasonMonths?.length) return '季节参考待补'
+  if (!product.value?.seasonMonths?.length) return ''
   return `${product.value.seasonMonths.join('、')} 月`
+})
+
+const seasonStatusText = computed(() => {
+  if (!product.value) return ''
+  if (product.value.seasonStatus === 'sourced') return '有公开来源可循'
+  if (product.value.seasonStatus === 'estimated') return '仍待核验'
+  return '季节尚未核验'
+})
+
+/** Compose intro only from existing fields when seed summary is placeholder. */
+const productIntro = computed(() => {
+  const p = product.value
+  if (!p) return ''
+  if (p.summary && p.summary !== '资料待补') return p.summary
+
+  const parts: string[] = []
+  parts.push(`${p.name}属于「${p.categoryPath}」，产自${p.provinceName}${placeLabel.value}。`)
+  if (p.variety) parts.push(`主要品种记载为${p.variety}。`)
+  else parts.push('具体品种仍待补充。')
+  if (p.seasonMonths?.length) {
+    parts.push(
+      `季节参考约在${p.seasonMonths.join('、')}月（${seasonStatusText.value}；仅供发现，不等于某位生产者当前可售）。`
+    )
+  } else {
+    parts.push('季节参考仍待补充。')
+  }
+  return parts.join('')
+})
+
+const showPendingDetailNote = computed(() => {
+  const d = product.value?.detail || ''
+  return !d || d.startsWith('更完整的介绍仍在整理') || d.startsWith('详情待补')
+})
+
+const productDetailBody = computed(() => {
+  const p = product.value
+  if (!p?.detail) return ''
+  if (showPendingDetailNote.value) return ''
+  if (p.detail === p.summary) return ''
+  return p.detail
 })
 
 function originPlace(slot: (typeof originSlots.value)[number]) {
@@ -53,18 +93,18 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
 
 <template>
   <div v-if="product" class="container page">
-    <p class="eyebrow">特色物产 · 业务链入口 · {{ product.provinceName }} · {{ placeLabel }}</p>
+    <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
     <h1>{{ product.name }}</h1>
     <div class="badges">
       <SeasonBadge :product="product" />
     </div>
 
-    <p class="chain muted" aria-label="业务链">
-      <span class="chain-on">物产详情</span>
+    <p class="chain muted" aria-label="发现路径">
+      <span class="chain-on">认识物产</span>
       <span aria-hidden="true">→</span>
-      <span>关联产地</span>
+      <span>了解产地</span>
       <span aria-hidden="true">→</span>
-      <span>关联生产者</span>
+      <span>走近生产者</span>
     </p>
 
     <div class="layout">
@@ -82,14 +122,14 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
         </figure>
         <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
           <div class="placeholder-plane">
-            <strong>暂无产地实拍影像</strong>
-            <span>示意占位 · 非产地实拍 · 未用通用素材冒充。仅展示与物产相关的影像资料。</span>
+            <strong>暂无产地实拍</strong>
+            <span>还没有与本条物产关联的产地实拍。占位仅作示意，不会用通用图冒充田间影像。</span>
           </div>
-          <figcaption class="muted">暂无符合要求的产地实拍封面</figcaption>
+          <figcaption class="muted">真实产地影像会随内容积累逐步补齐</figcaption>
         </figure>
 
         <section class="panel card">
-          <h2>品类与季节</h2>
+          <h2>这是什么物产</h2>
           <dl class="facts">
             <div>
               <dt>品类</dt>
@@ -98,69 +138,59 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
             <div>
               <dt>品种</dt>
               <dd v-if="product.variety">{{ product.variety }}</dd>
-              <dd v-else class="muted">待补充</dd>
+              <dd v-else class="muted">仍待补充</dd>
             </div>
             <div>
               <dt>季节参考</dt>
               <dd>
-                {{ seasonText }}
-                <span class="muted">
-                  ·
-                  {{
-                    product.seasonStatus === 'sourced'
-                      ? '有来源'
-                      : product.seasonStatus === 'estimated'
-                        ? '待核验'
-                        : '未核验'
-                  }}
-                </span>
+                <template v-if="seasonText">{{ seasonText }}</template>
+                <template v-else>仍待补充</template>
+                <span v-if="seasonText" class="muted"> · {{ seasonStatusText }}</span>
               </dd>
             </div>
             <div>
-              <dt>行政区划</dt>
+              <dt>产地归属</dt>
               <dd>
                 {{ product.provinceName }} / {{ product.cityName }}
                 <template v-if="product.countyName"> / {{ product.countyName }}</template>
                 <span class="muted">
-                  · {{ product.provinceAdcode }} / {{ product.cityAdcode }}
+                  · 区划 {{ product.provinceAdcode }} / {{ product.cityAdcode }}
                   <template v-if="product.countyAdcode"> / {{ product.countyAdcode }}</template>
-                  <template v-else> / 区县未挂接</template>
+                  <template v-else> / 区县尚未挂接</template>
                 </span>
               </dd>
             </div>
           </dl>
-          <p class="note muted">季节参考仅供发现，不代表生产者可售库存。</p>
+          <p class="note muted">季节参考帮助你发现时令，不代表某位生产者手里现在有货。</p>
         </section>
 
         <section class="panel card">
-          <h2>详情</h2>
-          <p class="soft">
-            {{ product.summary === '资料待补' ? `${placeLabel}。` : product.summary }}
+          <h2>物产介绍</h2>
+          <p class="soft">{{ productIntro }}</p>
+          <p v-if="productDetailBody" class="detail">
+            {{ productDetailBody }}
           </p>
-          <p
-            v-if="product.detail && product.detail !== product.summary"
-            class="detail"
-          >
-            {{ product.detail }}
+          <p v-else-if="showPendingDetailNote" class="detail muted">
+            更完整的风味、工艺与田间故事仍在整理。我们只会写进已经核实或已收录的公开材料，不会为了填满页面而编造。
           </p>
           <p
             v-if="product.catalogNotes && product.catalogNotes !== product.detail && product.catalogNotes !== product.summary"
             class="notes"
           >
-            <span class="notes-label">名录 / 公开备注</span>
+            <span class="notes-label">名录与公开备注</span>
             {{ product.catalogNotes }}
           </p>
         </section>
 
-        <!-- 业务链：关联产地 -->
         <section class="panel card chain-section" id="origins">
-          <h2>关联产地</h2>
-          <p class="section-lead muted">物产详情 → 关联产地。仅展示已建立关联的产地；不会用市级目录或其他区县物产填满。</p>
+          <h2>产地</h2>
+          <p class="section-lead muted">
+            想从物产走进真实产地时，这里只展示已经建立关联的产地档案。
+          </p>
           <div v-if="originSlots.length" class="slot-list">
             <article v-for="slot in originSlots" :key="slot.originId" class="slot">
               <header>
                 <strong>{{ slot.origin?.name || '产地名称待补' }}</strong>
-                <span class="tag">编号 · {{ slot.originId }}</span>
               </header>
               <dl class="facts compact">
                 <div>
@@ -178,21 +208,22 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
                 <div>
                   <dt>影像资料</dt>
                   <dd v-if="slot.media.length">{{ slot.media.length }} 条相关影像</dd>
-                  <dd v-else class="muted">影像待补充（非库存示意图）</dd>
+                  <dd v-else class="muted">影像待补充</dd>
                 </div>
               </dl>
             </article>
           </div>
           <div v-else class="empty" role="status">
-            <strong>待补充</strong>
-            <span>尚未建立产地关联。不会用上级城市目录或其他区县物产顶替。</span>
+            <strong>产地介绍待补充</strong>
+            <span>本条物产还没有关联到具体产地档案。市级目录不能代替真实产地故事。</span>
           </div>
         </section>
 
-        <!-- 业务链：关联生产者 -->
         <section class="panel card chain-section" id="producers">
-          <h2>关联生产者</h2>
-          <p class="section-lead muted">关联产地 → 关联生产者。仅展示已关联的生产者。</p>
+          <h2>生产者</h2>
+          <p class="section-lead muted">
+            认识物产之后，可以继续了解与它相关的生产者——这里只展示已经建立的关联。
+          </p>
           <div v-if="producerSlots.length" class="slot-list">
             <article v-for="slot in producerSlots" :key="slot.producerId" class="slot">
               <header>
@@ -200,7 +231,6 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
                   {{ slot.producer.name }}
                 </NuxtLink>
                 <strong v-else>生产者档案待建</strong>
-                <span class="tag">编号 · {{ slot.producerId }}</span>
               </header>
               <p class="muted small">
                 相关影像：
@@ -210,15 +240,15 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
             </article>
           </div>
           <div v-else class="empty" role="status">
-            <strong>暂无关联生产者</strong>
-            <span>尚未建立生产者关联。</span>
+            <strong>生产者介绍待补充</strong>
+            <span>本条物产尚未关联到具体生产者。样例农户名单不会自动填到这里。</span>
           </div>
         </section>
       </div>
 
       <aside class="side">
         <section class="panel card">
-          <h3>运营维度（独立）</h3>
+          <h3>信息状态</h3>
           <dl class="facts">
             <div>
               <dt>来源</dt>
@@ -233,21 +263,23 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
               <dd><DataModeBadge :mode="product.dataMode" /></dd>
             </div>
           </dl>
-          <p class="note muted">三者互不推导：来源标签 ≠ 发布状态 ≠ 数据模式。</p>
+          <p class="note muted">
+            「来源」「发布状态」「数据模式」分开标注：样例来源不等于已发布，也不等于已核验生产数据。
+          </p>
         </section>
 
         <section class="panel card">
-          <h3>市级目录（非产地）</h3>
+          <h3>同城物产目录</h3>
           <p class="admin-line muted">
-            展示归属 {{ placeLabel }} · 根据行政区划查看物产
+            {{ placeLabel }} 的市级样例目录，方便继续浏览同城物产；它不是真实产地页。
           </p>
           <NuxtLink class="btn btn-outline" :to="`/chandi/${product.cityAdcode}`">
-            打开市级目录 {{ product.cityAdcode }}
+            查看 {{ product.cityName }} 目录
           </NuxtLink>
         </section>
 
         <section class="panel card">
-          <h3>来源 / 证据线索</h3>
+          <h3>信息从哪里来</h3>
           <p class="source-note">
             <SourceTypeBadge :source-type="product.sourceType" />
             <span v-if="product.sourceNote" class="muted">{{ product.sourceNote }}</span>
