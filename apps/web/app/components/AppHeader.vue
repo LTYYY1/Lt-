@@ -1,12 +1,13 @@
 <script setup lang="ts">
 const route = useRoute()
 
-const links = [
-  { to: '/', label: '首页', match: (path: string) => path === '/' },
-  { to: '/wuchan', label: '物产库', match: (path: string) => path.startsWith('/wuchan') || path.startsWith('/chandi') },
-  { to: '/jijie', label: '物产日历', match: (path: string) => path.startsWith('/jijie') },
-  { to: '/shengchanzhe', label: '生产者', match: (path: string) => path.startsWith('/shengchanzhe') },
-  { to: '/laiyuan', label: '来源说明', match: (path: string) => path.startsWith('/laiyuan') }
+const links: { to: string; label: string; match: (path: string, hash: string) => boolean }[] = [
+  { to: '/', label: '首页', match: (path, hash) => path === '/' && hash !== '#china-map' },
+  { to: '/#china-map', label: '地图', match: (path, hash) => path === '/' && hash === '#china-map' },
+  { to: '/wuchan', label: '物产库', match: (path) => path.startsWith('/wuchan') || path.startsWith('/chandi') },
+  { to: '/jijie', label: '物产日历', match: (path) => path.startsWith('/jijie') },
+  { to: '/shengchanzhe', label: '生产者', match: (path) => path.startsWith('/shengchanzhe') },
+  { to: '/laiyuan', label: '来源说明', match: (path) => path.startsWith('/laiyuan') }
 ]
 
 const scrolled = ref(false)
@@ -49,7 +50,7 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
           :key="link.to"
           :to="link.to"
           class="nav-link"
-          :class="{ active: link.match(route.path) }"
+          :class="{ active: link.match(route.path, route.hash) }"
         >
           {{ link.label }}
         </NuxtLink>

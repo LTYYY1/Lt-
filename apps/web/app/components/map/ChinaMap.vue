@@ -1,0 +1,396 @@
+<script setup lang="ts">
+import {
+  buildSelection,
+  getProvinceByAdcode,
+  LIAONING_ADCODE,
+  matchLiaoningCityName,
+  provinceAdcodeOf,
+  searchProvinces,
+  shortNameOf,
+  type MapCategoryId,
+  type MapSelection
+} from '../../services/map/MapDataService'
+import { cityToSlug } from '../../utils/cities'
+import {
+  attachAdministrativeLayer,
+  type AdminClickPayload,
+  type AdministrativeLayerHandle
+} from './AdministrativeLayer'
+import { attachProductLayer } from './ProductLayer'
+import { attachOriginLayer } from './OriginLayer'
+import { attachProducerLayer } from './ProducerLayer'
+import { attachContentLayer } from './ContentLayer'
+import type { CrumbItem } from './MapBreadcrumb.vue'
+
+const emit = defineEmits<{
+  enterPilot: []
+}>()
+
+const router = useRouter()
+const { loadAmap, state, errorMessage } = useAmapLoader()
+const { badgeLabel, isDemo } = useMapMode()
+const { products } = useCatalog()
+
+const mapEl = ref<HTMLElement | null>(null)
+const query = ref('')
+const categoryId = ref<MapCategoryId>('all')
+const selection = ref<MapSelection | null>(null)
+const hoveredName = ref('')
+const viewLevel = ref<'country' | 'province' | 'city'>('country')
+const trail = ref<{ adcode: string; name: string; level: 'province' | 'city' }[]>([])
+
+let map: any = null
+let admin: AdministrativeLayerHandle | null = null
+let stubLayers: { destroy: () => void }[] = []
+
+const crumbs = computed<CrumbItem[]>(() =>
+  trail.value.map((t) => ({
+    id: t.adcode,
+    label: shortNameOf(t.name),
+    actionable: true
+  }))
+)
+
+const catalogMatchCount = computed(() => {
+  if (!selection.value || selection.value.coverage !== 'pilot') return null
+  // Province-level: all Liaoning products; city: filter by city name; county: try county text match
+  const cat = categoryId.value
+  return products.filter((p) => {
+    if (cat === '果蔬' && !p.category.startsWith('果蔬')) return false
+    if (cat === '粮油' && !p.category.startsWith('粮油')) return false
+    if (cat === '加工' && !p.category.includes('加工')) return false
+    if (cat === '水产品' && !p.category.includes('水产品')) return false
+    if (selection.value?.level === 'city' || selection.value?.level === 'county') {
+      const cityKey = matchLiaoningCityName(selection.value.name) || selection.value.shortName
+      if (selection.value.level === 'city') {
+        return p.city === cityKey || p.city.includes(selection.value.shortName)
+      }
+      // county: match county field or city parent — still DEMO draft only
+      const county = (p.county || '').replace(/[市区县]/g, '')
+      const target = selection.value.shortName.replace(/[市区县]/g, '')
+      if (county && (county.includes(target) || target.includes(county))) return true
+      const parentCity = trail.value.find((t) => t.level === 'city')
+      if (parentCity) {
+        const pk = matchLiaoningCityName(parentCity.name)
+        return pk ? p.city === pk : false
+      }
+      return false
+    }
+    return true
+  }).length
+})
+
+const toolbarDisabled = computed(() => state.value !== 'ready')
+
+function selectionFromPayload(payload: AdminClickPayload): MapSelection {
+  const provinceAdcode =
+    payload.level === 'province' ? payload.adcode : provinceAdcodeOf(payload.adcode)
+  let citySlug: string | null = null
+  if (payload.level === 'city' || payload.level === 'county') {
+    const cityName =
+      payload.level === 'city'
+        ? matchLiaoningCityName(payload.name)
+        : matchLiaoningCityName(trail.value.find((t) => t.level === 'city')?.name || '')
+    if (cityName) citySlug = cityToSlug(cityName)
+  }
+  return buildSelection({
+    level: payload.level,
+    adcode: payload.adcode,
+    name: payload.name,
+    provinceAdcode,
+    citySlug
+  })
+}
+
+function onHover(payload: AdminClickPayload | null) {
+  hoveredName.value = payload?.name || ''
+}
+
+async function onMapClick(payload: AdminClickPayload | null) {
+  if (!payload || !admin) return
+  selection.value = selectionFromPayload(payload)
+  admin.setSelectedAdcode(payload.adcode)
+
+  if (viewLevel.value === 'country' && payload.level === 'province') {
+    await drillToProvince(payload.adcode, payload.name)
+  } else if (viewLevel.value === 'province' && payload.level === 'city') {
+    await drillToCity(payload.adcode, payload.name)
+  }
+  // city view clicks select county (leaf) — already set selection
+}
+
+async function drillToProvince(adcode: string, name: string) {
+  if (!admin) return
+  await admin.showProvince(adcode, name)
+  viewLevel.value = 'province'
+  trail.value = [{ adcode, name, level: 'province' }]
+  selection.value = buildSelection({
+    level: 'province',
+    adcode,
+    name,
+    provinceAdcode: adcode
+  })
+}
+
+async function drillToCity(adcode: string, name: string) {
+  if (!admin) return
+  const province = trail.value.find((t) => t.level === 'province')
+  const provinceAdcode = province?.adcode || provinceAdcodeOf(adcode)
+  await admin.showCity(adcode, name, provinceAdcode)
+  viewLevel.value = 'city'
+  trail.value = [
+    ...(province ? [province] : [{ adcode: provinceAdcode, name: getProvinceByAdcode(provinceAdcode)?.name || provinceAdcode, level: 'province' as const }]),
+    { adcode, name, level: 'city' }
+  ]
+  const cityKey = matchLiaoningCityName(name)
+  selection.value = buildSelection({
+    level: 'city',
+    adcode,
+    name,
+    provinceAdcode,
+    citySlug: cityKey ? cityToSlug(cityKey) : null
+  })
+}
+
+async function goCountry() {
+  if (!admin) return
+  await admin.showCountry()
+  viewLevel.value = 'country'
+  trail.value = []
+  hoveredName.value = ''
+  selection.value = buildSelection({
+    level: 'province',
+    adcode: LIAONING_ADCODE,
+    name: '辽宁省'
+  })
+  admin.setSelectedAdcode(LIAONING_ADCODE)
+}
+
+async function onBreadcrumbNavigate(id: string) {
+  if (id === 'country') {
+    await goCountry()
+    return
+  }
+  const idx = trail.value.findIndex((t) => t.adcode === id)
+  if (idx < 0) return
+  const target = trail.value[idx]
+  if (target.level === 'province') {
+    await drillToProvince(target.adcode, target.name)
+  } else if (target.level === 'city') {
+    await drillToCity(target.adcode, target.name)
+  }
+}
+
+async function onSearch() {
+  const hits = searchProvinces(query.value)
+  if (!hits.length) return
+  const preferred = hits.find((h) => h.coverage === 'pilot') || hits[0]
+  await drillToProvince(preferred.adcode, preferred.name)
+}
+
+async function onReset() {
+  query.value = ''
+  categoryId.value = 'all'
+  await goCountry()
+}
+
+function openCity(slug: string) {
+  router.push(`/chandi/${slug}`)
+}
+
+async function panelDrill() {
+  if (!selection.value) return
+  if (selection.value.level === 'province') {
+    await drillToProvince(selection.value.adcode, selection.value.name)
+  }
+}
+
+async function initMap() {
+  const AMap = await loadAmap()
+  if (!AMap || !mapEl.value) return
+
+  map = new AMap.Map(mapEl.value, {
+    zoom: 4.2,
+    center: [104.2, 35.8],
+    viewMode: '2D',
+    mapStyle: 'amap://styles/whitesmoke',
+    showLabel: true
+  })
+
+  admin = attachAdministrativeLayer(AMap, map, {
+    onHover,
+    onClick: onMapClick
+  })
+
+  stubLayers = [
+    attachProductLayer(AMap, map),
+    attachOriginLayer(AMap, map),
+    attachProducerLayer(AMap, map),
+    attachContentLayer(AMap, map)
+  ]
+
+  // Pilot emphasis in panel at national view
+  selection.value = buildSelection({
+    level: 'province',
+    adcode: LIAONING_ADCODE,
+    name: '辽宁省'
+  })
+  admin.setSelectedAdcode(LIAONING_ADCODE)
+}
+
+onMounted(() => {
+  initMap()
+})
+
+onBeforeUnmount(() => {
+  admin?.destroy()
+  stubLayers.forEach((l) => l.destroy())
+  stubLayers = []
+  admin = null
+  if (map) {
+    map.destroy()
+    map = null
+  }
+})
+</script>
+
+<template>
+  <div class="china-map">
+    <MapBreadcrumb :items="crumbs" @navigate="onBreadcrumbNavigate" />
+    <MapToolbar
+      v-model:query="query"
+      v-model:category-id="categoryId"
+      :disabled="toolbarDisabled"
+      @search="onSearch"
+      @reset="onReset"
+    />
+
+    <div class="stage">
+      <div class="map-shell card">
+        <div ref="mapEl" class="map-canvas" role="application" aria-label="中国物产行政区探索地图" />
+
+        <div v-if="state === 'missing-key'" class="map-overlay">
+          <p class="eyebrow">地图未就绪</p>
+          <h3>缺少高德 Key</h3>
+          <p class="soft">{{ errorMessage }}</p>
+          <p class="note muted">
+            Cursor 发布请绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>）。本地可用
+            <code>NUXT_PUBLIC_AMAP_KEY</code>。勿提交真实 Key。
+          </p>
+        </div>
+
+        <div v-else-if="state === 'error'" class="map-overlay">
+          <p class="eyebrow">加载失败</p>
+          <h3>高德地图脚本不可用</h3>
+          <p class="soft">{{ errorMessage }}</p>
+          <button type="button" class="btn btn-teal" @click="initMap">重试</button>
+        </div>
+
+        <div v-else-if="state === 'loading' || state === 'idle'" class="map-overlay subtle">
+          <p class="soft">正在加载高德地图…</p>
+        </div>
+
+        <p class="attrib muted">
+          © 高德地图 · {{ badgeLabel }}
+          <span v-if="isDemo"> · 试点草稿，非官方物产统计</span>
+          · 支持省→市→区县下钻
+        </p>
+      </div>
+
+      <MapInfoPanel
+        :selection="selection"
+        :hovered-name="hoveredName"
+        :category-id="categoryId"
+        :mode-label="badgeLabel"
+        :catalog-match-count="catalogMatchCount"
+        :view-level="viewLevel"
+        @enter-pilot="emit('enterPilot')"
+        @open-city="openCity"
+        @drill="panelDrill"
+        @clear="goCountry"
+        @go-country="goCountry"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.china-map {
+  display: flex;
+  flex-direction: column;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(240px, 0.85fr);
+  gap: 1.15rem;
+  align-items: stretch;
+}
+
+.map-shell {
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+}
+
+.map-canvas {
+  width: 100%;
+  height: min(58vh, 520px);
+  min-height: 360px;
+  background: #eef2f0;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 1.5rem;
+  background: rgba(246, 247, 245, 0.94);
+}
+
+.map-overlay.subtle {
+  background: rgba(246, 247, 245, 0.72);
+}
+
+.map-overlay h3 {
+  font-size: 1.25rem;
+}
+
+.map-overlay .soft,
+.map-overlay .note {
+  margin: 0;
+  max-width: 36rem;
+  line-height: 1.65;
+}
+
+.map-overlay .note {
+  font-size: 0.84rem;
+}
+
+.map-overlay code {
+  font-size: 0.86em;
+  background: var(--bg-subtle);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.attrib {
+  margin: 0;
+  padding: 0.45rem 0.85rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 900px) {
+  .stage {
+    grid-template-columns: 1fr;
+  }
+
+  .map-canvas {
+    height: 360px;
+  }
+}
+</style>

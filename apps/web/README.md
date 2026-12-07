@@ -1,75 +1,29 @@
-# Nuxt Minimal Starter
-
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+# 中国物产发现平台 · 辽宁试点（Nuxt）
 
 ## Setup
 
-Make sure to install dependencies:
-
 ```bash
-# npm
-npm install
-
-# pnpm
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+cp .env.example .env
+# 填入 AMAP_WEB_KEY 或 NUXT_PUBLIC_AMAP_KEY（勿提交 .env）
 ```
 
-## Development Server
-
-Start the development server on `http://localhost:3000`:
+## Dev
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+NUXT_TELEMETRY_DISABLED=1 pnpm run dev
+# http://127.0.0.1:3000
 ```
 
-## Production
+无 Key 时首页地图区显示明确缺 Key 空态；有 Key 时加载高德 `DistrictLayer.Country` 省级图层。
 
-Build the application for production:
+## Map env
 
-```bash
-# npm
-npm run build
+| Variable | Role |
+| --- | --- |
+| `AMAP_WEB_KEY` | 推荐：Cursor secrets / 服务端运行时 |
+| `NUXT_PUBLIC_AMAP_KEY` | 本地 Nuxt 惯例别名 |
+| `AMAP_SECURITY_CODE` | 可选安全密钥 |
+| `MAP_MODE` | `DEMO`（默认）或 `PRODUCTION` |
 
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+客户端通过 `GET /api/map-config` 读取 Key（因平台禁止绑定 `NUXT_PUBLIC_*` 密钥名）。
