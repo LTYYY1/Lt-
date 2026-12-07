@@ -37,7 +37,7 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
             <video :src="producer.videoUrl" controls playsinline />
           </template>
           <p v-else class="soft">
-            {{ producer.videoNote || '样例无稳定公共演示视频；上线前由运营补授权素材或外链。数据中 videoUrl 为空时保留说明位，不伪造实拍。' }}
+            {{ producer.videoNote || '样例无稳定公共演示视频；上线前由运营补授权素材或外链。暂无视频时保留说明位，不伪造实拍。' }}
           </p>
         </section>
 
@@ -56,7 +56,7 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
             {{ producer.location.precisionNote }}（{{ producer.location.lat }}, {{ producer.location.lng }} · {{ producer.location.precision }}）
           </p>
           <p class="muted small">
-            不根据地点文案猜测城市或跳转市级目录。目录入口请从物产页按 cityAdcode 进入。
+            不根据地点文案猜测城市或跳转市级目录。目录入口请从物产页按行政区进入。
           </p>
         </section>
 
@@ -75,7 +75,7 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
         <section class="panel card">
           <h3>关联物产</h3>
           <p class="muted small">
-            仅统计 SpecialtyProduct.producerIds 含本生产者的显式关系；不用 seed.products[] 反查。
+            仅展示已建立关联的物产。
           </p>
           <ul v-if="relatedProducts.length" class="list">
             <li v-for="item in relatedProducts" :key="item.id">
@@ -84,10 +84,10 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
           </ul>
           <div v-else class="empty" role="status">
             <strong>暂无关联物产</strong>
-            <span>当前辽宁 DEMO 物产 producerIds 均为空。</span>
+            <span>当前试点样例尚未建立物产关联。</span>
           </div>
           <p class="muted small" style="margin-top: 0.75rem">
-            独立媒体关联：{{ relatedMedia.length }} 条（本阶段为空）
+            相关影像资料：{{ relatedMedia.length }} 条（本阶段暂无）
           </p>
         </section>
       </aside>

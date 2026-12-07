@@ -21,11 +21,11 @@ const bySourceType = computed(() =>
     <h1>来源说明</h1>
     <p class="soft lead">
       本站为辽宁试点目录草稿。媒体荣誉称号 ≠ 官方认证；名录/地标状态 ≠ 生产者在产证明；季节参考 ≠ 可售库存。
-      运营三维独立：sourceType（来源）、recordStatus（发布状态）、dataMode（DEMO/PRODUCTION），禁止混为一个标签。
+      运营三维独立：来源、发布状态、数据模式，禁止混为一个标签。
     </p>
 
     <section class="panel card">
-      <h2>来源类型分布（物产 · sourceType）</h2>
+      <h2>来源类型分布（物产）</h2>
       <ul class="source-type-list">
         <li v-for="row in bySourceType" :key="row.type">
           <SourceTypeBadge :source-type="row.type" />

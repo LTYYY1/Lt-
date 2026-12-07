@@ -11,7 +11,7 @@ const label = computed(() => RECORD_STATUS_LABELS[props.status])
 </script>
 
 <template>
-  <span class="dim-badge" :class="[`rec-${status}`, { compact }]" :title="'发布状态（独立于来源类型与 dataMode）'">
+  <span class="dim-badge" :class="[`rec-${status}`, { compact }]" :title="'发布状态（独立于来源类型与数据模式）'">
     {{ label }}
   </span>
 </template>

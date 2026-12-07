@@ -12,7 +12,7 @@ function relatedProducts(producerId: string) {
     <h1>生产者</h1>
     <p class="soft lead">
       全部为样例/公开线索，UI 始终保留样例标签；不代表平台认证、已合作或可售证明。
-      关联物产只读 SpecialtyProduct.producerIds（与详情页同一规则）；不用 producers-seed.products[]。
+      仅展示已建立关联的物产，与详情页同一规则。
     </p>
 
     <div class="list">

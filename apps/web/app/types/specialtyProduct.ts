@@ -31,7 +31,7 @@ export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
 }
 
 export const SOURCE_TYPE_HINTS: Record<SourceType, string> = {
-  DEMO: '试点目录草稿来源标签；不等于发布状态或 dataMode',
+  DEMO: '试点目录草稿来源标签；不等于发布状态或数据模式',
   PUBLIC_SOURCE: '依据可外链公开资料整理，未经平台产地核验',
   PRODUCER_SUBMITTED: '生产者自述，平台尚未完成核验',
   PLATFORM_VERIFIED: '平台已完成对应核验流程（仍不等于质量担保）'

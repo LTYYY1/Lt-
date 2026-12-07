@@ -39,6 +39,17 @@ const levelHint = computed(() => {
   return '探索路径'
 })
 
+const LEVEL_LABELS: Record<string, string> = {
+  country: '全国',
+  province: '省级',
+  city: '市级',
+  county: '区县'
+}
+
+const levelLabel = computed(
+  () => LEVEL_LABELS[props.selection?.level || ''] || props.selection?.level || ''
+)
+
 const isCountyEmpty = computed(
   () =>
     props.selection?.level === 'county' &&
@@ -76,9 +87,9 @@ const isCountyEmpty = computed(
     <template v-else-if="selection.coverage === 'pilot'">
       <p class="tag-row">
         <span class="tag tag-pilot">试点已覆盖</span>
-        <span class="tag tag-demo">DEMO 草稿</span>
-        <span class="tag">{{ selection.level }}</span>
-        <span v-if="selection.adcode" class="tag muted-tag">adcode {{ selection.adcode }}</span>
+        <span class="tag tag-demo">样例草稿</span>
+        <span class="tag">{{ levelLabel }}</span>
+        <span v-if="selection.adcode" class="tag muted-tag">区划 {{ selection.adcode }}</span>
         <span v-if="categoryId !== 'all'" class="tag">筛选：{{ categoryId }}</span>
       </p>
       <p class="soft">
@@ -89,7 +100,7 @@ const isCountyEmpty = computed(
           市级入口：可继续点选区县。物产概览仅含本市目录草稿，非正式入驻数据。
         </template>
         <template v-else-if="selection.level === 'county'">
-          区县视图：物产概览严格按当前区县匹配；不以所属城市条目顶替。目录为 DEMO 草稿，非已核验入驻。
+          区县视图：物产概览严格按当前区县匹配；不以所属城市条目顶替。目录为样例草稿，非已核验入驻。
         </template>
         <template v-else>
           继续从物产库 / 产区页走向真实生产者，不展示虚构产量。
@@ -97,7 +108,7 @@ const isCountyEmpty = computed(
       </p>
 
       <div v-if="overviewProducts.length" class="overview">
-        <p class="overview-label">本区物产概览（按 adcode 筛选 · 非正式统计）</p>
+        <p class="overview-label">本区物产概览（按行政区划筛选 · 非正式统计）</p>
         <ul>
           <li v-for="item in overviewProducts" :key="item.id">
             <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
@@ -111,17 +122,17 @@ const isCountyEmpty = computed(
           </li>
         </ul>
         <p v-if="catalogMatchCount != null && catalogMatchCount > overviewProducts.length" class="note muted">
-          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（DEMO 草稿）。
+          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（样例草稿）。
         </p>
       </div>
       <div v-else-if="isCountyEmpty" class="soft empty" role="status">
-        <strong>该区县 DEMO 目录暂无条目</strong>
+        <strong>该区县样例目录暂无条目</strong>
         <span>
-          当前行政区（{{ selection.name }} / {{ selection.adcode }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
+          当前行政区（{{ selection.name }} / 区划 {{ selection.adcode }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
         </span>
       </div>
       <p v-else-if="catalogMatchCount === 0" class="soft empty">
-        当前筛选下暂无匹配 DEMO 草稿条目。
+        当前筛选下暂无匹配样例草稿条目。
       </p>
 
       <div class="actions">
@@ -158,8 +169,8 @@ const isCountyEmpty = computed(
     <template v-else>
       <p class="tag-row">
         <span class="tag">试点未覆盖</span>
-        <span class="tag tag-demo">DEMO</span>
-        <span class="tag">{{ selection.level }}</span>
+        <span class="tag tag-demo">样例</span>
+        <span class="tag">{{ levelLabel }}</span>
       </p>
       <p class="soft empty">
         该地暂无试点物产与生产者内容。可继续看行政区划骨架，但不虚构特产清单或正式统计——请先走辽宁试点路径。

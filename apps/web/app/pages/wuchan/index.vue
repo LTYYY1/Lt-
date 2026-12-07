@@ -34,8 +34,8 @@ const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
     <p class="eyebrow">特色物产 · 目录草稿</p>
     <h1>物产库</h1>
     <p class="soft lead">
-      共 {{ products.length }} 种辽宁 DEMO 物产。城市筛选按 cityAdcode 精确匹配；名称仅展示。
-      sourceType / recordStatus / dataMode 为三个独立维度。当前中国标准时间 {{ currentMonth }} 月。非正式统计。
+      共 {{ products.length }} 种辽宁试点样例物产。城市筛选按行政区划精确匹配；名称仅展示。
+      来源、发布状态、数据模式为三个独立维度。当前中国标准时间 {{ currentMonth }} 月。非正式统计。
     </p>
 
     <div class="filters card">
@@ -44,7 +44,7 @@ const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
         <input v-model="q" type="search" placeholder="名称 / 城市 / 县域" />
       </label>
       <label>
-        <span>城市（adcode）</span>
+        <span>城市</span>
         <select v-model="city">
           <option value="">全部城市</option>
           <option v-for="c in cities" :key="c" :value="c">
@@ -66,7 +66,7 @@ const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
     </div>
 
     <p class="cat-rail muted">
-      品类体系（辽宁 DEMO，可扩展）：
+      品类体系（辽宁试点样例，可扩展）：
       <span v-for="c in rootCategories" :key="c.id">{{ c.name }}</span>
     </p>
 

@@ -31,7 +31,7 @@ const isBareAdcode = Boolean(exactAdcode(raw) && knownAdcodes.has(exactAdcode(ra
 if (!resolvedAdcode) {
   throw createError({
     statusCode: 404,
-    statusMessage: '无效的行政区划代码或市级目录不存在（须为完整六位 adcode，或可识别的旧 slug）'
+    statusMessage: '这不是有效的行政区划代码。请使用完整的六位行政区划代码打开市级目录。'
   })
 }
 
@@ -56,18 +56,17 @@ useHead({ title: `${cityName || resolvedAdcode}目录 · 中国物产 · 辽宁�
 
 <template>
   <div class="container page">
-    <p class="eyebrow">市级目录入口 · 非真实产地页 · adcode {{ resolvedAdcode }}</p>
+    <p class="eyebrow">市级目录入口 · 非真实产地页 · 行政区划 {{ resolvedAdcode }}</p>
     <h1>{{ cityName || resolvedAdcode }}</h1>
     <p class="soft lead">
-      按市级 adcode <code>{{ resolvedAdcode }}</code> 精确筛选的 DEMO 物产目录（{{ list.length }} 条）。
-      本页<strong>不是</strong>真实产地业务页；真实产地只通过物产 <code>originIds</code> 关联。
-      旧 slug 路径会 301 到本 adcode 路由；不完整数字参数不会补零成其他区划。
+      根据行政区划查看物产：按市级区划代码 <code>{{ resolvedAdcode }}</code> 筛选的试点样例目录（{{ list.length }} 条）。
+      本页<strong>不是</strong>真实产地业务页；真实产地仅展示已建立关联的产地。
     </p>
     <div class="grid-products">
       <ProductCard v-for="item in list" :key="item.id" :product="item" />
     </div>
     <p v-if="!list.length" class="empty muted" role="status">
-      当前市级 adcode 下暂无 DEMO 物产条目。
+      当前市级区划下暂无样例物产条目。
     </p>
   </div>
 </template>

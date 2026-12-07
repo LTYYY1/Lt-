@@ -89,7 +89,7 @@ useHead({
           <p class="eyebrow">走进产地 · 辽宁试点</p>
           <h2>十四城探索入口</h2>
           <p class="soft section-lead">
-            城市入口按市级 adcode 打开 DEMO 目录（不是真实产地页）。真实产地 / 生产者只走物产上的显式关系字段。
+            根据行政区划查看物产：城市入口打开试点样例目录（不是真实产地页）。真实产地与生产者仅展示已建立关联的条目。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
@@ -102,7 +102,7 @@ useHead({
           :to="`/chandi/${item.adcode}`"
         >
           <strong>{{ item.city }}</strong>
-          <span>目录 {{ item.count }} 种 · adcode {{ item.adcode }}</span>
+          <span>目录 {{ item.count }} 种 · 区划 {{ item.adcode }}</span>
         </NuxtLink>
       </div>
     </section>

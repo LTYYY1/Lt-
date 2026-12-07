@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { SOURCE_TYPE_LABELS } from '../../types/specialtyProduct'
+
 const route = useRoute()
 const {
   getProduct,
@@ -37,9 +39,9 @@ function originPlace(slot: (typeof originSlots.value)[number]) {
 
 function originAdcodeLine(slot: (typeof originSlots.value)[number]) {
   const o = slot.origin
-  if (!o) return 'adcode 待补'
+  if (!o) return '行政区划代码待补'
   const parts = [o.provinceAdcode, o.cityAdcode, o.countyAdcode].filter(Boolean)
-  return parts.length ? parts.join(' / ') : 'adcode 待补'
+  return parts.length ? parts.join(' / ') : '行政区划代码待补'
 }
 
 if (!product.value) {
@@ -75,15 +77,15 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
           <figcaption class="muted">
             {{ fieldCover.caption || '产地影像' }}
             <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
-            · 媒体来源 {{ fieldCover.sourceType }}
+            · {{ SOURCE_TYPE_LABELS[fieldCover.sourceType] || '媒体来源待补' }}
           </figcaption>
         </figure>
         <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
           <div class="placeholder-plane">
             <strong>暂无产地实拍影像</strong>
-            <span>独立媒体实体尚无 MediaLink（entityType=product）。示意占位 · 非产地实拍 · 未用通用素材冒充。</span>
+            <span>示意占位 · 非产地实拍 · 未用通用素材冒充。仅展示与物产相关的影像资料。</span>
           </div>
-          <figcaption class="muted">media-seed 为空；仅 isFieldCapture=true 的关联媒体可作实拍封面</figcaption>
+          <figcaption class="muted">暂无符合要求的产地实拍封面</figcaption>
         </figure>
 
         <section class="panel card">
@@ -115,7 +117,7 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
               </dd>
             </div>
             <div>
-              <dt>行政区划（筛选主键 adcode）</dt>
+              <dt>行政区划</dt>
               <dd>
                 {{ product.provinceName }} / {{ product.cityName }}
                 <template v-if="product.countyName"> / {{ product.countyName }}</template>
@@ -153,12 +155,12 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
         <!-- 业务链：关联产地 -->
         <section class="panel card chain-section" id="origins">
           <h2>关联产地</h2>
-          <p class="section-lead muted">物产详情 → 关联产地。仅 originIds 显式关系；禁止用市级目录或其他区县物产填满。</p>
+          <p class="section-lead muted">物产详情 → 关联产地。仅展示已建立关联的产地；不会用市级目录或其他区县物产填满。</p>
           <div v-if="originSlots.length" class="slot-list">
             <article v-for="slot in originSlots" :key="slot.originId" class="slot">
               <header>
                 <strong>{{ slot.origin?.name || '产地名称待补' }}</strong>
-                <span class="tag">originId · {{ slot.originId }}</span>
+                <span class="tag">编号 · {{ slot.originId }}</span>
               </header>
               <dl class="facts compact">
                 <div>
@@ -166,7 +168,7 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
                   <dd>{{ originPlace(slot) }}</dd>
                 </div>
                 <div>
-                  <dt>adcode</dt>
+                  <dt>行政区划</dt>
                   <dd>{{ originAdcodeLine(slot) }}</dd>
                 </div>
                 <div>
@@ -174,23 +176,23 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
                   <dd>{{ slot.relationNote || '关系说明待补' }}</dd>
                 </div>
                 <div>
-                  <dt>影像位</dt>
-                  <dd v-if="slot.media.length">{{ slot.media.length }} 条关联媒体</dd>
-                  <dd v-else class="muted">影像位空 · 待补充（非库存示意图）</dd>
+                  <dt>影像资料</dt>
+                  <dd v-if="slot.media.length">{{ slot.media.length }} 条相关影像</dd>
+                  <dd v-else class="muted">影像待补充（非库存示意图）</dd>
                 </div>
               </dl>
             </article>
           </div>
           <div v-else class="empty" role="status">
             <strong>待补充</strong>
-            <span>originIds 为空。不会用上级城市目录或其他区县物产顶替。</span>
+            <span>尚未建立产地关联。不会用上级城市目录或其他区县物产顶替。</span>
           </div>
         </section>
 
         <!-- 业务链：关联生产者 -->
         <section class="panel card chain-section" id="producers">
           <h2>关联生产者</h2>
-          <p class="section-lead muted">关联产地 → 关联生产者。仅 producerIds；禁止样例农户反查。</p>
+          <p class="section-lead muted">关联产地 → 关联生产者。仅展示已关联的生产者。</p>
           <div v-if="producerSlots.length" class="slot-list">
             <article v-for="slot in producerSlots" :key="slot.producerId" class="slot">
               <header>
@@ -198,18 +200,18 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
                   {{ slot.producer.name }}
                 </NuxtLink>
                 <strong v-else>生产者档案待建</strong>
-                <span class="tag">producerId · {{ slot.producerId }}</span>
+                <span class="tag">编号 · {{ slot.producerId }}</span>
               </header>
               <p class="muted small">
-                影像位：
+                相关影像：
                 <template v-if="slot.media.length">{{ slot.media.length }} 条</template>
-                <template v-else>空</template>
+                <template v-else>暂无</template>
               </p>
             </article>
           </div>
           <div v-else class="empty" role="status">
             <strong>暂无关联生产者</strong>
-            <span>producerIds 为空。不使用 producers-seed 反查补空。</span>
+            <span>尚未建立生产者关联。</span>
           </div>
         </section>
       </div>
@@ -219,25 +221,25 @@ useHead({ title: `${product.value.name} · 中国物产 · 辽宁试点` })
           <h3>运营维度（独立）</h3>
           <dl class="facts">
             <div>
-              <dt>sourceType</dt>
+              <dt>来源</dt>
               <dd><SourceTypeBadge :source-type="product.sourceType" /></dd>
             </div>
             <div>
-              <dt>recordStatus</dt>
+              <dt>发布状态</dt>
               <dd><RecordStatusBadge :status="product.recordStatus" /></dd>
             </div>
             <div>
-              <dt>dataMode</dt>
+              <dt>数据模式</dt>
               <dd><DataModeBadge :mode="product.dataMode" /></dd>
             </div>
           </dl>
-          <p class="note muted">三者互不推导：DEMO 来源 ≠ 草稿状态 ≠ DEMO 模式。</p>
+          <p class="note muted">三者互不推导：来源标签 ≠ 发布状态 ≠ 数据模式。</p>
         </section>
 
         <section class="panel card">
           <h3>市级目录（非产地）</h3>
           <p class="admin-line muted">
-            展示归属 {{ placeLabel }} · 目录按 cityAdcode
+            展示归属 {{ placeLabel }} · 根据行政区划查看物产
           </p>
           <NuxtLink class="btn btn-outline" :to="`/chandi/${product.cityAdcode}`">
             打开市级目录 {{ product.cityAdcode }}
