@@ -7,7 +7,7 @@
 export const INTERACTION_STORAGE_KEY = 'zgwc:v1:interactions'
 
 export type InteractionMode = 'favorite' | 'follow'
-export type InteractionKind = 'product' | 'origin' | 'producer' | 'topic' | 'province'
+export type InteractionKind = 'product' | 'origin' | 'producer' | 'topic' | 'province' | 'base'
 
 export type InteractionItem = {
   mode: InteractionMode
@@ -24,7 +24,7 @@ export type StorageLike = {
 }
 
 const MODES: InteractionMode[] = ['favorite', 'follow']
-const KINDS: InteractionKind[] = ['product', 'origin', 'producer', 'topic', 'province']
+const KINDS: InteractionKind[] = ['product', 'origin', 'producer', 'topic', 'province', 'base']
 
 function isItem(value: unknown): value is InteractionItem {
   if (!value || typeof value !== 'object') return false

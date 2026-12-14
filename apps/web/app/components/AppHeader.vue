@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
+const { session } = useSession()
 
 const links: { to: string; label: string; match: (path: string) => boolean }[] = [
   {
@@ -60,7 +61,7 @@ watch(
           class="nav-link"
           :class="{ active: link.match(route.path) }"
         >
-          {{ link.label }}
+          {{ link.to === '/shoucang' && session.user ? session.user.displayName : link.label }}
         </NuxtLink>
       </nav>
     </div>

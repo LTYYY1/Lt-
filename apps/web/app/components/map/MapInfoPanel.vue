@@ -19,7 +19,7 @@ const props = defineProps<{
   catalogMatchCount: number | null
   viewLevel: string
   overviewProducts: OverviewProduct[]
-  origins?: { id: string; name: string; kind: string; demo?: boolean }[]
+  origins?: { id: string; name: string; kind: string; demo?: boolean; href?: string }[]
   originCatalogTo?: string
 }>()
 
@@ -145,10 +145,10 @@ const isCountyEmpty = computed(
       </p>
 
       <div class="overview">
-        <p class="overview-label">已发布产地（按当前行政区）</p>
+        <p class="overview-label">已发布产地与基地（按当前行政区）</p>
         <ul v-if="origins?.length">
           <li v-for="origin in origins" :key="origin.id">
-            <NuxtLink :to="`/chandi/origin/${origin.id}`">{{ origin.name }}</NuxtLink>
+            <NuxtLink :to="origin.href || `/chandi/origin/${origin.id}`">{{ origin.name }}</NuxtLink>
             <span class="muted"> · {{ origin.kind }}</span>
             <span v-if="origin.demo" class="tag tag-sample">演示样例</span>
           </li>

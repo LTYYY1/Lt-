@@ -8,7 +8,9 @@ const {
   topics,
   topicProducts,
   productsForTerm,
-  getProduct
+  getProduct,
+  editorial,
+  isShelved
 } = useNational()
 const { cityRows, productsForCityAdcode, producers, meta } = useCatalog()
 const { items: saved, loaded: savedLoaded, storageOk: savedStorageOk, ensureLoaded } = useInteractions()
@@ -18,7 +20,7 @@ const inSeason = computed(() => productsForTerm(timeline.current))
 
 const readable = computed(() =>
   allProducts
-    .filter((item) => hasReadableArchive(item))
+    .filter((item) => hasReadableArchive(item) && !isShelved(item.id))
     .sort((a, b) => {
       const ai = FIRST_BATCH_IDS.indexOf(a.id)
       const bi = FIRST_BATCH_IDS.indexOf(b.id)
@@ -36,6 +38,12 @@ const heroPhotos: Record<string, string> = {
 }
 const heroPicks = computed(() => (inSeasonReadable.value.length ? inSeasonReadable.value : readable.value).slice(0, 3))
 const weekPicks = computed(() => {
+  const features = (editorial.value?.homepage || []).filter((item) => item.enabled)
+  if (features.length) {
+    return features
+      .map((item) => getProduct(item.productId))
+      .filter((item): item is NonNullable<typeof item> => !!item && !isShelved(item.id))
+  }
   const shown = new Set(heroPicks.value.map((item) => item.id))
   return readable.value.filter((item) => !shown.has(item.id))
 })
@@ -277,7 +285,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
         </div>
         <NuxtLink class="btn btn-outline" to="/shoucang">打开我的收藏</NuxtLink>
       </div>
-      <p v-if="!savedLoaded" class="muted" aria-live="polite">正在读取本机收藏…</p>
+      <p v-if="!savedLoaded" class="muted" aria-live="polite">正在读取收藏…</p>
       <ul v-else-if="myFavorites.length" class="fav-list">
         <li v-for="f in myFavorites" :key="`${f.kind}:${f.id}`">
           <NuxtLink :to="f.href" class="chip">{{ f.label }}</NuxtLink>

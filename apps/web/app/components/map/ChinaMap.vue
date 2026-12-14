@@ -40,6 +40,8 @@ const { data: originIndex } = await useFetch('/api/origins', {
   query: { provinceAdcode: LIAONING_ADCODE },
   key: 'liaoning-public-origins'
 })
+const { data: baseIndex } = await useFetch('/api/v2/public/map-bases', { key: 'v2-map-bases' })
+const editorial = useState<{ shelf?: { productId: string; shelf: string }[] } | null>('v2-editorial', () => null)
 
 const mapEl = ref<HTMLElement | null>(null)
 const query = ref('')
@@ -68,11 +70,16 @@ const crumbs = computed<CrumbItem[]>(() =>
 )
 
 /** Adcode-primary specialty filter — county empty never falls back to parent city. */
-const filteredRegionProducts = computed(() =>
-  listProductsForSelection(products, selection.value, {
+const filteredRegionProducts = computed(() => {
+  const hidden = new Set(
+    (editorial.value?.shelf || [])
+      .filter((row) => row.shelf === 'off' || row.shelf === 'archived')
+      .map((row) => row.productId)
+  )
+  return listProductsForSelection(products, selection.value, {
     mapFilterGroup: categoryId.value
-  })
-)
+  }).filter((product) => !hidden.has(product.id))
+})
 
 const catalogMatchCount = computed(() => {
   if (!selection.value || selection.value.coverage !== 'pilot') return null
@@ -80,9 +87,14 @@ const catalogMatchCount = computed(() => {
 })
 
 const visibleOrigins = computed(() => {
-  const items = ((originIndex.value as { items?: Record<string, unknown>[] } | null)?.items || [])
-  if (!selection.value || selection.value.coverage !== 'pilot') return []
-  return items.filter((item) => originMatchesSelection(item, selection.value))
+  if (!selection.value) return []
+  const origins = ((originIndex.value as { items?: Record<string, unknown>[] } | null)?.items || [])
+  const originItems =
+    selection.value.coverage === 'pilot' ? origins.filter((item) => originMatchesSelection(item, selection.value)) : []
+  const bases = ((baseIndex.value as { items?: Record<string, unknown>[] } | null)?.items || []).filter((item) =>
+    originMatchesSelection(item, selection.value)
+  )
+  return [...originItems, ...bases]
 })
 
 const originCatalogTo = computed(() => {
@@ -445,8 +457,8 @@ async function initMap() {
   productLayer = attachProductLayer(AMap, map)
   productLayer.setData(filteredRegionProducts.value)
   originLayer = attachOriginLayer(AMap, map, {
-    onSelect(id: string) {
-      router.push(`/chandi/origin/${id}`)
+    onSelect(point) {
+      router.push(point.href || `/chandi/origin/${point.id}`)
     }
   })
   originLayer.setData(visibleOrigins.value)
