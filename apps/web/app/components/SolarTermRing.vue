@@ -52,6 +52,7 @@ const current = computed(() => props.terms.find((t) => t.name === props.currentN
       <g v-for="t in ordered" :key="t.name">
         <NuxtLink v-if="linked" :to="`/jieqi?term=${encodeURIComponent(t.name)}`" custom v-slot="{ href, navigate }">
           <a :href="href" :aria-label="`${t.name} ${t.month}月${t.day}日`" @click="navigate">
+            <line :x1="t.x" :y1="t.y" :x2="t.lx" :y2="t.ly" class="hit" />
             <circle :cx="t.x" :cy="t.y" :r="t.current ? 11 : 6" :fill="t.current ? '#a8501d' : t.color" />
             <text :x="t.lx" :y="t.ly" text-anchor="middle" dominant-baseline="middle" class="lab" :class="{ cur: t.current }">
               {{ t.name }}
@@ -96,6 +97,13 @@ svg {
 
 a {
   cursor: pointer;
+}
+
+.hit {
+  stroke: transparent;
+  stroke-width: 26;
+  stroke-linecap: round;
+  pointer-events: stroke;
 }
 
 .lab {
