@@ -5,6 +5,8 @@ import { randomBytes } from 'node:crypto'
 import {
   assertDisplayName,
   assertPassword,
+  bootstrapTokenFromEnv,
+  bootstrapTokenMatches,
   hashPassword,
   hashToken,
   newToken,
@@ -100,6 +102,19 @@ function textField(value, label, max = 4000, required = false) {
 
 function duplicate(error) {
   return error?.code === '23505' || /duplicate key|unique constraint/i.test(String(error?.message || ''))
+}
+
+function foreignKey(error) {
+  return error?.code === '23503' || /foreign key/i.test(String(error?.message || ''))
+}
+
+async function assertOrgOwnsBase(db, orgId, baseId) {
+  const row = await one(
+    db,
+    'select 1 as ok from base_org_membership where org_id = $1 and base_id = $2',
+    [orgId, baseId]
+  )
+  if (!row) fail(400, '这座基地不属于这个主体，不能这样关联。')
 }
 
 function statusAfterEdit(current) {
@@ -279,12 +294,27 @@ export async function requestPhoneChallenge(db, user) {
   }
 }
 
-export async function bootstrapAdmin(db, input) {
-  const existing = await one(db, `select user_id from platform_roles where role = 'admin' limit 1`)
-  if (existing) fail(409, '已经有运营账号。请直接登录，不能再从初始化入口创建。')
-  const created = await registerUser(db, input)
-  await db.query('insert into platform_roles (user_id, role) values ($1,$2)', [created.user.id, 'admin'])
-  return { token: created.token, user: await userById(db, created.user.id) }
+export async function bootstrapClosed(db) {
+  const row = await one(db, 'select singleton from platform_bootstrap where singleton = 1')
+  return Boolean(row)
+}
+
+export async function bootstrapAdmin(db, input, presentedToken) {
+  if (!bootstrapTokenFromEnv()) fail(403, '服务器还没有配置一次性初始化授权，入口不能使用。')
+  if (!bootstrapTokenMatches(presentedToken)) fail(403, '初始化授权不正确。')
+  return tx(db, async (tdb) => {
+    await tdb.query('select pg_advisory_xact_lock(21021102)')
+    if (await bootstrapClosed(tdb)) fail(410, '初始化已经完成，这个入口已永久关闭。')
+    const created = await registerUser(tdb, input)
+    await tdb.query('insert into platform_roles (user_id, role) values ($1,$2)', [created.user.id, 'admin'])
+    try {
+      await tdb.query('insert into platform_bootstrap (singleton, completed_by) values (1, $1)', [created.user.id])
+    } catch (error) {
+      if (duplicate(error)) fail(410, '初始化已经完成，这个入口已永久关闭。')
+      throw error
+    }
+    return { token: created.token, user: await userById(tdb, created.user.id) }
+  })
 }
 
 function placeOf(row) {
@@ -940,16 +970,18 @@ export async function submitOffering(db, user, id) {
 export async function linkOfferingBase(db, user, offeringId, input) {
   const offering = await offeringRowFor(db, user, offeringId)
   await assertBaseAccess(db, user, input.baseId)
+  await assertOrgOwnsBase(db, offering.org_id, input.baseId)
   const note = textField(input.note, '生产关系依据', 500, true)
   const id = nid('rel')
   try {
     await db.query(
-      `insert into offering_base_relations (id, offering_id, base_id, note, evidence, status, created_by)
-       values ($1,$2,$3,$4,$5,'draft',$6)`,
-      [id, offering.id, input.baseId, note, textField(input.evidence, '证据说明', 500), user.id]
+      `insert into offering_base_relations (id, offering_id, base_id, org_id, note, evidence, status, created_by)
+       values ($1,$2,$3,$4,$5,$6,'draft',$7)`,
+      [id, offering.id, input.baseId, offering.org_id, note, textField(input.evidence, '证据说明', 500), user.id]
     )
   } catch (error) {
     if (duplicate(error)) fail(409, '这条生产关系和这座基地已经在了')
+    if (foreignKey(error)) fail(400, '这座基地和这份产品资料不属于同一个主体，关系没有写入。')
     throw error
   }
   await addEvent(db, { entityType: 'relation', entityId: id, action: 'create', to: 'draft', actorId: user.id, opinion: note })
@@ -998,28 +1030,34 @@ export async function createRecord(db, user, input) {
   const offering = await offeringRowFor(db, user, input.offeringId)
   if (offering.org_id !== org.id) fail(404, '没有找到你能操作的这项资料')
   await assertBaseAccess(db, user, input.baseId)
+  await assertOrgOwnsBase(db, org.id, input.baseId)
   const stage = input.stage
   if (!STAGES.includes(stage)) fail(400, '请选择生产环节')
   const occurred = textField(input.occurredOn, '发生日期', 10, true)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(occurred)) fail(400, '日期请写成年-月-日')
   const id = nid('rec')
-  await db.query(
-    `insert into production_records (
-      id, org_id, base_id, offering_id, public_product_id, stage, occurred_on, note, is_test, status, submitted_by
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft',$10)`,
-    [
-      id,
-      org.id,
-      input.baseId,
-      offering.id,
-      offering.public_product_id,
-      stage,
-      occurred,
-      textField(input.note, '记录', 4000),
-      org.is_test,
-      user.id
-    ]
-  )
+  try {
+    await db.query(
+      `insert into production_records (
+        id, org_id, base_id, offering_id, public_product_id, stage, occurred_on, note, is_test, status, submitted_by
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft',$10)`,
+      [
+        id,
+        org.id,
+        input.baseId,
+        offering.id,
+        offering.public_product_id,
+        stage,
+        occurred,
+        textField(input.note, '记录', 4000),
+        org.is_test,
+        user.id
+      ]
+    )
+  } catch (error) {
+    if (foreignKey(error)) fail(400, '主体、产品资料和基地对不上，生产记录没有写入。')
+    throw error
+  }
   await addEvent(db, { entityType: 'record', entityId: id, action: 'create', to: 'draft', actorId: user.id })
   return getRecord(db, user, id)
 }
@@ -1096,29 +1134,37 @@ export async function createSupply(db, user, input) {
   await assertMember(db, user, org.id)
   const offering = await offeringRowFor(db, user, input.offeringId)
   if (offering.org_id !== org.id) fail(404, '没有找到你能操作的这项资料')
-  if (input.baseId) await assertBaseAccess(db, user, input.baseId)
+  if (input.baseId) {
+    await assertBaseAccess(db, user, input.baseId)
+    await assertOrgOwnsBase(db, org.id, input.baseId)
+  }
   const stock = input.stockState
   if (stock !== 'in_stock' && stock !== 'out_of_stock') fail(400, '请选择有货或无货')
   const id = nid('sup')
-  await db.query(
-    `insert into supply_listings (
-      id, org_id, offering_id, base_id, stock_state, quantity_note, available_until, public_contact, external_url, note, is_test, status, created_by
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'draft',$12)`,
-    [
-      id,
-      org.id,
-      offering.id,
-      input.baseId || null,
-      stock,
-      textField(input.quantityNote, '数量说明', 200),
-      dateOrNull(input.availableUntil),
-      textField(input.publicContact, '公开联系方式', 80),
-      cleanHttpUrl(input.externalUrl),
-      textField(input.note, '供应说明', 1000),
-      org.is_test,
-      user.id
-    ]
-  )
+  try {
+    await db.query(
+      `insert into supply_listings (
+        id, org_id, offering_id, base_id, stock_state, quantity_note, available_until, public_contact, external_url, note, is_test, status, created_by
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'draft',$12)`,
+      [
+        id,
+        org.id,
+        offering.id,
+        input.baseId || null,
+        stock,
+        textField(input.quantityNote, '数量说明', 200),
+        dateOrNull(input.availableUntil),
+        textField(input.publicContact, '公开联系方式', 80),
+        cleanHttpUrl(input.externalUrl),
+        textField(input.note, '供应说明', 1000),
+        org.is_test,
+        user.id
+      ]
+    )
+  } catch (error) {
+    if (foreignKey(error)) fail(400, '主体、产品资料和基地对不上，供应没有写入。')
+    throw error
+  }
   await addEvent(db, { entityType: 'supply', entityId: id, action: 'create', to: 'draft', actorId: user.id })
   return getSupply(db, user, id)
 }

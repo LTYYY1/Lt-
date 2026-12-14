@@ -63,3 +63,22 @@ export function sessionExpiry(now = new Date()) {
 }
 
 export const SESSION_COOKIE = 'lt_session'
+export const BOOTSTRAP_HEADER = 'x-platform-bootstrap-token'
+
+/** Server-only. Read at call time so a build cannot inline an empty value. Never log the result. */
+export function bootstrapTokenFromEnv() {
+  return String(process.env['PLATFORM_BOOTSTRAP_TOKEN'] || '')
+}
+
+export function bootstrapTokenMatches(presented) {
+  const expected = bootstrapTokenFromEnv()
+  const given = String(presented || '')
+  if (!expected || !given) return false
+  const left = Buffer.from(expected)
+  const right = Buffer.from(given)
+  if (left.length !== right.length) {
+    timingSafeEqual(left, left)
+    return false
+  }
+  return timingSafeEqual(left, right)
+}

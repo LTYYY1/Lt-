@@ -55,7 +55,7 @@ pnpm dev
 # http://127.0.0.1:3000
 ```
 
-消费者登录在 `/denglu`。生产者工作台在 `/gongzuo`。运营后台在 `/yunying`，第一个运营账号只在还没有运营账号时从 `/yunying/chushi` 创建。
+消费者登录在 `/denglu`。生产者工作台在 `/gongzuo`。运营后台在 `/yunying`。第一个运营账号要先在服务器环境配置 `PLATFORM_BOOTSTRAP_TOKEN`，再从 `/yunying/chushi` 提交同一次授权。成功后该接口永久关闭。不要把这个值写进仓库。
 
 ## Setup
 

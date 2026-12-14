@@ -1,6 +1,6 @@
-import { createError, deleteCookie, getCookie, getQuery, readBody, setCookie, setResponseStatus } from 'h3'
+import { createError, deleteCookie, getCookie, getHeader, getQuery, readBody, setCookie, setResponseStatus } from 'h3'
 import { getDb } from '../../origin/bootstrap.mjs'
-import { SESSION_COOKIE } from '../../platform/auth.mjs'
+import { BOOTSTRAP_HEADER, SESSION_COOKIE } from '../../platform/auth.mjs'
 import { dispatch } from '../../platform/dispatch.mjs'
 
 function cookieOptions() {
@@ -25,7 +25,8 @@ export default defineEventHandler(async (event) => {
       path,
       query: getQuery(event),
       body: body || {},
-      token: getCookie(event, SESSION_COOKIE) || ''
+      token: getCookie(event, SESSION_COOKIE) || '',
+      bootstrapToken: getHeader(event, BOOTSTRAP_HEADER) || ''
     })
     if (result.clearToken) deleteCookie(event, SESSION_COOKIE, { path: '/' })
     if (result.token) setCookie(event, SESSION_COOKIE, result.token, cookieOptions())

@@ -3,23 +3,27 @@ import { v2Error, useSession } from '../../composables/useSession'
 
 const { refresh } = useSession()
 const ready = ref(false)
-const exists = ref(false)
+const closed = ref(false)
+const authorization = ref('')
 const displayName = ref('')
 const phone = ref('')
 const password = ref('')
 const message = ref('')
 
 onMounted(async () => {
-  const me = await $fetch<{ adminExists: boolean }>('/api/v2/auth/me')
-  exists.value = me.adminExists
+  const me = await $fetch<{ bootstrapClosed: boolean }>('/api/v2/auth/me')
+  closed.value = Boolean(me.bootstrapClosed)
   ready.value = true
 })
 
 async function submit() {
   message.value = ''
+  const presented = authorization.value
+  authorization.value = ''
   try {
     await $fetch('/api/v2/bootstrap-admin', {
       method: 'POST',
+      headers: { 'x-platform-bootstrap-token': presented },
       body: { displayName: displayName.value, phone: phone.value, password: password.value }
     })
     await refresh()
@@ -37,12 +41,15 @@ useHead({ title: '初始化运营账号 · 中国物产' })
     <p class="eyebrow">运营</p>
     <h1>第一个运营账号</h1>
     <p v-if="!ready" class="muted">正在确认…</p>
-    <p v-else-if="exists">已经有运营账号。请直接登录，这个入口不会再创建。</p>
+    <p v-else-if="closed">初始化已经完成。这个入口已永久关闭，请直接登录。页面藏起来也不能再创建。</p>
     <form v-else class="card stack" @submit.prevent="submit">
-      <p class="muted">只在还没有任何运营账号时可以使用一次。不会预置口令。</p>
+      <p class="muted">
+        需要服务器环境里事先配置的一次性授权。授权不会写在页面或仓库里。成功之后，这个接口会永久关闭，不能再次使用。
+      </p>
+      <label><span>一次性初始化授权</span><input v-model="authorization" type="password" autocomplete="off" required /></label>
       <label><span>称呼</span><input v-model="displayName" required /></label>
       <label><span>手机号</span><input v-model="phone" required /></label>
-      <label><span>密码</span><input v-model="password" type="password" required minlength="8" /></label>
+      <label><span>密码</span><input v-model="password" type="password" autocomplete="new-password" required minlength="8" /></label>
       <button class="btn btn-primary" type="submit">创建并进入后台</button>
       <p v-if="message" role="alert">{{ message }}</p>
     </form>

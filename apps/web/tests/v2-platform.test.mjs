@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,10 +40,10 @@ function catalogHash() {
   return createHash('sha256').update(readFileSync(catalogPath)).digest('hex')
 }
 
-async function as(db, token, method, path, body) {
+async function as(db, token, method, path, body, extra = {}) {
   const [pathname, search = ''] = path.split('?')
   const query = Object.fromEntries(new URLSearchParams(search))
-  return dispatch(db, { method, path: pathname, body, token, query })
+  return dispatch(db, { method, path: pathname, body, token, query, bootstrapToken: extra.bootstrapToken || '' })
 }
 
 async function publish(db, adminToken, entityType, entityId) {
@@ -60,15 +60,42 @@ async function publish(db, adminToken, entityType, entityId) {
 test('eight business flows, isolation, and lifecycle stay on explicit records', async () => {
   const ctx = await tempDb()
   const beforeCatalog = catalogHash()
+  const previousBootstrap = process.env['PLATFORM_BOOTSTRAP_TOKEN']
+  const bootstrapToken = randomBytes(24).toString('hex')
+  process.env['PLATFORM_BOOTSTRAP_TOKEN'] = bootstrapToken
   try {
-    const admin = await as(ctx.db, '', 'POST', '/bootstrap-admin', {
-      phone: '13800001001',
-      password: 'test-pass-1',
-      displayName: '测试运营'
-    })
     await assert.rejects(
-      () => as(ctx.db, '', 'POST', '/bootstrap-admin', { phone: '13800001009', password: 'test-pass-1', displayName: '另一个' }),
-      /已经有运营账号/
+      () =>
+        as(ctx.db, '', 'POST', '/bootstrap-admin', {
+          phone: '13800001001',
+          password: 'test-pass-1',
+          displayName: '测试运营'
+        }),
+      /初始化授权不正确/
+    )
+    const admin = await as(
+      ctx.db,
+      '',
+      'POST',
+      '/bootstrap-admin',
+      {
+        phone: '13800001001',
+        password: 'test-pass-1',
+        displayName: '测试运营'
+      },
+      { bootstrapToken }
+    )
+    await assert.rejects(
+      () =>
+        as(
+          ctx.db,
+          '',
+          'POST',
+          '/bootstrap-admin',
+          { phone: '13800001009', password: 'test-pass-1', displayName: '另一个' },
+          { bootstrapToken }
+        ),
+      /永久关闭/
     )
     const adminToken = admin.token
     assert.ok(adminToken)
@@ -565,6 +592,8 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     }
     throw error
   } finally {
+    if (previousBootstrap == null) delete process.env['PLATFORM_BOOTSTRAP_TOKEN']
+    else process.env['PLATFORM_BOOTSTRAP_TOKEN'] = previousBootstrap
     await ctx.close()
   }
 })

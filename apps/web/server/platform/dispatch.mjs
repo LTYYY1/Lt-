@@ -8,6 +8,7 @@ import {
   addOrgMember,
   addSeasonWindow,
   bootstrapAdmin,
+  bootstrapClosed,
   catalogChoices,
   changePassword,
   closeReport,
@@ -112,7 +113,7 @@ export async function dispatch(db, req) {
     return { clearToken: true, body: { ok: true } }
   }
   if (method === 'GET' && path === '/auth/me') {
-    return { body: { user, adminExists: await hasAdmin(db) } }
+    return { body: { user, adminExists: await hasAdmin(db), bootstrapClosed: await bootstrapClosed(db) } }
   }
   if (method === 'POST' && path === '/auth/password') {
     const result = await changePassword(db, user, body, req.token)
@@ -121,7 +122,7 @@ export async function dispatch(db, req) {
   if (method === 'PATCH' && path === '/auth/profile') return { body: await updateProfile(db, user, body) }
   if (method === 'POST' && path === '/auth/phone-challenge') return { body: await requestPhoneChallenge(db, user) }
   if (method === 'POST' && path === '/bootstrap-admin') {
-    const result = await bootstrapAdmin(db, body)
+    const result = await bootstrapAdmin(db, body, req.bootstrapToken)
     return { token: result.token, body: { user: result.user } }
   }
 
