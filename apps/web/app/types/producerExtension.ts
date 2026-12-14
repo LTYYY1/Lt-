@@ -17,9 +17,16 @@ export type ProducerClientChannel = (typeof PRODUCER_CLIENT_CHANNELS)[number]
 export const PRODUCTION_STAGES = [
   'preparation',
   'sowing',
+  'seedling',
+  'fertilizing',
+  'pruning',
+  'flowering',
+  'fruiting',
   'growing',
   'management',
+  'ripening',
   'harvest',
+  'picking',
   'processing',
   'packing',
   'other'
@@ -28,10 +35,17 @@ export type ProductionStage = (typeof PRODUCTION_STAGES)[number]
 
 export const PRODUCTION_STAGE_LABELS: Record<ProductionStage, string> = {
   preparation: '备耕',
-  sowing: '播种 / 栽种',
+  sowing: '播种',
+  seedling: '育苗',
+  fertilizing: '施肥',
+  pruning: '修枝',
+  flowering: '开花',
+  fruiting: '结果',
   growing: '生长',
   management: '田间管理',
+  ripening: '成熟',
   harvest: '采收',
+  picking: '采摘',
   processing: '加工',
   packing: '包装',
   other: '其他'

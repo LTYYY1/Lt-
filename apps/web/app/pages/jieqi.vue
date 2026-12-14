@@ -5,7 +5,7 @@ import { hasReadableArchive } from '../utils/featuredArchives'
 
 const route = useRoute()
 const router = useRouter()
-const { timeline, productsForTerm, termMonths } = useNational()
+const { timeline, productsForTerm, termMonths, editorial } = useNational()
 
 const terms = timeline.yearTerms
 const selectedName = computed(() => {
@@ -49,6 +49,9 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
       辽宁试点的月份表在
       <NuxtLink to="/jijie">物产日历</NuxtLink>
       ，和这里的二十四节气不是同一张表。
+      <template v-if="editorial?.windows?.length">
+        另外记下的地区、品种或年份月份会一起参与筛选，不会被全国参考月份盖掉。
+      </template>
     </p>
 
     <div class="layout">

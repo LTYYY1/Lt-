@@ -2,6 +2,10 @@
 import { LIAONING_ADCODE } from '../services/map/MapDataService'
 
 const { byMonth, currentMonth } = useCatalog()
+const { editorial, getProduct } = useNational()
+const regional = computed(() =>
+  (editorial.value?.windows || []).filter((window) => String(window.regionAdcode || '').startsWith('21'))
+)
 const months = Array.from({ length: 12 }, (_, i) => i + 1)
 
 function preview(month: number) {
@@ -22,7 +26,17 @@ function preview(month: number) {
         这是辽宁试点留下的物产日历，按公历月份列出试点目录里的产季参考。它不是全国二十四节气。节气页在
         <NuxtLink to="/jieqi">节气时令</NuxtLink>
         。当前中国标准时间是 {{ currentMonth }} 月。格子里的名字多数仍是目录草稿，不能当成当月有货。
+        如果某条物产另外有辽宁地区、品种或年份的月份，会标在对应格子下面，不拿全国月份代替。
       </p>
+      <ul v-if="regional.length" class="regional">
+        <li v-for="window in regional" :key="window.id">
+          <NuxtLink :to="`/wuchan/${window.productId}`">{{ getProduct(window.productId)?.name || '物产' }}</NuxtLink>
+          · {{ window.regionName || '辽宁' }}
+          <template v-if="window.variety"> · {{ window.variety }}</template>
+          <template v-if="window.year"> · {{ window.year }} 年</template>
+          · {{ window.months.join('、') }} 月
+        </li>
+      </ul>
 
       <div class="calendar">
         <article

@@ -11,15 +11,15 @@ const props = defineProps<{
   variant?: 'icon' | 'text'
 }>()
 
-const { isSaved, toggle, loaded, storageOk } = useInteractions()
+const { isSaved, toggle, loaded, storageOk, accountBacked } = useInteractions()
 const saved = computed(() => loaded.value && isSaved(props.mode, props.kind, props.id))
 const verb = computed(() => (props.mode === 'favorite' ? '收藏' : '关注'))
 const text = computed(() => (saved.value ? `已${verb.value}` : verb.value))
-const title = computed(() =>
-  storageOk.value
-    ? `${verb.value}只保存在本机浏览器，不登录、不同步`
-    : '本机存储不可用，无法保存'
-)
+const title = computed(() => {
+  if (!storageOk.value) return '这台浏览器存不下，登录后可以记到账号里'
+  if (accountBacked.value) return `已登录，${verb.value}记在账号里，换设备还能看到`
+  return `还没登录，${verb.value}只留在这台浏览器`
+})
 
 function onClick(event: MouseEvent) {
   event.preventDefault()

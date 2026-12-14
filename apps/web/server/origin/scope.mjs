@@ -48,6 +48,7 @@ export function toOriginMapPoints(items) {
       lng,
       lat,
       crs: 'GCJ-02',
+      href: item.href || `/chandi/origin/${item.id}`,
       demo: Boolean(item.demo || item.dataMode === 'DEMO' || item.sourceType === 'DEMO')
     })
   }

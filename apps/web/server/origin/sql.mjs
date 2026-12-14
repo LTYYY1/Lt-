@@ -27,19 +27,23 @@ export function storageReport() {
     return {
       driver: 'postgres',
       media: 'database',
+      platformMedia: 'filesystem',
       survivesRestart: true,
       survivesRedeploy: true,
+      platformMediaSurvivesRedeploy: false,
       summary:
-        '正式数据在发布平台提供的 Postgres（DATABASE_URL）里。产地、区域归属、物产关联和上传的媒体字节都在这个库中。容器磁盘不保存这些内容，所以重新部署后仍然在。'
+        '业务表在发布平台提供的 Postgres（DATABASE_URL）里，产地档案的旧媒体字节仍在库内。V2 的图片和视频只在数据库存元数据，文件放在媒体目录，不把大文件写入数据库。当前没有对象存储，这些文件不会随重新部署保留。生产库本身尚未在本环境验证。'
     }
   }
   return {
     driver: 'pglite-file',
     media: 'database',
+    platformMedia: 'filesystem',
     survivesRestart: true,
     survivesRedeploy: false,
+    platformMediaSurvivesRedeploy: false,
     summary:
-      '当前进程没有 DATABASE_URL，所以用本机文件库暂存，媒体字节也在这个库里，重启进程后还在。这只用于本地开发。发布到应用平台后会改走 Postgres，重新部署不会靠容器里的文件。'
+      '当前进程没有 DATABASE_URL，所以用本机文件库暂存业务数据，重启进程后还在。这不是正式生产库。产地档案的旧媒体字节在这个库里；V2 的图片和视频在旁边的媒体目录，不写入数据库。重新部署不会保留这套本地文件。'
   }
 }
 
@@ -50,28 +54,64 @@ async function migrationFiles(dir) {
 export async function openPgliteRunner(directory) {
   await mkdir(directory, { recursive: true })
   const db = new PGlite(directory)
-  const runner = {
-    kind: 'pglite-file',
+  let tail = Promise.resolve()
+  function enqueue(task) {
+    const run = tail.then(task, task)
+    tail = run.then(
+      () => {},
+      () => {}
+    )
+    return run
+  }
+  const direct = {
     async query(text, params = []) {
       const result = await db.query(text, params)
       return result.rows
     },
     async exec(text) {
       await db.exec(text)
+    }
+  }
+  const runner = {
+    kind: 'pglite-file',
+    query(text, params = []) {
+      return enqueue(() => direct.query(text, params))
     },
-    async migrate(dir = migrationsDir) {
-      await db.exec(
-        'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())'
-      )
-      const done = new Set((await runner.query('select name from schema_migrations')).map((row) => row.name))
-      for (const file of await migrationFiles(dir)) {
-        if (done.has(file)) continue
-        const sql = await readFile(join(dir, file), 'utf8')
+    exec(text) {
+      return enqueue(() => direct.exec(text))
+    },
+    migrate(dir = migrationsDir) {
+      return enqueue(async () => {
+        await db.exec(
+          'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())'
+        )
+        const done = new Set((await direct.query('select name from schema_migrations')).map((row) => row.name))
+        for (const file of await migrationFiles(dir)) {
+          if (done.has(file)) continue
+          const sql = await readFile(join(dir, file), 'utf8')
+          await db.exec('BEGIN')
+          try {
+            await db.exec(sql)
+            await db.query('insert into schema_migrations (name) values ($1)', [file])
+            await db.exec('COMMIT')
+          } catch (error) {
+            try {
+              await db.exec('ROLLBACK')
+            } catch {
+              /* already aborted */
+            }
+            throw error
+          }
+        }
+      })
+    },
+    transaction(fn) {
+      return enqueue(async () => {
         await db.exec('BEGIN')
         try {
-          await db.exec(sql)
-          await db.query('insert into schema_migrations (name) values ($1)', [file])
+          const result = await fn(direct)
           await db.exec('COMMIT')
+          return result
         } catch (error) {
           try {
             await db.exec('ROLLBACK')
@@ -80,10 +120,10 @@ export async function openPgliteRunner(directory) {
           }
           throw error
         }
-      }
+      })
     },
-    async close() {
-      await db.close()
+    close() {
+      return enqueue(() => db.close())
     }
   }
   return runner
@@ -127,6 +167,34 @@ export function openPgRunner(connectionString) {
         }
       } finally {
         await client.end()
+      }
+    },
+    async transaction(fn) {
+      const client = await pool.connect()
+      const tx = {
+        kind: 'postgres',
+        async query(text, params = []) {
+          const result = await client.query(text, params)
+          return result.rows
+        },
+        async exec(text) {
+          await client.query(text)
+        }
+      }
+      try {
+        await client.query('BEGIN')
+        const result = await fn(tx)
+        await client.query('COMMIT')
+        return result
+      } catch (error) {
+        try {
+          await client.query('ROLLBACK')
+        } catch {
+          /* already aborted */
+        }
+        throw error
+      } finally {
+        client.release()
       }
     },
     async close() {
