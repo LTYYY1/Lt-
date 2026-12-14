@@ -1,25 +1,34 @@
 <script setup lang="ts">
-import { SOURCE_TYPE_LABELS } from '../../types/specialtyProduct'
+import {
+  SOURCE_TYPE_LABELS,
+  SOURCE_TYPE_CONSUMER_LABELS,
+  RECORD_STATUS_LABELS
+} from '../../types/specialtyProduct'
+import { seasonSummaryText } from '../../utils/seasonText'
+import { termWindowFor } from '../../utils/solarTerms'
 import { visibleOriginChain } from '../../../server/origin/scope.mjs'
 
 const route = useRoute()
 const {
-  getProduct,
+  getProduct: getPilotProduct,
   producerSlotsForProduct,
   productFieldCover
 } = useCatalog()
+const { getProduct, relatedAcrossProvinces, topicsForProduct, timeline } = useNational()
 
 const productId = computed(() => String(route.params.id || ''))
 const product = computed(() => getProduct(productId.value))
+const hasPilotRecord = computed(() => !!getPilotProduct(productId.value))
+
 const { data: originChain, error: originChainError, status: originStatus } = await useFetch(
   () => `/api/origins/by-product/${productId.value}`,
-  { watch: [productId] }
+  { watch: [productId], immediate: hasPilotRecord.value }
 )
 const currentOriginChain = computed(() =>
   visibleOriginChain(originChain.value, productId.value, originStatus.value === 'pending')
 )
 const producerSlots = computed(() =>
-  product.value ? producerSlotsForProduct(product.value) : []
+  product.value && hasPilotRecord.value ? producerSlotsForProduct(product.value) : []
 )
 const fieldCover = computed(() =>
   product.value ? productFieldCover(product.value.id) : null
@@ -30,41 +39,30 @@ const placeLabel = computed(() => {
   return `${product.value.cityName}${product.value.countyName ? ` · ${product.value.countyName}` : ''}`
 })
 
-const seasonText = computed(() => {
-  if (!product.value?.seasonMonths?.length) return ''
-  return `${product.value.seasonMonths.join('、')} 月`
+const seasonText = computed(() =>
+  product.value ? seasonSummaryText(product.value.seasonMonths, product.value.seasonStatus) : ''
+)
+
+const statusText = computed(() => {
+  const status = product.value?.recordStatus
+  if (!status) return ''
+  return status === 'draft' ? '资料整理中' : RECORD_STATUS_LABELS[status].replace('状态 · ', '')
 })
 
-const seasonStatusText = computed(() => {
-  if (!product.value) return ''
-  if (product.value.seasonStatus === 'sourced') return '有公开来源可循'
-  if (product.value.seasonStatus === 'estimated') return '仍待核验'
-  return '季节尚未核验'
-})
-
-/** Compose intro only from existing fields when seed summary is placeholder. */
 const productIntro = computed(() => {
   const p = product.value
   if (!p) return ''
   if (p.summary && p.summary !== '资料待补') return p.summary
-
   const parts: string[] = []
-  parts.push(`${p.name}属于「${p.categoryPath}」，产自${p.provinceName}${placeLabel.value}。`)
+  parts.push(`${p.name}属于「${p.categoryPath.replace(/·/g, ' / ')}」，产自${p.provinceName}${placeLabel.value}。`)
   if (p.variety) parts.push(`主要品种记载为${p.variety}。`)
   else parts.push('具体品种仍待补充。')
-  if (p.seasonMonths?.length) {
-    parts.push(
-      `季节参考约在${p.seasonMonths.join('、')}月（${seasonStatusText.value}；仅供发现，不等于某位生产者当前可售）。`
-    )
-  } else {
-    parts.push('季节参考仍待补充。')
-  }
   return parts.join('')
 })
 
 const showPendingDetailNote = computed(() => {
   const d = product.value?.detail || ''
-  return !d || d.startsWith('更完整的介绍仍在整理') || d.startsWith('详情待补')
+  return !d || d.startsWith('更完整的介绍仍在整理') || d.startsWith('详情待补') || d.startsWith('更完整')
 })
 
 const productDetailBody = computed(() => {
@@ -75,43 +73,66 @@ const productDetailBody = computed(() => {
   return p.detail
 })
 
+const relatedElsewhere = computed(() => (product.value ? relatedAcrossProvinces(product.value, 4) : []))
+const topics = computed(() => (product.value ? topicsForProduct(product.value.id) : []))
+
+const overlappingTerms = computed(() => {
+  const p = product.value
+  if (!p || p.seasonStatus === 'unknown' || !p.seasonMonths.length) return []
+  return timeline.yearTerms.filter((t) => {
+    const w = termWindowFor(t.name, t.year)
+    return !!w && w.months.some((m) => p.seasonMonths.includes(m))
+  })
+})
+
 if (import.meta.server && !product.value) {
   throw createError({ statusCode: 404, statusMessage: '物产不存在' })
 }
 
 useHead({
-  title: () => (product.value ? `${product.value.name} · 中国物产 · 辽宁试点` : '物产不存在')
+  title: () => (product.value ? `${product.value.name} · ${product.value.provinceName} · 中国物产` : '物产不存在')
 })
 </script>
 
 <template>
   <div v-if="!product" class="container page">
     <h1>物产不存在</h1>
-    <p class="muted">没有这条物产。可以回到物产库继续看。</p>
-    <NuxtLink class="btn btn-outline" to="/wuchan">回到物产库</NuxtLink>
+    <p class="muted">没有这条物产。可以回到发现物产继续看。</p>
+    <NuxtLink class="btn btn-outline" to="/wuchan">回到发现物产</NuxtLink>
   </div>
   <div v-else class="container page">
-    <p class="eyebrow">特色物产 · {{ product.provinceName }} · {{ placeLabel }}</p>
-    <h1>{{ product.name }}</h1>
-    <div class="badges">
-      <SeasonBadge :product="product" />
-    </div>
+    <nav class="crumb muted" aria-label="路径">
+      <NuxtLink to="/wuchan">发现物产</NuxtLink>
+      <span aria-hidden="true">/</span>
+      <NuxtLink :to="`/shengfen/${product.provinceAdcode}`">{{ product.provinceName }}</NuxtLink>
+    </nav>
 
-    <p class="chain muted" aria-label="发现路径">
-      <span class="chain-on">认识物产</span>
-      <span aria-hidden="true">→</span>
-      <span>了解产地</span>
-      <span aria-hidden="true">→</span>
-      <span>走近生产者</span>
+    <header class="head">
+      <div>
+        <p class="eyebrow">{{ product.provinceName }} · {{ placeLabel }}</p>
+        <h1>{{ product.name }}</h1>
+        <div class="pills">
+          <span class="tag">{{ product.categoryPath.replace(/·/g, ' / ') }}</span>
+          <span class="tag tag-season">{{ seasonText }}</span>
+          <span class="tag tag-sample">{{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}</span>
+          <span class="tag">{{ statusText }}</span>
+        </div>
+      </div>
+      <div class="actions">
+        <SaveButton mode="favorite" kind="product" :id="product.id" :label="product.name" :href="`/wuchan/${product.id}`" variant="text" />
+        <ShareButton :title="product.name" :href="`/wuchan/${product.id}`" />
+      </div>
+    </header>
+    <p class="local-note">收藏只保存在本机浏览器，不登录、不同步。</p>
+
+    <p v-if="product.sourceType === 'DEMO'" class="banner" role="note">
+      这是一条编辑选录的样例：产区与产季是公开常识性的参考，尚未逐条核实，也不代表任何生产者现在在产或有货。
     </p>
 
     <div class="layout">
       <div class="main">
         <figure v-if="fieldCover" class="cover card">
-          <img
-            :src="fieldCover.mediaUrl"
-            :alt="fieldCover.caption || `${product.name}产地影像`"
-          />
+          <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" />
           <figcaption class="muted">
             {{ fieldCover.caption || '产地影像' }}
             <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
@@ -121,17 +142,21 @@ useHead({
         <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
           <div class="placeholder-plane">
             <strong>暂无产地实拍</strong>
-            <span>还没有与本条物产关联的产地实拍。占位仅作示意，不会用通用图冒充田间影像。</span>
+            <span>还没有与这项物产关联的产地实拍。我们不会用通用图片冒充田间影像。</span>
           </div>
-          <figcaption class="muted">真实产地影像会随内容积累逐步补齐</figcaption>
         </figure>
 
         <section class="panel card">
-          <h2>这是什么物产</h2>
+          <h2>关于这项物产</h2>
+          <p class="soft">{{ productIntro }}</p>
+          <p v-if="productDetailBody" class="detail">{{ productDetailBody }}</p>
+          <p v-else class="detail muted">
+            更完整的风味、工艺与田间故事仍在整理。我们只写已经核实或已收录的公开材料，不会为了填满页面而编造。
+          </p>
           <dl class="facts">
             <div>
               <dt>品类</dt>
-              <dd>{{ product.categoryPath }}（{{ product.categoryName }}）</dd>
+              <dd>{{ product.categoryPath.replace(/·/g, ' / ') }}</dd>
             </div>
             <div>
               <dt>品种</dt>
@@ -139,38 +164,17 @@ useHead({
               <dd v-else class="muted">仍待补充</dd>
             </div>
             <div>
-              <dt>季节参考</dt>
+              <dt>产区</dt>
               <dd>
-                <template v-if="seasonText">{{ seasonText }}</template>
-                <template v-else>仍待补充</template>
-                <span v-if="seasonText" class="muted"> · {{ seasonStatusText }}</span>
+                {{ product.provinceName }} · {{ product.cityName }}<template v-if="product.countyName"> · {{ product.countyName }}</template>
               </dd>
             </div>
             <div>
-              <dt>产地归属</dt>
-              <dd>
-                {{ product.provinceName }} / {{ product.cityName }}
-                <template v-if="product.countyName"> / {{ product.countyName }}</template>
-                <span class="muted">
-                  · 区划 {{ product.provinceAdcode }} / {{ product.cityAdcode }}
-                  <template v-if="product.countyAdcode"> / {{ product.countyAdcode }}</template>
-                  <template v-else> / 区县尚未挂接</template>
-                </span>
-              </dd>
+              <dt>产季</dt>
+              <dd>{{ seasonText }}</dd>
             </div>
           </dl>
-          <p class="note muted">季节参考帮助你发现时令，不代表某位生产者手里现在有货。</p>
-        </section>
-
-        <section class="panel card">
-          <h2>物产介绍</h2>
-          <p class="soft">{{ productIntro }}</p>
-          <p v-if="productDetailBody" class="detail">
-            {{ productDetailBody }}
-          </p>
-          <p v-else-if="showPendingDetailNote" class="detail muted">
-            更完整的风味、工艺与田间故事仍在整理。我们只会写进已经核实或已收录的公开材料，不会为了填满页面而编造。
-          </p>
+          <p class="note muted">产季帮你发现时令，不代表某位生产者手里现在有货。</p>
           <p
             v-if="product.catalogNotes && product.catalogNotes !== product.detail && product.catalogNotes !== product.summary"
             class="notes"
@@ -180,41 +184,54 @@ useHead({
           </p>
         </section>
 
+        <section v-if="overlappingTerms.length" class="panel card">
+          <h2>产季对应的节气</h2>
+          <ul class="chips">
+            <li v-for="t in overlappingTerms" :key="t.name">
+              <NuxtLink class="chip" :to="`/jieqi?term=${encodeURIComponent(t.name)}`">{{ t.name }}</NuxtLink>
+            </li>
+          </ul>
+          <p class="note muted">按产季月份与节气所在月份推算，未核实；不含物候或农事说明。</p>
+        </section>
+
         <section class="panel card chain-section" id="origins">
           <h2>产地</h2>
-          <p class="section-lead muted">
-            这里只展示已经发布的生产关联。市级目录、行政区归属都不会自动变成产地。
-          </p>
-          <p v-if="originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
-          <p v-else-if="originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
-          <div v-else-if="currentOriginChain?.slots?.length" class="slot-list">
-            <article v-for="slot in currentOriginChain.slots" :key="slot.relationId" class="slot">
-              <header>
-                <NuxtLink v-if="slot.origin" :to="`/chandi/origin/${slot.origin.id}`">
-                  {{ slot.origin.name }}
-                </NuxtLink>
-                <strong v-else-if="slot.originPending">产地档案尚未发布</strong>
-                <strong v-else>产地档案待建</strong>
-                <span v-if="slot.demo" class="tag tag-sample">演示样例</span>
-              </header>
-              <p v-if="slot.origin" class="muted small">
-                {{ slot.origin.kind }} · {{ slot.origin.place }}
-              </p>
-              <p>{{ slot.note || '关系说明待补' }}</p>
-              <p class="muted small">{{ slot.sourceLabel }} · {{ slot.statusLabel }} · {{ slot.modeLabel }}</p>
-            </article>
-          </div>
+          <template v-if="hasPilotRecord">
+            <p class="section-lead muted">这里只展示已经发布的生产关联。城市目录、行政区归属都不会自动变成产地。</p>
+            <p v-if="originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
+            <p v-else-if="originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
+            <div v-else-if="currentOriginChain?.slots?.length" class="slot-list">
+              <article v-for="slot in currentOriginChain.slots" :key="slot.relationId" class="slot">
+                <header>
+                  <NuxtLink v-if="slot.origin" :to="`/chandi/origin/${slot.origin.id}`">
+                    {{ slot.origin.name }}
+                  </NuxtLink>
+                  <strong v-else-if="slot.originPending">产地档案尚未发布</strong>
+                  <strong v-else>产地档案待建</strong>
+                  <span v-if="slot.demo" class="tag tag-sample">演示样例</span>
+                </header>
+                <p v-if="slot.origin" class="muted small">
+                  {{ slot.origin.kind }} · {{ slot.origin.place }}
+                </p>
+                <p>{{ slot.note || '关系说明待补' }}</p>
+                <p class="muted small">{{ slot.sourceLabel }} · {{ slot.statusLabel }} · {{ slot.modeLabel }}</p>
+              </article>
+            </div>
+            <div v-else class="empty" role="status">
+              <strong>产地介绍待补充</strong>
+              <span>这项物产还没有已发布的产地关联。城市目录不能代替真实产地。</span>
+            </div>
+          </template>
           <div v-else class="empty" role="status">
-            <strong>产地介绍待补充</strong>
-            <span>本条物产还没有已发布的产地关联。市级目录不能代替真实产地。</span>
+            <strong>尚未建立产地档案</strong>
+            <span>
+              我们只知道它大致产在{{ product.provinceName }}{{ product.cityName }}一带，这是编辑选录的样例，没有具体到某一处真实产地。
+            </span>
           </div>
         </section>
 
         <section class="panel card chain-section" id="producers">
           <h2>生产者</h2>
-          <p class="section-lead muted">
-            认识物产之后，可以继续了解与它相关的生产者——这里只展示已经建立的关联。
-          </p>
           <div v-if="producerSlots.length" class="slot-list">
             <article v-for="slot in producerSlots" :key="slot.producerId" class="slot">
               <header>
@@ -231,59 +248,79 @@ useHead({
             </article>
           </div>
           <div v-else class="empty" role="status">
-            <strong>生产者介绍待补充</strong>
-            <span>当前还没有与这项物产建立关联的生产者信息。</span>
+            <strong>还没有关联的生产者</strong>
+            <span>当前没有与这项物产建立关联的真实生产者信息，我们不会凭猜测补上。</span>
+          </div>
+        </section>
+
+        <ProductionTimeline :product-id="product.id" :producer-ids="product.producerIds" />
+
+        <section v-if="relatedElsewhere.length" class="more">
+          <h2>其他省份的同类物产</h2>
+          <div class="grid-products">
+            <ProductCard v-for="p in relatedElsewhere" :key="p.id" :product="p" dense />
           </div>
         </section>
       </div>
 
       <aside class="side">
-        <section class="panel card">
-          <h3>信息状态</h3>
-          <dl class="facts">
-            <div>
-              <dt>来源</dt>
-              <dd><SourceTypeBadge :source-type="product.sourceType" /></dd>
-            </div>
-            <div>
-              <dt>发布状态</dt>
-              <dd><RecordStatusBadge :status="product.recordStatus" /></dd>
-            </div>
-            <div>
-              <dt>数据模式</dt>
-              <dd><DataModeBadge :mode="product.dataMode" /></dd>
-            </div>
-          </dl>
-          <p class="note muted">
-            「来源」「发布状态」「数据模式」分开标注：样例来源不等于已发布，也不等于已核验生产数据。
-          </p>
+        <section v-if="topics.length" class="panel card">
+          <h3>所在专题</h3>
+          <ul class="chips">
+            <li v-for="t in topics" :key="t.slug">
+              <NuxtLink class="chip" :to="`/zhuanti/${t.slug}`">{{ t.title }}</NuxtLink>
+            </li>
+          </ul>
         </section>
 
         <section class="panel card">
-          <h3>同城物产目录</h3>
-          <p class="admin-line muted">
-            {{ placeLabel }} 的市级样例目录，方便继续浏览同城物产；它不是真实产地页。
+          <h3>资料说明</h3>
+          <p class="source-line">
+            <span class="tag tag-sample">{{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}</span>
+            <span class="muted">{{ product.sourceNote || '来源说明待补充。' }}</span>
           </p>
-          <NuxtLink class="btn btn-outline" :to="`/chandi/${product.cityAdcode}`">
-            查看 {{ product.cityName }} 目录
-          </NuxtLink>
-        </section>
-
-        <section class="panel card">
-          <h3>信息从哪里来</h3>
-          <p class="source-note">
-            <SourceTypeBadge :source-type="product.sourceType" />
-            <span v-if="product.sourceNote" class="muted">{{ product.sourceNote }}</span>
-          </p>
-          <ul class="list sources">
+          <ul v-if="product.sources.length" class="list sources">
             <li v-for="(s, idx) in product.sources" :key="idx">
               <a v-if="s.url" :href="s.url" target="_blank" rel="noopener noreferrer">{{ s.title }}</a>
               <span v-else>{{ s.title }}</span>
-              <small class="muted">
-                {{ [s.publisher, s.date].filter(Boolean).join(' · ') }}
-              </small>
+              <small class="muted">{{ [s.publisher, s.date].filter(Boolean).join(' · ') }}</small>
             </li>
           </ul>
+          <p v-else class="muted note">目前没有可引用的公开来源条目。</p>
+          <details class="more-info">
+            <summary>详细资料状态</summary>
+            <dl class="facts compact">
+              <div>
+                <dt>来源</dt>
+                <dd><SourceTypeBadge :source-type="product.sourceType" /></dd>
+              </div>
+              <div>
+                <dt>发布状态</dt>
+                <dd><RecordStatusBadge :status="product.recordStatus" /></dd>
+              </div>
+              <div>
+                <dt>数据模式</dt>
+                <dd><DataModeBadge :mode="product.dataMode" /></dd>
+              </div>
+              <div>
+                <dt>行政区划代码</dt>
+                <dd class="muted">
+                  {{ product.provinceAdcode }} / {{ product.cityAdcode }} / {{ product.countyAdcode || '区县尚未挂接' }}
+                </dd>
+              </div>
+            </dl>
+            <p class="note muted">来源、发布状态、数据模式分开标注：样例来源不等于已发布，也不等于已核验生产数据。</p>
+          </details>
+        </section>
+
+        <section v-if="hasPilotRecord" class="panel card">
+          <h3>同城物产目录</h3>
+          <p class="admin-line muted">{{ placeLabel }} 的城市样例目录；它不是真实产地页。</p>
+          <NuxtLink class="btn btn-outline" :to="`/chandi/${product.cityAdcode}`">查看 {{ product.cityName }} 目录</NuxtLink>
+        </section>
+        <section v-else class="panel card">
+          <h3>同省物产</h3>
+          <NuxtLink class="btn btn-outline" :to="`/shengfen/${product.provinceAdcode}`">查看{{ product.provinceName }}</NuxtLink>
         </section>
       </aside>
     </div>
@@ -339,7 +376,7 @@ h1 {
   justify-content: center;
   gap: 0.45rem;
   padding: 1.25rem 1.4rem;
-  background: linear-gradient(160deg, #e8ece9 0%, #d6ded9 55%, #c5d0c9 100%);
+  background: linear-gradient(160deg, var(--paper-deep) 0%, var(--bg-subtle) 100%);
   color: var(--ink-soft);
 }
 
@@ -377,12 +414,14 @@ h1 {
 }
 
 .facts {
-  margin: 0;
+  margin: 1rem 0 0;
   display: grid;
-  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1.25rem;
 }
 
 .facts.compact {
+  grid-template-columns: 1fr;
   gap: 0.45rem;
 }
 
@@ -507,5 +546,83 @@ h1 {
   .layout {
     grid-template-columns: 1fr;
   }
+}
+
+.crumb {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.banner {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--sample-bg);
+  color: var(--sample);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.more {
+  margin-top: 2rem;
+}
+
+.more h2 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.more-info {
+  margin-top: 0.85rem;
+  font-size: 0.88rem;
+}
+
+.more-info summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+
+.more-info .facts {
+  margin-top: 0.7rem;
+}
+
+.source-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.86rem;
 }
 </style>

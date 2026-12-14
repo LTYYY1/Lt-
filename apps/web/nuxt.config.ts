@@ -23,7 +23,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: '中国物产发现平台 · 辽宁试点',
+      title: '中国物产 · 发现中国好物',
       htmlAttrs: { lang: 'zh-CN' },
       meta: [
         { charset: 'utf-8' },
@@ -31,7 +31,7 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            '今天，中国哪里有好物？中国物产发现平台辽宁试点：高德省级地图入口 + 可核验物产与生产者发现。'
+            '今天，中国哪里有好物？中国物产：从节气与地方出发，发现各地特色物产、真实产地与生产者。'
         }
       ],
       link: [

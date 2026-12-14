@@ -493,18 +493,28 @@ onBeforeUnmount(() => {
         <div ref="mapEl" class="map-canvas" role="application" aria-label="中国物产行政区探索地图" />
 
         <div v-if="state === 'missing-key'" class="map-overlay">
-          <p class="eyebrow">地图未就绪</p>
-          <h3>缺少高德 Key</h3>
-          <p class="soft">{{ errorMessage }}</p>
-          <p class="note muted">
-            Cursor 发布请绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>）。本地可用
-            <code>NUXT_PUBLIC_AMAP_KEY</code>。勿提交真实 Key。
+          <p class="eyebrow">地图底图暂不可用</p>
+          <h3>先从省份示意图出发</h3>
+          <p class="soft">
+            当前环境没有加载到高德底图，所以这里无法逐级点开省、市、区县。其余入口不受影响：
+            可以按省份浏览已收录的物产，也可以按节气或专题发现。
           </p>
+          <div class="overlay-actions">
+            <NuxtLink class="btn btn-primary btn-sm" to="/shengfen">按省份发现</NuxtLink>
+            <NuxtLink class="btn btn-ghost btn-sm" to="/jieqi">看节气时令</NuxtLink>
+          </div>
+          <details class="note muted maint">
+            <summary>站点维护者说明</summary>
+            <p>
+              {{ errorMessage }} 发布环境绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>），
+              本地可用 <code>NUXT_PUBLIC_AMAP_KEY</code>。请勿提交真实 Key。
+            </p>
+          </details>
         </div>
 
         <div v-else-if="state === 'error'" class="map-overlay">
           <p class="eyebrow">加载失败</p>
-          <h3>高德地图脚本不可用</h3>
+          <h3>地图暂时无法加载</h3>
           <p class="soft">{{ errorMessage }}</p>
           <button type="button" class="btn btn-teal" @click="initMap">重试</button>
         </div>
@@ -521,9 +531,7 @@ onBeforeUnmount(() => {
         </div>
 
         <p class="attrib muted">
-          © 高德地图 · {{ badgeLabel }}
-          <span v-if="isDemo"> · 试点草稿，非官方物产统计</span>
-          · 支持省→市→区县下钻 · 边界适配走服务端 Web Service
+          © 高德地图<span v-if="isDemo"> · 样例数据，非官方物产统计</span>
         </p>
       </div>
 
@@ -548,6 +556,22 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.maint {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+}
+
+.maint summary {
+  cursor: pointer;
+}
+
 .china-map {
   display: flex;
   flex-direction: column;

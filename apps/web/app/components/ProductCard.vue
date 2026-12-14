@@ -1,154 +1,171 @@
 <script setup lang="ts">
-import type { SpecialtyProduct } from '../types/specialtyProduct'
+import { SOURCE_TYPE_CONSUMER_LABELS, type SpecialtyProduct } from '../types/specialtyProduct'
+import { seasonSummaryText } from '../utils/seasonText'
 
 const props = defineProps<{ product: SpecialtyProduct; dense?: boolean }>()
-const { seasonLabel, productFieldCover } = useCatalog()
-const season = computed(() => seasonLabel(props.product))
-/** Same field-capture rule as detail page (isFieldCapture && mediaUrl via MediaLink). */
+const { productFieldCover } = useCatalog()
 const fieldCover = computed(() => productFieldCover(props.product.id))
-
-const placeLabel = computed(() => {
+const season = computed(() => seasonSummaryText(props.product.seasonMonths, props.product.seasonStatus))
+const place = computed(() => {
   const p = props.product
-  return `${p.cityName}${p.countyName ? ` · ${p.countyName}` : ''}`
+  return [p.provinceName, p.cityName, p.countyName].filter(Boolean).join(' · ')
 })
+const category = computed(() => props.product.categoryPath.replace(/·/g, ' / '))
 </script>
 
 <template>
-  <NuxtLink :to="`/wuchan/${product.id}`" class="product-card card" :class="{ dense }">
-    <div v-if="fieldCover" class="media media-photo">
-      <img
-        :src="fieldCover.mediaUrl"
-        :alt="fieldCover.caption || `${product.name}产地影像`"
-        loading="lazy"
-      />
-      <span class="media-label">产地实拍</span>
-    </div>
-    <div v-else class="media" aria-hidden="true">
-      <span class="media-label">{{ product.categoryPath.split('·')[0] }}</span>
-      <span class="media-hint">产地实拍待补充</span>
+  <article class="product-card card" :class="{ dense }">
+    <div v-if="fieldCover" class="media">
+      <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" loading="lazy" />
+      <span class="photo-tag">产地实拍</span>
     </div>
     <div class="body">
-      <div class="meta">
-        <span>{{ placeLabel }}</span>
+      <div class="top">
+        <p class="place">{{ place }}</p>
+        <SaveButton mode="favorite" kind="product" :id="product.id" :label="product.name" :href="`/wuchan/${product.id}`" />
       </div>
-      <div class="dims">
-        <SourceTypeBadge :source-type="product.sourceType" compact />
-        <RecordStatusBadge :status="product.recordStatus" compact />
-        <DataModeBadge :mode="product.dataMode" compact />
-      </div>
-      <h3>{{ product.name }}</h3>
-      <p class="soft">{{ product.categoryPath }}</p>
-      <div v-if="season" class="season-row">
-        <span class="tag tag-season">{{ season }}</span>
+      <h3>
+        <NuxtLink :to="`/wuchan/${product.id}`" class="stretch">{{ product.name }}</NuxtLink>
+      </h3>
+      <p class="cat">{{ category }}</p>
+      <p class="season">{{ season }}</p>
+      <div class="foot">
+        <span class="tag tag-source" :class="`tag-${product.sourceType.toLowerCase()}`">
+          {{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}
+        </span>
+        <span v-if="!fieldCover" class="no-photo">暂无产地实拍</span>
       </div>
     </div>
-  </NuxtLink>
+  </article>
 </template>
 
 <style scoped>
 .product-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, transform 0.18s ease;
 }
 
 .product-card:hover {
-  border-color: var(--line-strong);
-  box-shadow: 0 2px 4px rgba(26, 34, 31, 0.04), 0 16px 32px rgba(26, 34, 31, 0.07);
+  border-color: var(--teal);
+}
+
+.stretch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.top :deep(.save-btn) {
+  position: relative;
+  z-index: 2;
 }
 
 .media {
-  aspect-ratio: 16 / 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  padding: 0.75rem 0.9rem;
-  background:
-    linear-gradient(160deg, rgba(232, 236, 233, 0.95) 0%, rgba(214, 222, 217, 0.9) 100%);
-  border-bottom: 1px solid var(--line);
   position: relative;
-  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid var(--line);
 }
 
-.media-photo {
-  padding: 0;
-}
-
-.media-photo img {
+.media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.media-photo .media-label {
+.photo-tag {
   position: absolute;
-  left: 0.75rem;
-  bottom: 0.65rem;
-  padding: 0.15rem 0.45rem;
+  left: 0.7rem;
+  bottom: 0.6rem;
+  padding: 0.15rem 0.5rem;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.88);
-}
-
-.media-label {
+  background: rgba(255, 253, 248, 0.92);
   font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  color: rgba(26, 34, 31, 0.55);
-  font-weight: 500;
-}
-
-.media-hint {
-  font-size: 0.7rem;
-  color: rgba(26, 34, 31, 0.42);
+  color: var(--ink-soft);
 }
 
 .body {
-  padding: 1rem 1.1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.1rem 1.05rem;
+  flex: 1;
 }
 
-.meta {
+.top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 0.45rem;
-  color: var(--ink-muted);
-  font-size: 0.8rem;
 }
 
-.dims {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-bottom: 0.55rem;
+.place {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
 }
 
 h3 {
-  font-size: 1.08rem;
-  margin-bottom: 0.3rem;
+  margin: 0.2rem 0 0;
+  font-size: 1.15rem;
 }
 
-p {
+.cat {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
 }
 
-.season-row {
-  margin-top: 0.55rem;
+.season {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--season);
 }
 
-.dense .media {
-  aspect-ratio: 16 / 8;
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.tag-source {
+  background: var(--bg-subtle);
+  color: var(--ink-soft);
+}
+
+.tag-public_source {
+  background: var(--teal-soft);
+  color: var(--teal-deep);
+}
+
+.tag-platform_verified {
+  background: var(--teal);
+  color: #fff;
+}
+
+.tag-producer_submitted {
+  background: var(--season-bg);
+  color: var(--season);
+}
+
+.no-photo {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
 }
 
 .dense .body {
-  padding: 0.85rem 0.95rem 0.95rem;
+  padding: 0.85rem 0.95rem 0.9rem;
 }
 
 .dense h3 {
-  font-size: 1rem;
+  font-size: 1.02rem;
 }
 </style>

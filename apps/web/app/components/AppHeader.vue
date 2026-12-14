@@ -1,23 +1,22 @@
 <script setup lang="ts">
 const route = useRoute()
 
-const links: { to: string; label: string; match: (path: string, hash: string) => boolean }[] = [
-  { to: '/', label: '首页', match: (path, hash) => path === '/' && hash !== '#china-map' },
-  { to: '/#china-map', label: '地图', match: (path, hash) => path === '/' && hash === '#china-map' },
-  { to: '/wuchan', label: '物产库', match: (path) => path.startsWith('/wuchan') || (path.startsWith('/chandi') && !path.startsWith('/chandi/origin')) },
+const links: { to: string; label: string; match: (path: string) => boolean }[] = [
+  {
+    to: '/wuchan',
+    label: '发现物产',
+    match: (path) => path.startsWith('/wuchan') || (path.startsWith('/chandi') && !path.startsWith('/chandi/origin'))
+  },
+  { to: '/jieqi', label: '节气时令', match: (path) => path.startsWith('/jieqi') || path.startsWith('/jijie') },
+  { to: '/zhuanti', label: '专题', match: (path) => path.startsWith('/zhuanti') },
+  { to: '/shengfen', label: '省域', match: (path) => path.startsWith('/shengfen') },
   { to: '/chandi/origin', label: '产地', match: (path) => path.startsWith('/chandi/origin') },
-  { to: '/jijie', label: '物产日历', match: (path) => path.startsWith('/jijie') },
   { to: '/shengchanzhe', label: '生产者', match: (path) => path.startsWith('/shengchanzhe') },
-  { to: '/laiyuan', label: '来源说明', match: (path) => path.startsWith('/laiyuan') }
+  { to: '/shoucang', label: '我的', match: (path) => path.startsWith('/shoucang') }
 ]
 
-const scrolled = ref(false)
 const headerEl = ref<HTMLElement | null>(null)
 let resizeObserver: ResizeObserver | null = null
-
-function syncScroll() {
-  scrolled.value = typeof window !== 'undefined' ? window.scrollY > 48 : false
-}
 
 function syncHeaderHeight() {
   if (!import.meta.client || !headerEl.value) return
@@ -26,9 +25,7 @@ function syncHeaderHeight() {
 }
 
 onMounted(() => {
-  syncScroll()
   syncHeaderHeight()
-  window.addEventListener('scroll', syncScroll, { passive: true })
   window.addEventListener('resize', syncHeaderHeight, { passive: true })
   if (typeof ResizeObserver !== 'undefined' && headerEl.value) {
     resizeObserver = new ResizeObserver(() => syncHeaderHeight())
@@ -37,7 +34,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', syncScroll)
   window.removeEventListener('resize', syncHeaderHeight)
   resizeObserver?.disconnect()
   resizeObserver = null
@@ -45,24 +41,16 @@ onBeforeUnmount(() => {
 
 watch(
   () => route.path,
-  () => {
-    nextTick(() => {
-      syncScroll()
-      syncHeaderHeight()
-    })
-  }
+  () => nextTick(syncHeaderHeight)
 )
-
-/** Home at top: translucent over hero. Else: solid chrome. Always fixed — no absolute↔sticky jump. */
-const solid = computed(() => route.path !== '/' || scrolled.value)
 </script>
 
 <template>
-  <header ref="headerEl" class="header" :class="{ solid }">
+  <header ref="headerEl" class="header">
     <div class="container bar">
-      <NuxtLink to="/" class="brand">
+      <NuxtLink to="/" class="brand" aria-label="中国物产 首页">
         <span class="brand-mark">中国物产</span>
-        <span class="pilot-chip">辽宁试点</span>
+        <span class="brand-sub">发现中国好物</span>
       </NuxtLink>
       <nav class="nav" aria-label="主导航">
         <NuxtLink
@@ -70,7 +58,7 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
           :key="link.to"
           :to="link.to"
           class="nav-link"
-          :class="{ active: link.match(route.path, route.hash) }"
+          :class="{ active: link.match(route.path) }"
         >
           {{ link.label }}
         </NuxtLink>
@@ -86,18 +74,8 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
   left: 0;
   right: 0;
   z-index: 20;
-  backdrop-filter: blur(12px);
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.header:not(.solid) {
-  background: linear-gradient(180deg, rgba(12, 18, 16, 0.55) 0%, rgba(12, 18, 16, 0.28) 55%, transparent 100%);
-  color: #fff;
-  border-bottom: 1px solid transparent;
-}
-
-.header.solid {
-  background: rgba(246, 247, 245, 0.94);
+  background: rgba(246, 241, 230, 0.94);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
@@ -106,60 +84,51 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1rem;
-  min-height: 4.15rem;
-  flex-wrap: wrap;
-  padding-block: 0.55rem;
+  gap: 0.75rem 1.5rem;
+  min-height: 4rem;
+  padding-block: 0.5rem;
 }
 
 .brand {
-  font-family: var(--font-serif);
-  font-size: 1.18rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
   display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
+  align-items: baseline;
+  gap: 0.6rem;
+  white-space: nowrap;
 }
 
 .brand-mark {
-  opacity: 0.95;
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
-.pilot-chip {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 0.22rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  color: rgba(255, 255, 255, 0.92);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.header.solid .pilot-chip {
-  border-color: rgba(42, 100, 96, 0.28);
-  color: var(--teal-deep);
-  background: var(--teal-soft);
+.brand-sub {
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
 }
 
 .nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.95rem;
+  gap: 0.35rem 1.15rem;
   justify-content: flex-end;
 }
 
 .nav-link {
   position: relative;
   padding: 0.35rem 0;
-  font-size: 0.92rem;
-  opacity: 0.86;
+  font-size: 0.93rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  color: var(--ink);
 }
 
 .nav-link.active {
-  opacity: 1;
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -168,31 +137,34 @@ const solid = computed(() => route.path !== '/' || scrolled.value)
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -0.12rem;
-  height: 1.5px;
-  background: #9fd9d2;
+  bottom: -0.1rem;
+  height: 2px;
+  background: var(--teal);
   border-radius: 999px;
 }
 
-.header.solid .nav-link.active::after {
-  background: var(--teal);
-}
-
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .bar {
-    /* Keep a compact horizontal wrap — avoid tall stacked column that ate page titles */
-    align-items: center;
-    padding-block: 0.65rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.1rem;
+    padding-block: 0.5rem 0.3rem;
+  }
+
+  .brand-sub {
+    display: none;
   }
 
   .nav {
     justify-content: flex-start;
-    gap: 0.45rem 0.75rem;
-    max-width: 100%;
+    overflow-x: auto;
+    gap: 1.1rem;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
   }
 
-  .nav-link {
-    font-size: 0.88rem;
+  .nav::-webkit-scrollbar {
+    display: none;
   }
 }
 </style>

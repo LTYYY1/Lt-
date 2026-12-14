@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { SOLAR_TERM_SOURCE_NOTE } from '../utils/solarTerms'
+import { seasonRangeLabel } from '../utils/seasonText'
+
+const route = useRoute()
+const router = useRouter()
+const { timeline, productsForTerm, termMonths } = useNational()
+
+const terms = timeline.yearTerms
+const selectedName = computed(() => {
+  const q = typeof route.query.term === 'string' ? route.query.term : ''
+  return terms.some((t) => t.name === q) ? q : timeline.current.name
+})
+const selected = computed(() => terms.find((t) => t.name === selectedName.value) || timeline.current)
+const isCurrent = computed(() => selected.value.name === timeline.current.name)
+const months = computed(() => termMonths(selected.value))
+const items = computed(() => productsForTerm(selected.value))
+const provinceCount = computed(() => new Set(items.value.map((p) => p.provinceAdcode)).size)
+
+function pick(name: string) {
+  router.replace({ query: { term: name } })
+}
+
+const SEASON_TONE: Record<string, string> = { 春: 's-spring', 夏: 's-summer', 秋: 's-autumn', 冬: 's-winter' }
+
+useHead({ title: '二十四节气与时令物产 · 中国物产' })
+</script>
+
+<template>
+  <div class="container page">
+    <p class="eyebrow">节气时令</p>
+    <h1>跟着节气发现物产</h1>
+    <p class="soft lead">
+      选一个节气，看看各地有哪些物产的产季参考落在这段时间。产季是按品类常识整理的参考，尚未逐条核实，不代表一定有货。
+    </p>
+
+    <div class="layout">
+      <div class="ring-col">
+        <SolarTermRing
+          :terms="terms"
+          :current-name="timeline.current.name"
+          :next-name="timeline.next.name"
+          :days-to-next="timeline.daysToNext"
+          linked
+          size="compact"
+        />
+        <p class="local-note">圆环中橙色为今天所在的节气；点击任一节气查看。</p>
+      </div>
+
+      <section class="detail" aria-live="polite">
+        <p class="eyebrow">{{ isCurrent ? '此刻' : '已选节气' }} · {{ selected.season }}</p>
+        <h2>{{ selected.name }}</h2>
+        <p class="when">
+          {{ selected.year }} 年 {{ selected.month }} 月 {{ selected.day }} 日前后
+          <span class="tag tag-sample">推算 · 未核实</span>
+        </p>
+        <p class="soft">
+          这个节气到下一个节气之间，覆盖 {{ seasonRangeLabel(months) }}。
+          收录的物产中有 {{ items.length }} 种、来自 {{ provinceCount }} 个省份的产季参考落在这段时间。
+        </p>
+        <p class="src">{{ SOLAR_TERM_SOURCE_NOTE }}</p>
+        <p class="src">
+          本页不包含各节气的物候、习俗或农事说明：这些内容我们尚未取得可核验的来源，宁可留空，也不编写。
+        </p>
+      </section>
+    </div>
+
+    <section class="all">
+      <h2>全年二十四节气</h2>
+      <ul class="terms">
+        <li v-for="t in terms" :key="t.name">
+          <button
+            type="button"
+            class="term"
+            :class="[SEASON_TONE[t.season], { on: t.name === selected.name, now: t.name === timeline.current.name }]"
+            @click="pick(t.name)"
+          >
+            <strong>{{ t.name }}</strong>
+            <span>{{ t.month }}/{{ t.day }}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section class="all">
+      <h2>{{ selected.name }}时节的物产</h2>
+      <div v-if="items.length" class="grid-products">
+        <ProductCard v-for="p in items" :key="p.id" :product="p" />
+      </div>
+      <p v-else class="empty-block muted">
+        目前收录的物产里，没有产季落在这个节气的样例。这说明我们的收录还不全，而不是这个时节没有物产。
+      </p>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+h1 {
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  margin-bottom: 0.55rem;
+}
+
+.lead {
+  max-width: 42rem;
+  margin: 0 0 2rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: 2rem 3rem;
+  align-items: center;
+}
+
+.ring-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.detail h2 {
+  font-size: 2.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.8rem;
+  color: var(--season);
+  font-weight: 600;
+}
+
+.src {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.7;
+}
+
+.all {
+  margin-top: 3rem;
+}
+
+.all h2 {
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+}
+
+.terms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+  gap: 0.5rem;
+}
+
+.term {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 0.3rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  border-top: 3px solid var(--line-strong);
+}
+
+.term span {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.s-spring {
+  border-top-color: #6f9a4f;
+}
+
+.s-summer {
+  border-top-color: #3a6a43;
+}
+
+.s-autumn {
+  border-top-color: #c27a2c;
+}
+
+.s-winter {
+  border-top-color: #7d8a8c;
+}
+
+.term:hover {
+  border-color: var(--teal);
+}
+
+.term.on {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+}
+
+.term.now strong {
+  color: var(--season);
+}
+
+.empty-block {
+  padding: 1.25rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

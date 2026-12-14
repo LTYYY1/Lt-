@@ -1,79 +1,81 @@
 <script setup lang="ts">
-const { products, cities, categories, categoryTree, currentMonth, isInSeason, filterProducts } =
-  useCatalog()
+const route = useRoute()
+const { allProducts, provinceRows, rootCategories, filterAll } = useNational()
+const { timeline } = useNational()
+const month = timeline.current.month
 
-const city = ref('')
-const category = ref('')
-const onlySeason = ref(false)
-const q = ref('')
+const province = ref(typeof route.query.province === 'string' ? route.query.province : '')
+const category = ref(typeof route.query.category === 'string' ? route.query.category : '')
+const onlySeason = ref(route.query.season === '1')
+const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
 
-const cityAdcodeByName = computed(() => {
-  const map = new Map<string, string>()
-  for (const p of products) {
-    if (!map.has(p.cityName)) map.set(p.cityName, p.cityAdcode)
-  }
-  return map
-})
+const provincesWithItems = computed(() => provinceRows.filter((r) => r.count > 0))
 
-const filtered = computed(() => {
-  const cityCode = city.value ? cityAdcodeByName.value.get(city.value) : null
-  return filterProducts({
-    level: cityCode ? 'city' : 'all',
-    adcode: cityCode || null,
-    categoryId: category.value || null,
+const filtered = computed(() =>
+  filterAll({
+    provinceAdcode: province.value || null,
+    rootCategoryId: category.value || null,
     q: q.value || null,
-    onlyInSeasonMonth: onlySeason.value ? currentMonth : null
+    month: onlySeason.value ? month : null
   })
-})
+)
 
-const rootCategories = computed(() => categoryTree.filter((c) => !c.parentId))
+const filtersActive = computed(() => !!(province.value || category.value || q.value || onlySeason.value))
+
+function reset() {
+  province.value = ''
+  category.value = ''
+  q.value = ''
+  onlySeason.value = false
+}
+
+useHead({ title: '发现物产 · 中国物产' })
 </script>
 
 <template>
   <div class="container page">
-    <p class="eyebrow">特色物产 · 辽宁试点</p>
-    <h1>物产库</h1>
+    <p class="eyebrow">发现物产</p>
+    <h1>各地物产</h1>
     <p class="soft lead">
-      共 {{ products.length }} 种辽宁试点样例物产，可按城市、品类与本月在季筛选。每条都会标明信息来自样例还是公开整理，以及当前发布状态。
-      现在是中国标准时间 {{ currentMonth }} 月；本页不是产量或库存统计。
+      目前收录 {{ allProducts.length }} 种物产样例，来自 {{ provincesWithItems.length }} 个省份。
+      每一条都标明了资料来源：多数是编辑选录或样例，尚未逐条核实，也不代表有货或可购买。
     </p>
 
     <div class="filters card">
       <label>
         <span>搜索</span>
-        <input v-model="q" type="search" placeholder="名称 / 城市 / 县域" />
+        <input v-model="q" type="search" placeholder="物产名 / 省份 / 城市" />
       </label>
       <label>
-        <span>城市</span>
-        <select v-model="city">
-          <option value="">全部城市</option>
-          <option v-for="c in cities" :key="c" :value="c">
-            {{ c }} · {{ cityAdcodeByName.get(c) }}
+        <span>省份</span>
+        <select v-model="province">
+          <option value="">全部省份</option>
+          <option v-for="r in provincesWithItems" :key="r.adcode" :value="r.adcode">
+            {{ r.shortName }}（{{ r.count }}）
           </option>
         </select>
       </label>
       <label>
-        <span>品类路径</span>
+        <span>品类</span>
         <select v-model="category">
           <option value="">全部品类</option>
-          <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+          <option v-for="c in rootCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </label>
       <label class="check">
         <input v-model="onlySeason" type="checkbox" />
-        <span>仅看本月在季</span>
+        <span>仅看 {{ month }} 月产季</span>
       </label>
     </div>
 
-    <p class="cat-rail muted">
-      品类体系（辽宁试点样例，可扩展）：
-      <span v-for="c in rootCategories" :key="c.id">{{ c.name }}</span>
+    <p class="count muted">
+      显示 {{ filtered.length }} 条
+      <button v-if="filtersActive" type="button" class="link-btn" @click="reset">清除筛选</button>
     </p>
-
-    <p class="count muted">显示 {{ filtered.length }} 条 · 每条均标注来源类型</p>
-    <div class="grid-products">
+    <div v-if="filtered.length" class="grid-products">
       <ProductCard v-for="item in filtered" :key="item.id" :product="item" />
     </div>
+    <p v-else class="empty-block muted">没有符合条件的物产。换一个省份或品类试试，或清除筛选。</p>
   </div>
 </template>
 
@@ -91,7 +93,7 @@ h1 {
 
 .filters {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1.2fr auto;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
   gap: 0.85rem;
   padding: 1rem;
   margin-bottom: 0.75rem;
@@ -111,7 +113,7 @@ select {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.45rem 0.75rem;
-  background: #fff;
+  background: var(--bg-elevated);
   color: var(--ink);
 }
 
@@ -121,6 +123,22 @@ select {
   align-self: end;
   min-height: 2.5rem;
   gap: 0.5rem;
+}
+
+.link-btn {
+  margin-left: 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--teal-deep);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.empty-block {
+  padding: 1.25rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
 }
 
 .cat-rail {
