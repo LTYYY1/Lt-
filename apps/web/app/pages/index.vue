@@ -86,6 +86,8 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 <template>
   <div>
     <section class="hero">
+      <img class="hero-photo" src="/brand/brand-sky-field.jpg" alt="" />
+      <div class="hero-scrim"></div>
       <div class="container hero-grid">
         <div class="hero-copy anim-rise">
           <p class="eyebrow">{{ timeline.current.year }} 年 · {{ term.name }}时节</p>
@@ -101,6 +103,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           <p class="hero-fact">
             收录 {{ allProducts.length }} 种物产，分布在 {{ provinceCountWithSamples }} 个省份，其中 {{ readableCount }} 条可以读下去。
           </p>
+          <p class="hero-credit">画面是品牌氛围，不是某一处产地的实拍。</p>
         </div>
         <div class="hero-ring anim-fade">
           <SolarTermRing
@@ -285,12 +288,37 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 
 <style scoped>
 .hero {
-  padding: calc(var(--app-header-height) + 1.6rem) 0 0.75rem;
-  background:
-    radial-gradient(ellipse 55% 80% at 88% 0%, rgba(125, 190, 224, 0.55), transparent 62%),
-    radial-gradient(ellipse 40% 50% at 8% 90%, rgba(90, 168, 104, 0.16), transparent 70%),
-    linear-gradient(180deg, #d7eef8 0%, var(--bg) 78%);
-  border-bottom: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+  padding: calc(var(--app-header-height) + 1rem) 0 1rem;
+  border-bottom: none;
+}
+
+.hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(247, 252, 248, 0.82) 0%, rgba(247, 252, 248, 0.42) 48%, rgba(12, 40, 28, 0.12) 100%);
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-credit {
+  margin: 0.45rem 0 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
 }
 
 .hero-grid {

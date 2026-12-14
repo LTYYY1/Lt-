@@ -68,8 +68,8 @@ select {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(ellipse 90% 28% at 50% -6%, rgba(140, 198, 228, 0.55), transparent 68%),
-    var(--bg);
+    radial-gradient(ellipse 80% 22% at 80% -4%, rgba(110, 196, 238, 0.45), transparent 60%),
+    linear-gradient(180deg, #e7f6fb 0%, var(--bg) 18rem);
 }
 
 .page-main {

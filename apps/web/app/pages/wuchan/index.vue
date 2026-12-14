@@ -12,7 +12,7 @@ const requestedMonth = computed(() => {
 
 const province = ref(typeof route.query.province === 'string' ? route.query.province : '')
 const category = ref(typeof route.query.category === 'string' ? route.query.category : '')
-const onlySeason = ref(route.query.season === '1')
+const onlySeason = ref(route.query.season === '1' || Number(route.query.month) === naturalMonth)
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
 
 const provincesWithItems = computed(() => provinceRows.filter((r) => r.count > 0))
@@ -30,13 +30,26 @@ const filtersActive = computed(
   () => !!(province.value || category.value || q.value || onlySeason.value || requestedMonth.value)
 )
 
+let ignoreSeasonWatch = false
+
 function reset() {
+  ignoreSeasonWatch = true
   province.value = ''
   category.value = ''
   q.value = ''
   onlySeason.value = false
+  ignoreSeasonWatch = false
   router.replace({ path: '/wuchan' })
 }
+
+watch(onlySeason, (on) => {
+  if (ignoreSeasonWatch) return
+  const next = { ...route.query }
+  delete next.season
+  if (on) next.month = String(naturalMonth)
+  else delete next.month
+  router.replace({ path: '/wuchan', query: next })
+})
 
 useHead({ title: '发现物产 · 中国物产' })
 </script>

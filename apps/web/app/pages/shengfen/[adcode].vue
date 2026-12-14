@@ -60,6 +60,7 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       <div>
         <p class="eyebrow">{{ isPilot ? '先走通的一省' : items.length ? '从这个省看起' : '还没有收录' }}</p>
         <h1>{{ province.name }}</h1>
+        <Atmosphere src="/brand/brand-sky-field.jpg" note="用来感受开阔的土地，不是这个省的实拍。" />
         <p class="soft lead">
           <template v-if="isPilot">
             辽宁可以按城市、产地和样例生产者继续往下走。别的省多数还只有几条物产。
@@ -138,7 +139,9 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
 
 <style scoped>
 .place {
-  background: linear-gradient(180deg, #e7f6ea 0%, transparent 22rem);
+  background:
+    radial-gradient(circle at 88% 0%, rgba(255, 214, 120, 0.45), transparent 12rem),
+    linear-gradient(180deg, #c8ecc0 0%, #f4faf6 22rem);
 }
 .crumb {
   display: flex;

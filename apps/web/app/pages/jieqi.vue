@@ -40,6 +40,10 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
   <div class="container page">
     <p class="eyebrow">节气时令</p>
     <h1>跟着节气发现物产</h1>
+    <Atmosphere
+      :src="selected.season === '冬' ? '/brand/brand-winter.jpg' : selected.season === '秋' ? '/brand/brand-harvest.jpg' : '/brand/brand-orchard.jpg'"
+      note="随季节换的品牌画面，不是这个节气的实拍。"
+    />
     <p class="soft lead">
       选一个节气，先看能读的物产。月份帮助认识时令，不是手里有货。
       辽宁试点的月份表在
@@ -124,10 +128,10 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
   min-height: 70vh;
 }
 
-.tone-春 { background: linear-gradient(180deg, #e5f6e4 0%, transparent 26rem); }
-.tone-夏 { background: linear-gradient(180deg, #dff3ea 0%, transparent 26rem); }
-.tone-秋 { background: linear-gradient(180deg, #f8f1e4 0%, transparent 26rem); }
-.tone-冬 { background: linear-gradient(180deg, #e4f1f8 0%, transparent 26rem); }
+.tone-春 { background: linear-gradient(180deg, #b7e7c4 0%, #f4faf6 24rem); }
+.tone-夏 { background: linear-gradient(180deg, #8fd4a8 0%, #f4faf6 24rem); }
+.tone-秋 { background: linear-gradient(180deg, #f3d7a4 0%, #f4faf6 24rem); }
+.tone-冬 { background: linear-gradient(180deg, #8fd4f2 0%, #f4faf6 24rem); }
 
 h1 {
   font-size: clamp(2rem, 4vw, 2.8rem);

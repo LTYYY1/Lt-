@@ -589,8 +589,8 @@ onBeforeUnmount(() => {
   overflow: hidden;
   min-height: 420px;
   background:
-    radial-gradient(90% 70% at 72% 12%, rgba(125, 190, 224, 0.35), transparent 58%),
-    linear-gradient(180deg, #e7f6e9 0%, #f7fbf8 58%, #eef6f1 100%);
+    radial-gradient(circle at 78% 16%, rgba(255, 220, 120, 0.55), transparent 8rem),
+    linear-gradient(180deg, #8fd4f2 0%, #d7f3c8 55%, #eef8ea 100%);
   border-color: #c5ddd0;
 }
 

@@ -17,6 +17,7 @@ useHead({ title: '物产专题 · 中国物产' })
   <div class="container page">
     <p class="eyebrow">专题</p>
     <h1>换一个角度认识物产</h1>
+    <Atmosphere src="/brand/brand-harvest.jpg" note="丰收的品牌画面，不是某一件物产的实拍。" />
     <p class="soft lead">把分散在各省的物产放到一起看。能读的会写在卡片上，其余只是已收录的名字。</p>
     <div class="grid">
       <NuxtLink v-for="t in cards" :key="t.slug" :to="`/zhuanti/${t.slug}`" class="topic card" :class="t.slug">

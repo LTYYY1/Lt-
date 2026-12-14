@@ -44,6 +44,7 @@ useHead({ title: '产地档案 · 中国物产' })
   <div class="container page">
     <p class="eyebrow">真实产地 · 不是行政区目录</p>
     <h1>产地档案</h1>
+    <Atmosphere src="/brand/brand-soil.jpg" note="用来感受土地。下面的档案才是已发布记录，这张图不是基地实拍。" />
     <p class="soft lead">
       从这里查看已经发布的产地。区域型产地和具体基地是各自的档案。没有档案的地方会保持空白，县区本身不会被当成产地。
     </p>
@@ -98,7 +99,9 @@ useHead({ title: '产地档案 · 中国物产' })
 
 <style scoped>
 .ground {
-  background: linear-gradient(180deg, #f4ecdc 0%, transparent 24rem);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 214, 120, 0.55), transparent 14rem),
+    linear-gradient(180deg, #e7c98a 0%, #f6f3ea 20rem);
 }
 
 h1 { font-size: clamp(2rem, 4vw, 2.7rem); margin-bottom: 0.5rem; }

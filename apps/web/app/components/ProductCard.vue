@@ -36,7 +36,7 @@ const excerpt = computed(() => {
         <NuxtLink :to="`/wuchan/${product.id}`" class="stretch">{{ product.name }}</NuxtLink>
       </h3>
       <p class="cat">{{ category }}</p>
-      <p v-if="excerpt && !brief" class="excerpt">{{ excerpt }}</p>
+      <p v-if="excerpt" class="excerpt">{{ excerpt }}</p>
       <p v-if="season" class="season">{{ season }}</p>
       <div class="foot">
         <span class="tag tag-source" :class="`tag-${product.sourceType.toLowerCase()}`">
@@ -188,11 +188,16 @@ h3 {
 }
 
 .brief :deep(.plate) {
-  height: 2.6rem;
+  height: 3.35rem;
+}
+
+.brief .excerpt {
+  -webkit-line-clamp: 1;
+  margin-top: 0.2rem;
 }
 
 .brief .body {
-  padding: 0.65rem 0.9rem 0.75rem;
+  padding: 0.55rem 0.9rem 0.65rem;
 }
 
 .brief h3 {
