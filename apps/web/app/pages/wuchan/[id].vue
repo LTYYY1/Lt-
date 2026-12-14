@@ -7,6 +7,7 @@ import {
 import { seasonDiscoverText, seasonSummaryText } from '../../utils/seasonText'
 import { productIntroText, regionFactLabel, noOriginRecordText, REGION_LEGEND } from '../../utils/productRegion'
 import { hasReadableArchive, readingParagraphs } from '../../utils/featuredArchives'
+import { brandMood } from '../../utils/brandMood'
 import productionSeed from '../../data/production-records-seed.json'
 import { termWindowOfInstance } from '../../utils/solarTerms'
 import { visibleOriginChain } from '../../../server/origin/scope.mjs'
@@ -80,14 +81,7 @@ const portrait = computed(() => readingParagraphs(product.value?.reading?.portra
 const imageCaption = computed(
   () => product.value?.reading?.imageNote || '还没有可以使用的图片。未授权的新闻图片不会放上来，也不会被说成产地实拍。'
 )
-const mood = computed(() => {
-  const path = product.value?.categoryPath || ''
-  if (/水产|蟹|虾|鱼/.test(path)) return { src: '/brand/brand-water.jpg', note: '水域的品牌画面，不是这项物产的产地实拍。' }
-  if (/粮|米|稻/.test(path)) return { src: '/brand/brand-sky-field.jpg', note: '田野的品牌画面，不是这块田的实拍。' }
-  if (/茶/.test(path)) return { src: '/brand/brand-orchard.jpg', note: '植物的品牌画面，不是这座茶园的实拍。' }
-  if (/加工|火腿|榨|酒/.test(path)) return { src: '/brand/brand-harvest.jpg', note: '丰收的品牌画面，不是这项物产的实拍。' }
-  return { src: '/brand/brand-orchard.jpg', note: '果园的品牌画面，不是这项物产的产地实拍。' }
-})
+const mood = computed(() => brandMood(product.value?.categoryPath || ''))
 
 const hasProcess = computed(() => {
   const id = product.value?.id

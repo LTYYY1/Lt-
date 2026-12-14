@@ -1,20 +1,12 @@
 <script setup lang="ts">
+import { brandKind } from '../utils/brandMood'
+
 const props = defineProps<{
   categoryPath?: string
   large?: boolean
 }>()
 
-const kind = computed(() => {
-  const path = props.categoryPath || ''
-  if (/茶/.test(path)) return 'tea'
-  if (/水产|蟹|虾|鱼/.test(path)) return 'water'
-  if (/粮|米|稻|麦/.test(path)) return 'grain'
-  if (/加工|火腿|榨|酒|调味/.test(path)) return 'craft'
-  if (/浆果|草莓/.test(path)) return 'berry'
-  if (/果品|水果/.test(path)) return 'fruit'
-  if (/蔬|菜|菌|菇/.test(path)) return 'veg'
-  return 'land'
-})
+const kind = computed(() => brandKind(props.categoryPath || ''))
 
 const sky = computed(() => {
   if (kind.value === 'water') return '#8fd4f2'
