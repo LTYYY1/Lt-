@@ -2,12 +2,17 @@
 import { beijingMonth } from '../../utils/solarTerms'
 
 const route = useRoute()
+const router = useRouter()
 const { allProducts, provinceRows, rootCategories, filterAll } = useNational()
-const month = beijingMonth()
+const naturalMonth = beijingMonth()
+const requestedMonth = computed(() => {
+  const value = Number(route.query.month)
+  return value >= 1 && value <= 12 ? value : null
+})
 
 const province = ref(typeof route.query.province === 'string' ? route.query.province : '')
 const category = ref(typeof route.query.category === 'string' ? route.query.category : '')
-const onlySeason = ref(route.query.season === '1')
+const onlySeason = ref(route.query.season === '1' || Number(route.query.month) === naturalMonth)
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
 
 const provincesWithItems = computed(() => provinceRows.filter((r) => r.count > 0))
@@ -17,18 +22,34 @@ const filtered = computed(() =>
     provinceAdcode: province.value || null,
     rootCategoryId: category.value || null,
     q: q.value || null,
-    month: onlySeason.value ? month : null
+    month: onlySeason.value ? naturalMonth : requestedMonth.value
   })
 )
 
-const filtersActive = computed(() => !!(province.value || category.value || q.value || onlySeason.value))
+const filtersActive = computed(
+  () => !!(province.value || category.value || q.value || onlySeason.value || requestedMonth.value)
+)
+
+let ignoreSeasonWatch = false
 
 function reset() {
+  ignoreSeasonWatch = true
   province.value = ''
   category.value = ''
   q.value = ''
   onlySeason.value = false
+  ignoreSeasonWatch = false
+  router.replace({ path: '/wuchan' })
 }
+
+watch(onlySeason, (on) => {
+  if (ignoreSeasonWatch) return
+  const next = { ...route.query }
+  delete next.season
+  if (on) next.month = String(naturalMonth)
+  else delete next.month
+  router.replace({ path: '/wuchan', query: next })
+})
 
 useHead({ title: '发现物产 · 中国物产' })
 </script>
@@ -65,10 +86,12 @@ useHead({ title: '发现物产 · 中国物产' })
       </label>
       <label class="check">
         <input v-model="onlySeason" type="checkbox" />
-        <span>仅看 {{ month }} 月产季</span>
+        <span>仅看 {{ naturalMonth }} 月产季</span>
       </label>
     </div>
 
+    <p v-if="onlySeason" class="count muted">正在看 {{ naturalMonth }} 月的产季参考。这不是当月有货。</p>
+    <p v-else-if="requestedMonth" class="count muted">正在按 {{ requestedMonth }} 月的产季参考筛选。这不是当月有货。</p>
     <p class="count muted">
       显示 {{ filtered.length }} 条
       <button v-if="filtersActive" type="button" class="link-btn" @click="reset">清除筛选</button>

@@ -34,6 +34,14 @@ export function seasonSummaryText(months: number[] | null | undefined, status: S
   return `产季 ${range} · ${seasonVerificationLabel(status)}`
 }
 
+/** Shorter wording for cards and headings. Precise status stays in seasonSummaryText. */
+export function seasonDiscoverText(months: number[] | null | undefined, status: SeasonStatusLike) {
+  const range = seasonRangeLabel(months)
+  if (status === 'unknown' || !range) return ''
+  if (status === 'estimated') return `大约 ${range}`
+  return range
+}
+
 /** Natural-month season match. Unknown season never matches. Independent of solar-term windows. */
 export function inSeasonInMonth(p: { seasonStatus: string; seasonMonths: number[] }, month: number) {
   return p.seasonStatus !== 'unknown' && p.seasonMonths.includes(month)

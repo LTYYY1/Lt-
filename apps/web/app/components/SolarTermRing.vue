@@ -19,10 +19,10 @@ const R = 150
 const LABEL_R = 188
 
 const SEASON_COLOR: Record<string, string> = {
-  春: '#6f9a4f',
-  夏: '#3a6a43',
-  秋: '#c27a2c',
-  冬: '#7d8a8c'
+  春: '#5ea34a',
+  夏: '#2f7a45',
+  秋: '#c47a3a',
+  冬: '#6f93a8'
 }
 
 function isCurrent(t: SolarTermInstance) {
@@ -53,20 +53,20 @@ const current = computed(() => props.terms.find(isCurrent))
 <template>
   <figure class="ring" :class="size === 'compact' ? 'compact' : 'hero'">
     <svg viewBox="0 0 440 440" role="img" :aria-label="`二十四节气轮，当前节气：${currentName}`">
-      <circle :cx="CX" :cy="CY" :r="R" fill="none" stroke="#ded3bd" stroke-width="1" />
-      <circle :cx="CX" :cy="CY" :r="R - 34" fill="#fffdf8" stroke="#ded3bd" stroke-width="1" />
+      <circle :cx="CX" :cy="CY" :r="R" fill="none" stroke="#c5dce8" stroke-width="1" />
+      <circle :cx="CX" :cy="CY" :r="R - 34" fill="#ffffff" stroke="#c5dce8" stroke-width="1" />
       <g v-for="t in ordered" :key="t.name">
         <NuxtLink v-if="linked" :to="`/jieqi?term=${encodeURIComponent(t.name)}`" custom v-slot="{ href, navigate }">
           <a :href="href" :aria-label="`${t.name} ${t.year}年${t.month}月${t.day}日`" @click="navigate">
             <line :x1="t.x" :y1="t.y" :x2="t.lx" :y2="t.ly" class="hit" />
-            <circle :cx="t.x" :cy="t.y" :r="t.current ? 11 : 6" :fill="t.current ? '#a8501d' : t.color" />
+            <circle :cx="t.x" :cy="t.y" :r="t.current ? 11 : 6" :fill="t.current ? '#c47a3a' : t.color" />
             <text :x="t.lx" :y="t.ly" text-anchor="middle" dominant-baseline="middle" class="lab" :class="{ cur: t.current }">
               {{ t.name }}
             </text>
           </a>
         </NuxtLink>
         <g v-else>
-          <circle :cx="t.x" :cy="t.y" :r="t.current ? 11 : 6" :fill="t.current ? '#a8501d' : t.color" />
+          <circle :cx="t.x" :cy="t.y" :r="t.current ? 11 : 6" :fill="t.current ? '#c47a3a' : t.color" />
           <text :x="t.lx" :y="t.ly" text-anchor="middle" dominant-baseline="middle" class="lab" :class="{ cur: t.current }">
             {{ t.name }}
           </text>
@@ -114,37 +114,37 @@ a {
 
 .lab {
   font-size: 12.5px;
-  fill: #7a705e;
+  fill: #6b7f74;
   font-family: var(--font-sans);
 }
 
 a:hover .lab,
 .lab.cur {
-  fill: #a8501d;
+  fill: #b86a32;
   font-weight: 700;
 }
 
 .c-kicker {
   font-size: 12px;
   letter-spacing: 0.2em;
-  fill: #7a705e;
+  fill: #6b7f74;
 }
 
 .c-name {
   font-size: 40px;
   font-weight: 700;
-  fill: #26221b;
+  fill: #1b2c24;
   font-family: var(--font-serif);
   letter-spacing: 0.1em;
 }
 
 .c-date {
   font-size: 14px;
-  fill: #4b4437;
+  fill: #3a5144;
 }
 
 .c-next {
   font-size: 12.5px;
-  fill: #a8501d;
+  fill: #b86a32;
 }
 </style>

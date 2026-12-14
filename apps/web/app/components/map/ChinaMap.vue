@@ -33,6 +33,7 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const { loadAmap, state, errorMessage } = useAmapLoader()
+const { provinceRows } = useNational()
 const { badgeLabel, isDemo } = useMapMode()
 const { products } = useCatalog()
 const { data: originIndex } = await useFetch('/api/origins', {
@@ -490,49 +491,48 @@ onBeforeUnmount(() => {
 
     <div class="stage">
       <div class="map-shell card">
-        <div ref="mapEl" class="map-canvas" role="application" aria-label="中国物产行政区探索地图" />
-
-        <div v-if="state === 'missing-key'" class="map-overlay">
-          <p class="eyebrow">地图底图暂不可用</p>
-          <h3>先从省份示意图出发</h3>
-          <p class="soft">
-            当前环境没有加载到高德底图，所以这里无法逐级点开省、市、区县。其余入口不受影响：
-            可以按省份浏览已收录的物产，也可以按节气或专题发现。
-          </p>
-          <div class="overlay-actions">
-            <NuxtLink class="btn btn-primary btn-sm" to="/shengfen">按省份发现</NuxtLink>
-            <NuxtLink class="btn btn-ghost btn-sm" to="/jieqi">看节气时令</NuxtLink>
+        <div v-if="state === 'missing-key'" class="map-fallback">
+          <div class="fallback-head">
+            <p class="eyebrow">真实底图未加载</p>
+            <h3>点一个省，继续往下看</h3>
+            <p class="soft">
+              当前环境没有高德地图密钥，卫星和路网底图没有打开，也不能按市、区县下钻。省份仍然可以点，进入这个省已经收录的物产。
+            </p>
           </div>
+          <ProvinceAtlas :rows="provinceRows" />
           <details class="note muted maint">
             <summary>站点维护者说明</summary>
             <p>
-              {{ errorMessage }} 发布环境绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>），
-              本地可用 <code>NUXT_PUBLIC_AMAP_KEY</code>。请勿提交真实 Key。
+              发布环境绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>），本地可用
+              <code>NUXT_PUBLIC_AMAP_KEY</code>。请勿提交真实 Key。配上密钥并重启后，这里会换成可下钻的高德地图。
             </p>
           </details>
         </div>
+        <template v-else>
+          <div ref="mapEl" class="map-canvas" role="application" aria-label="中国物产行政区探索地图" />
 
-        <div v-else-if="state === 'error'" class="map-overlay">
-          <p class="eyebrow">加载失败</p>
-          <h3>地图暂时无法加载</h3>
-          <p class="soft">{{ errorMessage }}</p>
-          <button type="button" class="btn btn-teal" @click="initMap">重试</button>
-        </div>
+          <div v-if="state === 'error'" class="map-overlay">
+            <p class="eyebrow">加载失败</p>
+            <h3>地图暂时无法加载</h3>
+            <p class="soft">{{ errorMessage }}</p>
+            <button type="button" class="btn btn-teal" @click="initMap">重试</button>
+          </div>
 
-        <div v-else-if="state === 'loading' || state === 'idle'" class="map-overlay subtle">
-          <p class="soft">正在加载高德地图…</p>
-        </div>
+          <div v-else-if="state === 'loading' || state === 'idle'" class="map-overlay subtle">
+            <p class="soft">正在加载高德地图…</p>
+          </div>
 
-        <div v-else-if="drillLoading" class="map-chip subtle" role="status">
-          正在通过服务端拉取行政区边界…
-        </div>
-        <div v-else-if="drillError" class="map-chip error" role="alert">
-          下钻 / 适配失败：{{ drillError }}
-        </div>
+          <div v-else-if="drillLoading" class="map-chip subtle" role="status">
+            正在通过服务端拉取行政区边界…
+          </div>
+          <div v-else-if="drillError" class="map-chip error" role="alert">
+            下钻 / 适配失败：{{ drillError }}
+          </div>
 
-        <p class="attrib muted">
-          © 高德地图<span v-if="isDemo"> · 样例数据，非官方物产统计</span>
-        </p>
+          <p class="attrib muted">
+            © 高德地图<span v-if="isDemo"> · 样例数据，非官方物产统计</span>
+          </p>
+        </template>
       </div>
 
       <MapInfoPanel
@@ -584,14 +584,31 @@ onBeforeUnmount(() => {
   align-items: stretch;
 }
 
+.map-fallback {
+  position: relative;
+  z-index: 2;
+  padding: 1rem 1rem 1.15rem;
+  background: linear-gradient(180deg, #e5f4fb 0%, #f7fbf8 40%);
+}
+
+.fallback-head h3 {
+  font-size: 1.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.fallback-head .soft {
+  max-width: 40rem;
+  margin-bottom: 0.8rem;
+}
+
 .map-shell {
   position: relative;
   overflow: hidden;
-  min-height: 420px;
+  min-height: 0;
   background:
-    radial-gradient(120% 90% at 70% 18%, rgba(42, 100, 96, 0.07), transparent 52%),
-    linear-gradient(180deg, #e7efeb 0%, #f4f7f5 55%, #eef2f0 100%);
-  border-color: #c9d6d1;
+    radial-gradient(circle at 78% 16%, rgba(255, 220, 120, 0.55), transparent 8rem),
+    linear-gradient(180deg, #8fd4f2 0%, #d7f3c8 55%, #eef8ea 100%);
+  border-color: #c5ddd0;
 }
 
 .map-canvas {
@@ -610,11 +627,11 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 0.55rem;
   padding: 1.5rem;
-  background: rgba(246, 247, 245, 0.94);
+  background: rgba(247, 251, 248, 0.94);
 }
 
 .map-overlay.subtle {
-  background: rgba(246, 247, 245, 0.72);
+  background: rgba(247, 251, 248, 0.78);
 }
 
 .map-overlay h3 {
@@ -649,7 +666,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   font-size: 0.86rem;
   line-height: 1.45;
-  background: rgba(246, 247, 245, 0.94);
+  background: rgba(247, 251, 248, 0.94);
   border: 1px solid var(--line);
 }
 

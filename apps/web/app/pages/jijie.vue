@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { LIAONING_ADCODE } from '../services/map/MapDataService'
+
 const { byMonth, currentMonth } = useCatalog()
 const months = Array.from({ length: 12 }, (_, i) => i + 1)
 
@@ -17,7 +19,9 @@ function preview(month: number) {
       <p class="eyebrow">按时间发现</p>
       <h1>物产日历</h1>
       <p class="soft lead">
-        当前中国标准时间月份：{{ currentMonth }}月。格子内列表为目录草稿的产季参考，待核验项不作为事实断言。
+        这是辽宁试点留下的物产日历，按公历月份列出试点目录里的产季参考。它不是全国二十四节气。节气页在
+        <NuxtLink to="/jieqi">节气时令</NuxtLink>
+        。当前中国标准时间是 {{ currentMonth }} 月。格子里的名字多数仍是目录草稿，不能当成当月有货。
       </p>
 
       <div class="calendar">
@@ -36,8 +40,10 @@ function preview(month: number) {
               <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
             </li>
           </ul>
-          <p v-if="preview(month).total > 6" class="more muted">
-            另有 {{ preview(month).total - 6 }} 条…
+          <p v-if="preview(month).total > 6" class="more">
+            <NuxtLink :to="`/wuchan?month=${month}&province=${LIAONING_ADCODE}`">
+              看辽宁这月全部 {{ preview(month).total }} 条
+            </NuxtLink>
           </p>
           <p v-else-if="preview(month).total === 0" class="more muted">本月暂无季节数组条目</p>
         </article>
@@ -49,9 +55,7 @@ function preview(month: number) {
 <style scoped>
 .page {
   padding-bottom: 3rem;
-  background:
-    radial-gradient(circle at top left, rgba(47, 111, 106, 0.08), transparent 34%),
-    linear-gradient(180deg, #eef5f2 0%, var(--bg) 28%);
+  background: transparent;
 }
 
 h1 {

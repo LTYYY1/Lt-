@@ -134,15 +134,15 @@ function level(count: number) {
 
 .k-sample.lv-1,
 .sw.k-sample.lv-1 {
-  background: #edf1de;
+  background: #e7f6ea;
 }
 
 .k-sample.lv-2 {
-  background: #dce5c3;
+  background: #cfe8d4;
 }
 
 .k-sample.lv-3 {
-  background: #c4d4a5;
+  background: #b7dcb8;
 }
 
 .k-empty {

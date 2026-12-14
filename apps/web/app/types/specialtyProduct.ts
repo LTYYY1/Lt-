@@ -188,6 +188,24 @@ export type SpecialtyProduct = {
   recordStatus: RecordStatus
   dataMode: DataMode
   catalogNotes: string | null
+  /**
+   * Optional reading layer for an archive that already has public material.
+   * Absence means the record is still a catalog stub. Never implies an origin,
+   * a producer, or a field photograph.
+   */
+  reading?: ProductReading | null
+}
+
+/** Consumer reading blocks. Facts stay traceable via SpecialtyProduct.sources. */
+export type ProductReading = {
+  portrait: string
+  regionBackground: string
+  varieties: { name: string; note: string }[]
+  maturityNote: string | null
+  marketNote: string | null
+  originRelationNote: string
+  imageNote: string
+  nextConnection: string
 }
 
 export type ProductCategory = {

@@ -4,8 +4,11 @@ import {
   SOURCE_TYPE_CONSUMER_LABELS,
   RECORD_STATUS_LABELS
 } from '../../types/specialtyProduct'
-import { seasonSummaryText } from '../../utils/seasonText'
+import { seasonDiscoverText, seasonSummaryText } from '../../utils/seasonText'
 import { productIntroText, regionFactLabel, noOriginRecordText, REGION_LEGEND } from '../../utils/productRegion'
+import { hasReadableArchive, readingParagraphs } from '../../utils/featuredArchives'
+import { brandMood } from '../../utils/brandMood'
+import productionSeed from '../../data/production-records-seed.json'
 import { termWindowOfInstance } from '../../utils/solarTerms'
 import { visibleOriginChain } from '../../../server/origin/scope.mjs'
 
@@ -43,6 +46,9 @@ const placeLabel = computed(() => {
 const seasonText = computed(() =>
   product.value ? seasonSummaryText(product.value.seasonMonths, product.value.seasonStatus) : ''
 )
+const seasonDiscover = computed(() =>
+  product.value ? seasonDiscoverText(product.value.seasonMonths, product.value.seasonStatus) : ''
+)
 
 const statusText = computed(() => {
   const status = product.value?.recordStatus
@@ -64,11 +70,39 @@ const showPendingDetailNote = computed(() => {
 
 const productDetailBody = computed(() => {
   const p = product.value
-  if (!p?.detail) return ''
+  if (!p?.detail || p.reading?.portrait) return ''
   if (showPendingDetailNote.value) return ''
   if (p.detail === p.summary) return ''
   return p.detail
 })
+
+const readable = computed(() => (product.value ? hasReadableArchive(product.value) : false))
+const portrait = computed(() => readingParagraphs(product.value?.reading?.portrait))
+const imageCaption = computed(
+  () => product.value?.reading?.imageNote || '还没有可以使用的图片。未授权的新闻图片不会放上来，也不会被说成产地实拍。'
+)
+const mood = computed(() => brandMood(product.value?.categoryPath || ''))
+
+const hasProcess = computed(() => {
+  const id = product.value?.id
+  if (!id) return false
+  const producerIds = product.value?.producerIds || []
+  return ((productionSeed.records || []) as { productId?: string; producerId?: string; reviewStatus?: string }[]).some(
+    (record) =>
+      record.reviewStatus === 'approved' &&
+      (record.productId === id || (record.producerId && producerIds.includes(record.producerId)))
+  )
+})
+
+const originSlots = computed(() => currentOriginChain.value?.slots || [])
+const originEmpty = computed(() => {
+  if (!hasPilotRecord.value) return true
+  if (originStatus.value === 'pending' || originChainError.value) return false
+  return originSlots.value.length === 0
+})
+const chainGap = computed(
+  () => originEmpty.value && producerSlots.value.length === 0 && !hasProcess.value && originStatus.value !== 'pending'
+)
 
 const relatedElsewhere = computed(() => (product.value ? relatedAcrossProvinces(product.value, 4) : []))
 const topics = computed(() => (product.value ? topicsForProduct(product.value.id) : []))
@@ -110,9 +144,9 @@ useHead({
         <h1>{{ product.name }}</h1>
         <div class="pills">
           <span class="tag">{{ product.categoryPath.replace(/·/g, ' / ') }}</span>
-          <span class="tag tag-season">{{ seasonText }}</span>
+          <span v-if="seasonDiscover" class="tag tag-season">{{ seasonDiscover }}</span>
           <span class="tag tag-sample">{{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}</span>
-          <span class="tag">{{ statusText }}</span>
+          <span v-if="product.recordStatus !== 'draft'" class="tag">{{ statusText }}</span>
         </div>
       </div>
       <div class="actions">
@@ -123,7 +157,10 @@ useHead({
     <p class="local-note">收藏只保存在本机浏览器，不登录、不同步。</p>
 
     <p v-if="product.sourceType === 'DEMO'" class="banner" role="note">
-      这是一条编辑选录的样例：区域与产季是编辑整理的参考（区域为行政区划层面），尚未逐条核实，也不代表任何生产者现在在产或有货。
+      这是编辑选录的样例。写到的地方是行政区参考，还没有核到具体产地，也不代表现在有货。
+    </p>
+    <p v-else-if="product.sourceType === 'PUBLIC_SOURCE'" class="banner" role="note">
+      依据公开资料整理，平台还没有核验产地。资料里的范围不是这里的产地档案，也不代表现在有货。
     </p>
 
     <div class="layout">
@@ -136,20 +173,25 @@ useHead({
             · {{ SOURCE_TYPE_LABELS[fieldCover.sourceType] || '媒体来源待补' }}
           </figcaption>
         </figure>
-        <figure v-else class="cover cover-placeholder card" role="img" :aria-label="`${product.name}暂无产地实拍影像`">
-          <div class="placeholder-plane">
-            <strong>暂无产地实拍</strong>
-            <span>还没有与这项物产关联的产地实拍。我们不会用通用图片冒充田间影像。</span>
-          </div>
+        <figure v-else class="cover card">
+          <img class="mood" :src="mood.src" alt="" />
+          <figcaption class="muted">品牌氛围 · {{ mood.note }} {{ imageCaption }}</figcaption>
         </figure>
 
         <section class="panel card">
           <h2>关于这项物产</h2>
-          <p class="soft">{{ productIntro }}</p>
-          <p v-if="productDetailBody" class="detail">{{ productDetailBody }}</p>
-          <p v-else class="detail muted">
-            更完整的风味、工艺与田间故事仍在整理。我们只写已经核实或已收录的公开材料，不会为了填满页面而编造。
-          </p>
+          <template v-if="portrait.length">
+            <p v-for="(para, index) in portrait" :key="index" class="detail">{{ para }}</p>
+          </template>
+          <p v-else class="soft">{{ productIntro }}</p>
+          <p v-if="productDetailBody && !portrait.length" class="detail">{{ productDetailBody }}</p>
+          <template v-if="product.reading">
+            <h3 class="subhead">地域背景</h3>
+            <p class="detail">{{ product.reading.regionBackground }}</p>
+            <h3 v-if="product.reading.maturityNote || product.reading.marketNote" class="subhead">成熟与上市</h3>
+            <p v-if="product.reading.maturityNote" class="detail">成熟参考：{{ product.reading.maturityNote }}</p>
+            <p v-if="product.reading.marketNote" class="detail">上市参考：{{ product.reading.marketNote }}</p>
+          </template>
           <dl class="facts">
             <div>
               <dt>品类</dt>
@@ -157,8 +199,14 @@ useHead({
             </div>
             <div>
               <dt>品种</dt>
-              <dd v-if="product.variety">{{ product.variety }}</dd>
-              <dd v-else class="muted">仍待补充</dd>
+              <dd v-if="product.reading?.varieties?.length">
+                <span v-for="item in product.reading.varieties" :key="item.name" class="variety-line">
+                  <strong>{{ item.name }}</strong> {{ item.note }}
+                </span>
+              </dd>
+              <dd v-else-if="product.variety">{{ product.variety }}</dd>
+              <dd v-else-if="product.reading" class="muted">这份公开资料没有单列品种，这里留空。</dd>
+              <dd v-else class="muted">品种还没整理。</dd>
             </div>
             <div>
               <dt>{{ regionFactLabel(product.sourceType) }}</dt>
@@ -172,7 +220,7 @@ useHead({
             </div>
           </dl>
           <p class="note muted">{{ REGION_LEGEND }}</p>
-          <p class="note muted">产季帮你发现时令，不代表某位生产者手里现在有货。</p>
+          <p class="note muted">产季只帮助判断时令。成熟、上市和当年有没有货，是三件不同的事。</p>
           <p
             v-if="product.catalogNotes && product.catalogNotes !== product.detail && product.catalogNotes !== product.summary"
             class="notes"
@@ -193,43 +241,27 @@ useHead({
         </section>
 
         <section class="panel card chain-section" id="origins">
-          <h2>产地</h2>
-          <template v-if="hasPilotRecord">
-            <p class="section-lead muted">这里只展示已经发布的生产关联。城市目录、行政区归属都不会自动变成产地。</p>
-            <p v-if="originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
-            <p v-else-if="originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
-            <div v-else-if="currentOriginChain?.slots?.length" class="slot-list">
-              <article v-for="slot in currentOriginChain.slots" :key="slot.relationId" class="slot">
-                <header>
-                  <NuxtLink v-if="slot.origin" :to="`/chandi/origin/${slot.origin.id}`">
-                    {{ slot.origin.name }}
-                  </NuxtLink>
-                  <strong v-else-if="slot.originPending">产地档案尚未发布</strong>
-                  <strong v-else>产地档案待建</strong>
-                  <span v-if="slot.demo" class="tag tag-sample">演示样例</span>
-                </header>
-                <p v-if="slot.origin" class="muted small">
-                  {{ slot.origin.kind }} · {{ slot.origin.place }}
-                </p>
-                <p>{{ slot.note || '关系说明待补' }}</p>
-                <p class="muted small">{{ slot.sourceLabel }} · {{ slot.statusLabel }} · {{ slot.modeLabel }}</p>
-              </article>
-            </div>
-            <div v-else class="empty" role="status">
-              <strong>产地介绍待补充</strong>
-              <span>这项物产还没有已发布的产地关联。城市目录不能代替真实产地。</span>
-            </div>
-          </template>
-          <div v-else class="empty" role="status">
-            <strong>尚未建立产地档案</strong>
-            <span>
-              {{ noOriginRecordText(product) }}
-            </span>
+          <h2>往真实产地走</h2>
+          <p class="section-lead muted">产地是否存在、基地归哪一片、物产是不是在那里生产，要分别有依据。城市目录和行政区都不会自动变成产地。</p>
+          <p v-if="hasPilotRecord && originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
+          <p v-else-if="hasPilotRecord && originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
+          <div v-else-if="originSlots.length" class="slot-list">
+            <article v-for="slot in originSlots" :key="slot.relationId" class="slot">
+              <header>
+                <NuxtLink v-if="slot.origin" :to="`/chandi/origin/${slot.origin.id}`">
+                  {{ slot.origin.name }}
+                </NuxtLink>
+                <strong v-else-if="slot.originPending">产地档案尚未发布</strong>
+                <strong v-else>产地档案待建</strong>
+                <span v-if="slot.demo" class="tag tag-sample">演示样例</span>
+              </header>
+              <p v-if="slot.origin" class="muted small">
+                {{ slot.origin.kind }} · {{ slot.origin.place }}
+              </p>
+              <p>{{ slot.note || '关系说明待补' }}</p>
+              <p class="muted small">{{ slot.sourceLabel }} · {{ slot.statusLabel }} · {{ slot.modeLabel }}</p>
+            </article>
           </div>
-        </section>
-
-        <section class="panel card chain-section" id="producers">
-          <h2>生产者</h2>
           <div v-if="producerSlots.length" class="slot-list">
             <article v-for="slot in producerSlots" :key="slot.producerId" class="slot">
               <header>
@@ -245,13 +277,26 @@ useHead({
               </p>
             </article>
           </div>
-          <div v-else class="empty" role="status">
-            <strong>还没有关联的生产者</strong>
-            <span>当前没有与这项物产建立关联的真实生产者信息，我们不会凭猜测补上。</span>
+          <ProductionTimeline :product-id="product.id" :producer-ids="product.producerIds" hide-when-empty />
+          <div
+            v-if="!chainGap && originStatus !== 'pending' && (producerSlots.length === 0 || !hasProcess)"
+            class="chain-gap"
+            role="status"
+          >
+            <p v-if="producerSlots.length === 0" class="muted">还没有关联的生产者。不会凭名称去猜。</p>
+            <p v-if="!hasProcess" class="muted">还没有通过审核的生产过程记录。不会用文字补成生产日记。</p>
+          </div>
+          <div v-if="chainGap" class="chain-gap" role="status">
+            <p>{{ product.reading?.originRelationNote || noOriginRecordText(product) }}</p>
+            <p class="muted">生产者和生产过程也还没有。田间或作坊记录要等真实生产者提交并通过审核，不会用文字补成生产日记。</p>
+            <p v-if="product.reading?.nextConnection">{{ product.reading.nextConnection }}</p>
+            <div class="gap-links">
+              <NuxtLink to="/chandi/origin">已发布的产地档案</NuxtLink>
+              <NuxtLink to="/shengchanzhe">生产者入口</NuxtLink>
+              <NuxtLink :to="`/shengfen/${product.provinceAdcode}`">{{ product.provinceName }}</NuxtLink>
+            </div>
           </div>
         </section>
-
-        <ProductionTimeline :product-id="product.id" :producer-ids="product.producerIds" />
 
         <section v-if="relatedElsewhere.length" class="more">
           <h2>其他省份的同类物产</h2>
@@ -361,9 +406,10 @@ h1 {
   margin: 0 0 1rem;
 }
 
-.cover img {
+.cover img,
+.mood {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  height: 16rem;
   object-fit: cover;
 }
 
@@ -440,8 +486,43 @@ h1 {
 
 .detail {
   margin: 0.75rem 0 0;
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--ink-soft);
+}
+
+.subhead {
+  margin: 1.1rem 0 0;
+  font-size: 1rem;
+}
+
+.variety-line {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+.chain-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.chain-gap p {
+  margin: 0;
+}
+
+.gap-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1rem;
+  margin-top: 0.3rem;
+}
+
+.gap-links a {
+  color: var(--teal-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .notes {

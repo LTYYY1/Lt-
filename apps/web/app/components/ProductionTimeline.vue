@@ -5,7 +5,7 @@ import {
   type ProductionRecord
 } from '../types/producerExtension'
 
-const props = defineProps<{ productId: string; producerIds?: string[] }>()
+const props = defineProps<{ productId: string; producerIds?: string[]; hideWhenEmpty?: boolean }>()
 
 const records = computed(() =>
   ((seed.records || []) as ProductionRecord[]).filter(
@@ -17,7 +17,7 @@ const records = computed(() =>
 </script>
 
 <template>
-  <section class="panel card" id="process">
+  <section v-if="records.length || !hideWhenEmpty" class="panel card" id="process">
     <h2>生产过程</h2>
     <ol v-if="records.length" class="timeline">
       <li v-for="r in records" :key="r.recordId">

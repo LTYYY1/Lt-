@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { exactAdcode } from '../../utils/adcode'
+import { brandMood } from '../../utils/brandMood'
+import { hasReadableArchive } from '../../utils/featuredArchives'
 
 const route = useRoute()
 const raw = String(route.params.adcode || '')
 const code = exactAdcode(raw)
-const { getProvince, productsForProvince, topics, topicProducts } = useNational()
+const { getProvince, productsForProvince, topics, topicProducts, timeline } = useNational()
 
 const province = code ? getProvince(code) : null
 if (!province) {
   throw createError({ statusCode: 404, statusMessage: '没有找到这个省份', fatal: true })
 }
 
-const items = productsForProvince(province.adcode)
+const items = productsForProvince(province.adcode).slice().sort((a, b) => Number(hasReadableArchive(b)) - Number(hasReadableArchive(a)))
+const readableCount = items.filter((item) => hasReadableArchive(item)).length
 const byCategory = computed(() => {
   const map = new Map<string, typeof items>()
   for (const p of items) {
@@ -25,13 +28,35 @@ const relatedTopics = computed(() =>
   topics.filter((t) => topicProducts(t).some((p) => p.provinceAdcode === province.adcode))
 )
 
+const hereIds = new Set(items.map((item) => item.id))
+const elsewhere = computed(() => {
+  const seen = new Set<string>()
+  const out = []
+  for (const topic of relatedTopics.value) {
+    for (const item of topicProducts(topic)) {
+      if (hereIds.has(item.id) || seen.has(item.id) || !hasReadableArchive(item)) continue
+      seen.add(item.id)
+      out.push(item)
+    }
+  }
+  return out.slice(0, 4)
+})
+const leadProduct = items.find((item) => hasReadableArchive(item)) || null
+const leadMood = leadProduct ? brandMood(leadProduct.categoryPath) : null
+const leadName = leadProduct?.name || items[0]?.name || ''
+const placePhoto = province?.adcode === '230000' ? '/brand/brand-northeast.jpg' : '/brand/brand-sky-field.jpg'
+const placePhotoNote = province?.adcode === '230000'
+  ? '东北平原的品牌画面，不是黑龙江省的实拍。'
+  : '用来感受开阔的土地，不是这个省的实拍。'
+
 const isPilot = province.kind === 'pilot'
 
 useHead({ title: `${province.name} · 物产 · 中国物产` })
 </script>
 
 <template>
-  <div v-if="province" class="container page">
+  <div v-if="province" class="place">
+  <div class="container page">
     <nav class="crumb muted" aria-label="路径">
       <NuxtLink to="/shengfen">全国省域</NuxtLink>
       <span aria-hidden="true">/</span>
@@ -40,17 +65,21 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
 
     <header class="head">
       <div>
-        <p class="eyebrow">{{ isPilot ? '深度样例' : items.length ? '编辑样例' : '暂未收录' }}</p>
+        <p class="eyebrow">{{ isPilot ? '先走通的一省' : items.length ? '从这个省看起' : '还没有收录' }}</p>
         <h1>{{ province.name }}</h1>
+        <Atmosphere :src="placePhoto" :note="placePhotoNote" tall />
         <p class="soft lead">
           <template v-if="isPilot">
-            辽宁是平台先走通的一个省：物产样例、十四个城市入口、已建档的产地和样例生产者都可以继续往下看。
+            辽宁可以按城市、产地和样例生产者继续往下走。别的省多数还只有几条物产。
+          </template>
+          <template v-else-if="readableCount && leadName">
+            先从{{ leadName }}看起。{{ readableCount < items.length ? `另外 ${items.length - readableCount} 条还只有名字。` : '' }}这里还没有核验过的产地。
           </template>
           <template v-else-if="items.length">
-            这里收录了 {{ items.length }} 种代表物产。它们是编辑选录的样例，区域与产季尚未逐条核实，也还没有对应的产地档案或生产者。
+            这里有 {{ items.length }} 个名字，介绍还在写。可以先去节气和专题，看已经能读的物产。
           </template>
           <template v-else>
-            这个省份还没有收录物产。我们不会为了看起来完整而补写特产清单。
+            这个省还没有收录物产。页面保持空白，不去补写一份特产清单。
           </template>
         </p>
       </div>
@@ -71,29 +100,118 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       </div>
     </section>
 
-    <section v-for="[name, list] in byCategory" :key="name" class="group">
+    <NuxtLink v-if="leadProduct && leadMood && !isPilot" class="feature card" :to="`/wuchan/${leadProduct.id}`">
+      <img :src="leadMood.src" alt="" />
+      <div>
+        <p class="eyebrow">这个省先读这一条</p>
+        <h2>{{ leadProduct.name }}</h2>
+        <p>{{ leadProduct.summary }}</p>
+        <span class="tag">公开资料整理 · 不是已核验的产地</span>
+        <p class="fine">
+          {{ leadProduct.id === 'cn-wuchang-rice' ? '图是品牌氛围，不是五常的稻田实拍。' : leadMood.note }}
+        </p>
+      </div>
+    </NuxtLink>
+
+    <section
+      v-for="[name, list] in byCategory"
+      v-show="list.some((item) => isPilot || item.id !== leadProduct?.id)"
+      :key="name"
+      class="group"
+    >
       <h2>{{ name }}</h2>
       <div class="grid-products">
-        <ProductCard v-for="p in list" :key="p.id" :product="p" />
+        <ProductCard
+          v-for="p in list.filter((item) => isPilot || item.id !== leadProduct?.id)"
+          :key="p.id"
+          :product="p"
+        />
       </div>
     </section>
 
-    <section v-if="relatedTopics.length" class="group">
-      <h2>相关专题</h2>
-      <ul class="chips">
-        <li v-for="t in relatedTopics" :key="t.slug">
-          <NuxtLink class="chip" :to="`/zhuanti/${t.slug}`">{{ t.title }}</NuxtLink>
-        </li>
-      </ul>
+    <section v-if="elsewhere.length" class="group">
+      <h2>同类，在别的省</h2>
+      <p class="soft aside">来自已经写过的专题，方便对照。它们不是{{ province.name }}的物产。</p>
+      <div class="grid-products">
+        <ProductCard v-for="p in elsewhere" :key="p.id" :product="p" />
+      </div>
+    </section>
+
+    <section class="group paths">
+      <h2>继续看</h2>
+      <div class="path-row">
+        <NuxtLink class="path card" :to="`/jieqi?term=${encodeURIComponent(timeline.current.name)}`">
+          <span>此刻节气</span>
+          <strong>{{ timeline.current.name }}</strong>
+        </NuxtLink>
+        <NuxtLink v-for="t in relatedTopics" :key="t.slug" class="path card" :to="`/zhuanti/${t.slug}`">
+          <span>专题</span>
+          <strong>{{ t.title }}</strong>
+        </NuxtLink>
+        <NuxtLink v-if="isPilot" class="path card" to="/jijie">
+          <span>辽宁月份</span>
+          <strong>物产日历</strong>
+        </NuxtLink>
+        <NuxtLink class="path card" to="/shengfen">
+          <span>其他地方</span>
+          <strong>全国省域</strong>
+        </NuxtLink>
+      </div>
     </section>
 
     <section v-if="!items.length" class="group">
       <NuxtLink class="btn btn-outline" to="/shengfen">回到全国省域</NuxtLink>
     </section>
   </div>
+  </div>
 </template>
 
 <style scoped>
+.place {
+  background:
+    radial-gradient(circle at 88% 0%, rgba(255, 214, 120, 0.45), transparent 12rem),
+    linear-gradient(180deg, #c8ecc0 0%, #f4faf6 22rem);
+}
+
+.feature {
+  margin-top: 0.4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  overflow: hidden;
+}
+
+.feature img {
+  width: 100%;
+  height: 100%;
+  min-height: 16rem;
+  object-fit: cover;
+}
+
+.feature div {
+  padding: 1.3rem 1.4rem 1.4rem;
+}
+
+.feature h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin: 0.15rem 0 0.55rem;
+}
+
+.feature p {
+  margin: 0 0 0.75rem;
+  color: var(--ink-soft);
+}
+
+.fine {
+  margin-top: 0.7rem !important;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+  .feature {
+    grid-template-columns: 1fr;
+  }
+}
 .crumb {
   display: flex;
   gap: 0.5rem;
@@ -150,12 +268,31 @@ h1 {
   margin-bottom: 1rem;
 }
 
-.chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.aside {
+  margin: -0.4rem 0 0.9rem;
+}
+
+.path-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.path {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+}
+
+.path span {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.path strong {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
 }
 </style>
