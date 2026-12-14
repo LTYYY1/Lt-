@@ -27,19 +27,23 @@ export function storageReport() {
     return {
       driver: 'postgres',
       media: 'database',
+      platformMedia: 'filesystem',
       survivesRestart: true,
       survivesRedeploy: true,
+      platformMediaSurvivesRedeploy: false,
       summary:
-        '正式数据在发布平台提供的 Postgres（DATABASE_URL）里。产地、区域归属、物产关联和上传的媒体字节都在这个库中。容器磁盘不保存这些内容，所以重新部署后仍然在。'
+        '业务表在发布平台提供的 Postgres（DATABASE_URL）里，产地档案的旧媒体字节仍在库内。V2 的图片和视频只在数据库存元数据，文件放在媒体目录，不把大文件写入数据库。当前没有对象存储，这些文件不会随重新部署保留。生产库本身尚未在本环境验证。'
     }
   }
   return {
     driver: 'pglite-file',
     media: 'database',
+    platformMedia: 'filesystem',
     survivesRestart: true,
     survivesRedeploy: false,
+    platformMediaSurvivesRedeploy: false,
     summary:
-      '当前进程没有 DATABASE_URL，所以用本机文件库暂存，媒体字节也在这个库里，重启进程后还在。这只用于本地开发。发布到应用平台后会改走 Postgres，重新部署不会靠容器里的文件。'
+      '当前进程没有 DATABASE_URL，所以用本机文件库暂存业务数据，重启进程后还在。这不是正式生产库。产地档案的旧媒体字节在这个库里；V2 的图片和视频在旁边的媒体目录，不写入数据库。重新部署不会保留这套本地文件。'
   }
 }
 
@@ -80,6 +84,21 @@ export async function openPgliteRunner(directory) {
           }
           throw error
         }
+      }
+    },
+    async transaction(fn) {
+      await db.exec('BEGIN')
+      try {
+        const result = await fn(runner)
+        await db.exec('COMMIT')
+        return result
+      } catch (error) {
+        try {
+          await db.exec('ROLLBACK')
+        } catch {
+          /* already aborted */
+        }
+        throw error
       }
     },
     async close() {
@@ -127,6 +146,34 @@ export function openPgRunner(connectionString) {
         }
       } finally {
         await client.end()
+      }
+    },
+    async transaction(fn) {
+      const client = await pool.connect()
+      const tx = {
+        kind: 'postgres',
+        async query(text, params = []) {
+          const result = await client.query(text, params)
+          return result.rows
+        },
+        async exec(text) {
+          await client.query(text)
+        }
+      }
+      try {
+        await client.query('BEGIN')
+        const result = await fn(tx)
+        await client.query('COMMIT')
+        return result
+      } catch (error) {
+        try {
+          await client.query('ROLLBACK')
+        } catch {
+          /* already aborted */
+        }
+        throw error
+      } finally {
+        client.release()
       }
     },
     async close() {
