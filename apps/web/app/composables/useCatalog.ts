@@ -34,6 +34,7 @@ import {
   slugToCityAdcode
 } from '../utils/cities'
 import { normalizeAdcode } from '../utils/adcode'
+import { applyFeaturedArchive } from '../utils/featuredArchives'
 import type { AdminFilterLevel } from '../services/product/ProductCatalogService'
 
 /** @deprecated Prefer SpecialtyProduct */
@@ -69,7 +70,7 @@ export type Producer = {
 const products = (catalogSeed.products as SpecialtyProduct[]).map((p) => {
   // Drop any legacy nested media key from older seeds.
   const { media: _ignored, ...rest } = p as SpecialtyProduct & { media?: unknown }
-  return rest as SpecialtyProduct
+  return applyFeaturedArchive(rest as SpecialtyProduct)
 })
 const categoryTree = (categoriesSeed.categories as ProductCategory[])
   .slice()

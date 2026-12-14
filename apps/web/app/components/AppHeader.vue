@@ -143,12 +143,12 @@ watch(
   border-radius: 999px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 980px) {
   .bar {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.1rem;
-    padding-block: 0.5rem 0.3rem;
+    gap: 0.35rem;
+    padding-block: 0.55rem 0.65rem;
   }
 
   .brand-sub {
@@ -156,15 +156,18 @@ watch(
   }
 
   .nav {
-    justify-content: flex-start;
-    overflow-x: auto;
-    gap: 1.1rem;
-    scrollbar-width: none;
-    padding-bottom: 0.25rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 0.15rem 0.25rem;
+    overflow: visible;
+    width: 100%;
   }
 
-  .nav::-webkit-scrollbar {
-    display: none;
+  .nav-link {
+    font-size: 0.86rem;
+    text-align: center;
+    padding: 0.28rem 0.1rem;
   }
 }
 </style>

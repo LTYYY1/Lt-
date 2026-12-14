@@ -11,9 +11,18 @@ function relatedProducts(producerId: string) {
     <p class="eyebrow">样例与公开线索</p>
     <h1>生产者</h1>
     <p class="soft lead">
-      从物产走进真实生产者，是发现路径的下一步。下列条目均为样例或公开资料整理，会始终标明「样例」——
-      不代表平台认证、已合作或可售证明。右侧只显示已经建立关联的物产。
+      从物产走到真实生产者，是后面的一步。下面这些仍是样例或公开线索，会标明「样例」，不代表已经入驻、通过核验或可以购买。
     </p>
+    <section class="card path">
+      <h2>这一段还没有真实记录</h2>
+      <p class="soft">
+        产地档案、生产者和生产过程是三条分开的入口。现在能看的产地只有演示样例。生产过程要等真实生产者用手机提交并通过审核，页面不会提前写成生产日记。
+      </p>
+      <div class="path-links">
+        <NuxtLink class="btn btn-outline btn-sm" to="/chandi/origin">产地档案</NuxtLink>
+        <NuxtLink class="btn btn-outline btn-sm" to="/wuchan">从物产看起</NuxtLink>
+      </div>
+    </section>
 
     <div class="list">
       <NuxtLink
@@ -54,7 +63,27 @@ h1 {
 
 .lead {
   max-width: 44rem;
-  margin: 0 0 1.4rem;
+  margin: 0 0 1rem;
+}
+
+.path {
+  padding: 1rem 1.1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.path h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.path p {
+  margin: 0 0 0.8rem;
+}
+
+.path-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .list {

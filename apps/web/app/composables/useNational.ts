@@ -5,6 +5,7 @@ import type { ProductCategory, SpecialtyProduct } from '../types/specialtyProduc
 import { PROVINCE_RECORDS, LIAONING_ADCODE } from '../services/map/MapDataService'
 import { exactAdcode } from '../utils/adcode'
 import { seasonSummaryText } from '../utils/seasonText'
+import { applyFeaturedArchive, hasReadableArchive } from '../utils/featuredArchives'
 import { solarTermTimeline, termWindowOfInstance, type SolarTermInstance } from '../utils/solarTerms'
 
 export type Topic = {
@@ -17,7 +18,7 @@ export type Topic = {
 
 export type ProvinceKind = 'pilot' | 'sample' | 'empty'
 
-const nationalProducts = nationalSeed.products as SpecialtyProduct[]
+const nationalProducts = (nationalSeed.products as SpecialtyProduct[]).map((item) => applyFeaturedArchive(item))
 const topics = topicsSeed.topics as Topic[]
 
 /** Name tail used to rank "same kind" across provinces (苹果, 大米, 毛尖 ...). */
@@ -139,6 +140,7 @@ export function useNational() {
     relatedAcrossProvinces,
     topicProducts,
     topicsForProduct,
-    seasonSummary
+    seasonSummary,
+    hasReadableArchive
   }
 }

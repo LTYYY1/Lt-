@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { exactAdcode } from '../../utils/adcode'
+import { hasReadableArchive } from '../../utils/featuredArchives'
 
 const route = useRoute()
 const raw = String(route.params.adcode || '')
@@ -11,7 +12,8 @@ if (!province) {
   throw createError({ statusCode: 404, statusMessage: '没有找到这个省份', fatal: true })
 }
 
-const items = productsForProvince(province.adcode)
+const items = productsForProvince(province.adcode).slice().sort((a, b) => Number(hasReadableArchive(b)) - Number(hasReadableArchive(a)))
+const readableCount = items.filter((item) => hasReadableArchive(item)).length
 const byCategory = computed(() => {
   const map = new Map<string, typeof items>()
   for (const p of items) {
@@ -47,7 +49,7 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
             辽宁是平台先走通的一个省：物产样例、十四个城市入口、已建档的产地和样例生产者都可以继续往下看。
           </template>
           <template v-else-if="items.length">
-            这里收录了 {{ items.length }} 种代表物产。它们是编辑选录的样例，区域与产季尚未逐条核实，也还没有对应的产地档案或生产者。
+            这里有 {{ items.length }} 种物产。其中 {{ readableCount }} 条已按公开资料写成可读档案，其余仍是目录草稿。都还没有对应的真实产地或生产者。
           </template>
           <template v-else>
             这个省份还没有收录物产。我们不会为了看起来完整而补写特产清单。

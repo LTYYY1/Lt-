@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { hasReadableArchive } from '../../utils/featuredArchives'
+
 const { topics, topicProducts } = useNational()
 
 const cards = topics.map((t) => {
   const items = topicProducts(t)
+  const ready = items.filter((item) => hasReadableArchive(item))
   const provinces = [...new Set(items.map((p) => p.provinceName.replace(/省|市|自治区|壮族|回族|维吾尔/g, '')))]
-  return { ...t, count: items.length, provinces }
+  return { ...t, count: items.length, readableCount: ready.length, provinces }
 })
 
 useHead({ title: '物产专题 · 中国物产' })
@@ -21,7 +24,7 @@ useHead({ title: '物产专题 · 中国物产' })
       <NuxtLink v-for="t in cards" :key="t.slug" :to="`/zhuanti/${t.slug}`" class="topic card">
         <h2>{{ t.title }}</h2>
         <p class="sub">{{ t.subtitle }}</p>
-        <p class="meta muted">{{ t.count }} 种 · {{ t.provinces.slice(0, 6).join('、') }}{{ t.provinces.length > 6 ? ' 等' : '' }}</p>
+        <p class="meta muted">可阅读 {{ t.readableCount }} 条 · 共 {{ t.count }} 种 · {{ t.provinces.slice(0, 6).join('、') }}{{ t.provinces.length > 6 ? ' 等' : '' }}</p>
       </NuxtLink>
     </div>
   </div>

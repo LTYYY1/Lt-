@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SOLAR_TERM_SOURCE_NOTE } from '../utils/solarTerms'
 import { seasonRangeLabel } from '../utils/seasonText'
+import { hasReadableArchive } from '../utils/featuredArchives'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,11 +15,19 @@ const selectedName = computed(() => {
 const selected = computed(() => terms.find((t) => t.name === selectedName.value) || timeline.current)
 const isCurrent = computed(() => selected.value.date === timeline.current.date)
 const months = computed(() => termMonths(selected.value))
+
 const items = computed(() => productsForTerm(selected.value))
+const readableItems = computed(() => items.value.filter((item) => hasReadableArchive(item)))
+const draftItems = computed(() => items.value.filter((item) => !hasReadableArchive(item)))
 const provinceCount = computed(() => new Set(items.value.map((p) => p.provinceAdcode)).size)
 
 function pick(name: string) {
   router.replace({ query: { term: name } })
+  if (import.meta.client && window.matchMedia('(max-width: 860px)').matches) {
+    nextTick(() => {
+      document.getElementById('term-results')?.scrollIntoView({ block: 'start' })
+    })
+  }
 }
 
 const SEASON_TONE: Record<string, string> = { 春: 's-spring', 夏: 's-summer', 秋: 's-autumn', 冬: 's-winter' }
@@ -31,7 +40,10 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
     <p class="eyebrow">节气时令</p>
     <h1>跟着节气发现物产</h1>
     <p class="soft lead">
-      选一个节气，看看各地有哪些物产的产季参考落在这段时间。产季是按品类常识整理的参考，尚未逐条核实，不代表一定有货。
+      选一个节气，先看已经能读的物产，再看还只是目录草稿的名字。产季不是有货。
+      辽宁试点另有一份按月份排列的产季日历，在
+      <NuxtLink to="/jijie">物产日历</NuxtLink>
+      ，和本页的二十四节气不是同一张表。
     </p>
 
     <div class="layout">
@@ -83,14 +95,23 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
       </ul>
     </section>
 
-    <section class="all">
-      <h2>{{ selected.name }}时节的物产</h2>
-      <div v-if="items.length" class="grid-products">
-        <ProductCard v-for="p in items" :key="p.id" :product="p" />
+    <section class="all" id="term-results">
+      <h2>{{ selected.name }}时节可以读的</h2>
+      <div v-if="readableItems.length" class="grid-products">
+        <ProductCard v-for="p in readableItems" :key="p.id" :product="p" />
       </div>
       <p v-else class="empty-block muted">
-        目前收录的物产里，没有产季落在这个节气的样例。这说明我们的收录还不全，而不是这个时节没有物产。
+        这个节气前后，还没有写好的物产档案。下面如果有名字，只是目录草稿。
       </p>
+      <h2 class="draft-title">目录草稿</h2>
+      <p class="soft">这些条目的产季月份落在这段时间，介绍仍是「资料待补」，点进去不会看到完整故事。</p>
+      <ul v-if="draftItems.length" class="draft-list">
+        <li v-for="p in draftItems" :key="p.id">
+          <NuxtLink :to="`/wuchan/${p.id}`">{{ p.name }}</NuxtLink>
+          <span class="muted">{{ p.provinceName }}</span>
+        </li>
+      </ul>
+      <p v-else class="muted">这段时间没有更多草稿条目。</p>
     </section>
   </div>
 </template>
@@ -213,6 +234,28 @@ h1 {
   padding: 1.25rem;
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
+}
+
+.draft-title {
+  margin-top: 1.6rem;
+}
+
+.draft-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.35rem 1rem;
+}
+
+.draft-list a {
+  margin-right: 0.4rem;
+  color: var(--teal-deep);
+}
+
+#term-results {
+  scroll-margin-top: 5.5rem;
 }
 
 @media (max-width: 860px) {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { hasReadableArchive } from '../../utils/featuredArchives'
+
 const route = useRoute()
 const { getTopic, topicProducts } = useNational()
 
@@ -8,6 +10,8 @@ if (!topic) {
 }
 
 const items = topicProducts(topic)
+const readableItems = items.filter((item) => hasReadableArchive(item))
+const draftItems = items.filter((item) => !hasReadableArchive(item))
 const byProvince = computed(() => {
   const map = new Map<string, { name: string; list: typeof items }>()
   for (const p of items) {
@@ -42,11 +46,31 @@ useHead({ title: `${topic.title} · 专题 · 中国物产` })
     </header>
     <p class="local-note">关注只保存在本机浏览器，不登录、不同步。</p>
 
-    <section v-for="g in byProvince" :key="g.name" class="group">
-      <h2>{{ g.name }}</h2>
+    <section v-if="readableItems.length" class="group">
+      <h2>可以读的</h2>
       <div class="grid-products">
-        <ProductCard v-for="p in g.list" :key="p.id" :product="p" />
+        <ProductCard v-for="p in readableItems" :key="p.id" :product="p" />
       </div>
+    </section>
+
+    <section v-if="draftItems.length" class="group">
+      <h2>目录草稿</h2>
+      <p class="soft">这些名字已经编进专题，介绍还没有写完。区域和产季都还不能当成已核实的事实。</p>
+      <ul class="drafts">
+        <li v-for="p in draftItems" :key="p.id">
+          <NuxtLink :to="`/wuchan/${p.id}`">{{ p.name }}</NuxtLink>
+          <span class="muted">{{ p.provinceName }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="byProvince.length" class="group">
+      <h2>按省份</h2>
+      <ul class="chips">
+        <li v-for="g in byProvince" :key="g.name">
+          <span class="chip">{{ g.name }} · {{ g.list.length }}</span>
+        </li>
+      </ul>
     </section>
   </div>
 </template>
@@ -83,6 +107,20 @@ h1 {
   max-width: 42rem;
   margin: 0 0 0.5rem;
   line-height: 1.85;
+}
+
+.drafts {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.35rem 1rem;
+}
+
+.drafts a {
+  margin-right: 0.4rem;
+  color: var(--teal-deep);
 }
 
 .actions {

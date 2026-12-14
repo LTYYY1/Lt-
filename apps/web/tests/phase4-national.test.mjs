@@ -92,6 +92,27 @@ test('national seed: unique ids, valid adcodes, DEMO/draft/DEMO, no invented rel
   for (const id of ids) assert.ok(!pilotIds.has(id))
 })
 
+test('featured archives are public-source readings and do not invent relations', () => {
+  const featured = readJson('../app/data/featured-archives.json')
+  assert.equal(featured.order.length, 10)
+  assert.equal(featured.archives.length, 10)
+  const ids = new Set(featured.archives.map((item) => item.id))
+  for (const id of featured.order) assert.ok(ids.has(id), id)
+  const known = new Set([...pilot, ...national].map((item) => item.id))
+  for (const item of featured.archives) {
+    assert.ok(known.has(item.id), item.id)
+    assert.equal(item.sourceType, 'PUBLIC_SOURCE')
+    assert.equal(item.recordStatus, undefined)
+    assert.equal(item.dataMode, undefined)
+    assert.equal(item.originIds, undefined)
+    assert.equal(item.producerIds, undefined)
+    assert.ok(item.sources.length >= 2, item.id)
+    assert.ok(item.reading.portrait.length > 40, item.id)
+    assert.ok(item.reading.originRelationNote.length > 8, item.id)
+    assert.match(item.reading.imageNote, /没有|未收录/)
+  }
+})
+
 test('national seed: no media is linked to national samples', () => {
   const media = readJson('../app/data/media-seed.json')
   const linked = (media.links || []).filter((l) => String(l.entityId).startsWith('cn-'))

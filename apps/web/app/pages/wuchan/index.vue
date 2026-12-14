@@ -3,7 +3,11 @@ import { beijingMonth } from '../../utils/solarTerms'
 
 const route = useRoute()
 const { allProducts, provinceRows, rootCategories, filterAll } = useNational()
-const month = beijingMonth()
+const naturalMonth = beijingMonth()
+const requestedMonth = computed(() => {
+  const value = Number(route.query.month)
+  return value >= 1 && value <= 12 ? value : null
+})
 
 const province = ref(typeof route.query.province === 'string' ? route.query.province : '')
 const category = ref(typeof route.query.category === 'string' ? route.query.category : '')
@@ -17,7 +21,7 @@ const filtered = computed(() =>
     provinceAdcode: province.value || null,
     rootCategoryId: category.value || null,
     q: q.value || null,
-    month: onlySeason.value ? month : null
+    month: requestedMonth.value ?? (onlySeason.value ? naturalMonth : null)
   })
 )
 
@@ -65,10 +69,11 @@ useHead({ title: '发现物产 · 中国物产' })
       </label>
       <label class="check">
         <input v-model="onlySeason" type="checkbox" />
-        <span>仅看 {{ month }} 月产季</span>
+        <span>仅看 {{ naturalMonth }} 月产季</span>
       </label>
     </div>
 
+    <p v-if="requestedMonth" class="count muted">正在按 {{ requestedMonth }} 月的产季参考筛选。这不是当月有货。</p>
     <p class="count muted">
       显示 {{ filtered.length }} 条
       <button v-if="filtersActive" type="button" class="link-btn" @click="reset">清除筛选</button>

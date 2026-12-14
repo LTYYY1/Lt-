@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { FIRST_BATCH_IDS, hasReadableArchive } from '../utils/featuredArchives'
+
 const {
   allProducts,
-  nationalProducts,
   provinceRows,
   timeline,
   topics,
   topicProducts,
-  productsForTerm
+  productsForTerm,
+  getProduct
 } = useNational()
 const { cityRows, productsForCityAdcode, producers, meta } = useCatalog()
 const { items: saved, loaded: savedLoaded, storageOk: savedStorageOk, ensureLoaded } = useInteractions()
@@ -14,43 +16,50 @@ const { items: saved, loaded: savedLoaded, storageOk: savedStorageOk, ensureLoad
 const term = computed(() => timeline.current)
 const inSeason = computed(() => productsForTerm(timeline.current))
 
-/** One per province first, so the strip shows breadth instead of ten items from one place. */
-const seasonalStrip = computed(() => {
-  const byProvince = new Map<string, typeof allProducts>()
-  for (const p of inSeason.value) {
-    const list = byProvince.get(p.provinceAdcode) || []
-    list.push(p)
-    byProvince.set(p.provinceAdcode, list)
-  }
-  const out: typeof allProducts = []
-  let round = 0
-  while (out.length < 8) {
-    let added = false
-    for (const list of byProvince.values()) {
-      if (list[round]) {
-        out.push(list[round]!)
-        added = true
-        if (out.length >= 8) break
-      }
-    }
-    if (!added) break
-    round++
-  }
-  return out
+const readable = computed(() =>
+  allProducts
+    .filter((item) => hasReadableArchive(item))
+    .sort((a, b) => {
+      const ai = FIRST_BATCH_IDS.indexOf(a.id)
+      const bi = FIRST_BATCH_IDS.indexOf(b.id)
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+    })
+)
+const inSeasonReadable = computed(() => {
+  const ids = new Set(inSeason.value.map((item) => item.id))
+  return readable.value.filter((item) => ids.has(item.id))
 })
+const heroPicks = computed(() => (inSeasonReadable.value.length ? inSeasonReadable.value : readable.value).slice(0, 3))
+const weekPicks = computed(() => {
+  const shown = new Set(heroPicks.value.map((item) => item.id))
+  return readable.value.filter((item) => !shown.has(item.id))
+})
+const draftSeasonCount = computed(() => inSeason.value.filter((item) => !hasReadableArchive(item)).length)
 
 const provinceCountWithSamples = computed(() => provinceRows.filter((r) => r.count > 0).length)
-const seasonalProvinceCount = computed(() => new Set(inSeason.value.map((p) => p.provinceAdcode)).size)
+const readableCount = computed(() => readable.value.length)
 
 const topicCards = computed(() =>
-  topics.map((t) => {
-    const items = topicProducts(t)
-    return { ...t, count: items.length, provinceCount: new Set(items.map((p) => p.provinceAdcode)).size }
-  })
+  topics
+    .map((topic) => {
+      const items = topicProducts(topic)
+      const ready = items.filter((item) => hasReadableArchive(item))
+      return {
+        ...topic,
+        count: items.length,
+        readableCount: ready.length,
+        readableNames: ready.slice(0, 3).map((item) => item.name),
+        provinceCount: new Set(items.map((item) => item.provinceAdcode)).size
+      }
+    })
+    .sort((a, b) => b.readableCount - a.readableCount || b.count - a.count)
 )
 
-const appleTopic = computed(() => topicCards.value.find((t) => t.slug === 'apple-map') || topicCards.value[0])
-const appleItems = computed(() => (appleTopic.value ? topicProducts(appleTopic.value).slice(0, 6) : []))
+const ricePair = computed(() =>
+  ['cn-wuchang-rice', 'ln-pj-rice']
+    .map((id) => getProduct(id))
+    .filter((item): item is NonNullable<typeof item> => !!item && hasReadableArchive(item))
+)
 
 const cities = computed(() =>
   cityRows.map((row) => ({
@@ -84,17 +93,16 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           <p class="eyebrow">{{ timeline.current.year }} 年 · {{ term.name }}时节</p>
           <h1>今天，中国哪里有好物？</h1>
           <p class="hero-lead">
-            从节气和地方出发，认识各地的特色物产，再走进它们真实的产地与生产它的人。
-            这里不卖东西，也不做行政区名录，只帮你发现。
+            先从几样写得出来的物产看起，再顺着节气、省份和专题往下找。这里不卖东西。行政区还不是真实产地。
           </p>
           <div class="hero-actions">
             <NuxtLink class="btn btn-primary" to="/jieqi">看{{ term.name }}时令</NuxtLink>
             <NuxtLink class="btn btn-ghost" to="/shengfen">按省份发现</NuxtLink>
-            <a class="btn btn-ghost" href="#china-map">在地图上找</a>
+            <NuxtLink class="btn btn-ghost" to="/zhuanti">看专题</NuxtLink>
           </div>
           <p class="hero-fact">
-            目前收录 {{ allProducts.length }} 种物产样例，分布在 {{ provinceCountWithSamples }} 个省份；
-            多数为编辑选录，尚未逐条核实。
+            收录 {{ allProducts.length }} 种物产，分布在 {{ provinceCountWithSamples }} 个省份。
+            其中 {{ readableCount }} 条已有可阅读的公开资料；其余仍是目录草稿。
           </p>
         </div>
         <div class="hero-ring anim-fade">
@@ -105,50 +113,61 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
             :next-name="timeline.next.name"
             :days-to-next="timeline.daysToNext"
             linked
+            size="compact"
           />
         </div>
+        <div class="hero-picks">
+          <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" />
+        </div>
       </div>
+    </section>
+
+    <section class="section container">
+      <div class="section-head-row">
+        <div>
+          <p class="eyebrow">本周发现</p>
+          <h2>这几条已经可以读</h2>
+          <p class="lead">
+            只放有具体介绍和来源的档案。目录草稿不拿来凑数。产季仍然不是有货。
+          </p>
+        </div>
+        <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
+      </div>
+      <div v-if="weekPicks.length" class="grid-products">
+        <ProductCard v-for="item in weekPicks" :key="item.id" :product="item" />
+      </div>
+      <p v-else class="empty-block muted">本周没有更多已写好的档案。上面几条就是目前能读的全部。</p>
     </section>
 
     <section class="section container">
       <div class="section-head-row">
         <div>
           <p class="eyebrow">此刻时令</p>
-          <h2>{{ term.name }}前后，哪些地方正当季</h2>
+          <h2>{{ term.name }}前后</h2>
           <p class="lead">
-            共 {{ inSeason.length }} 种物产样例的产季参考落在这一时段，来自 {{ seasonalProvinceCount }} 个省份。
-            产季按品类常识推算，尚未逐条核实，不代表现在一定有货。
+            产季落在这一时段、并且已经能读的，有 {{ inSeasonReadable.length }} 条，放在页面上方。
+            另外还有 {{ draftSeasonCount }} 条只是目录草稿，完整名单在节气页，不在这里铺开。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/jieqi">全年二十四节气</NuxtLink>
       </div>
-      <div v-if="seasonalStrip.length" class="grid-products">
-        <ProductCard v-for="item in seasonalStrip" :key="item.id" :product="item" />
-      </div>
-      <p v-else class="empty-block muted">
-        这个节气前后，暂时没有收录产季落在此时段的物产。你可以去
-        <NuxtLink to="/jieqi">节气时令</NuxtLink>
-        看其他节气，或到
-        <NuxtLink to="/wuchan">发现物产</NuxtLink>
-        按省份浏览。
-      </p>
     </section>
 
-    <section class="section container">
+    <section v-if="ricePair.length > 1" class="section container">
       <div class="section-head-row">
         <div>
           <p class="eyebrow">跨省发现</p>
           <h2>同一种物产，不同的水土</h2>
-          <p class="lead" v-if="appleTopic">{{ appleTopic.intro }}</p>
+          <p class="lead">五常大米和盘锦大米都有公开资料。两份资料都还没有接到真实稻田。</p>
         </div>
-        <NuxtLink v-if="appleTopic" class="btn btn-outline" :to="`/zhuanti/${appleTopic.slug}`">看完整专题</NuxtLink>
+        <NuxtLink class="btn btn-outline" to="/zhuanti/good-rice">看好米专题</NuxtLink>
       </div>
       <ul class="compare">
-        <li v-for="item in appleItems" :key="item.id">
+        <li v-for="item in ricePair" :key="item.id">
           <NuxtLink :to="`/wuchan/${item.id}`" class="compare-card card">
             <span class="compare-place">{{ item.provinceName }}</span>
             <strong>{{ item.name }}</strong>
-            <span class="compare-sub">{{ item.cityName }}{{ item.countyName ? ` · ${item.countyName}` : '' }}</span>
+            <span class="compare-sub">{{ item.summary.slice(0, 42) }}…</span>
           </NuxtLink>
         </li>
       </ul>
@@ -159,6 +178,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
         <div>
           <p class="eyebrow">专题</p>
           <h2>换一个角度认识物产</h2>
+          <p class="lead">能读的档案会写在专题卡片上。还是草稿的成员留在专题页里，不占首页主位。</p>
         </div>
         <NuxtLink class="btn btn-outline" to="/zhuanti">全部专题</NuxtLink>
       </div>
@@ -166,7 +186,11 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
         <NuxtLink v-for="t in topicCards" :key="t.slug" :to="`/zhuanti/${t.slug}`" class="topic card">
           <h3>{{ t.title }}</h3>
           <p>{{ t.subtitle }}</p>
-          <span class="topic-meta">{{ t.count }} 种 · {{ t.provinceCount }} 个省份</span>
+          <span class="topic-meta">
+            <template v-if="t.readableCount">可阅读 {{ t.readableNames.join('、') }}</template>
+            <template v-else>成员仍是目录草稿</template>
+            · 共 {{ t.count }} 种
+          </span>
         </NuxtLink>
       </div>
     </section>
@@ -274,10 +298,28 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.75fr);
+  grid-template-areas:
+    'copy ring'
+    'picks picks';
+  gap: 1.25rem 2rem;
   align-items: center;
-  padding-bottom: 2.5rem;
+  padding-bottom: 2rem;
+}
+
+.hero-copy {
+  grid-area: copy;
+}
+
+.hero-ring {
+  grid-area: ring;
+}
+
+.hero-picks {
+  grid-area: picks;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
 }
 
 .hero h1 {
@@ -485,6 +527,14 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 
 @media (max-width: 860px) {
   .hero-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'copy'
+      'picks'
+      'ring';
+  }
+
+  .hero-picks {
     grid-template-columns: 1fr;
   }
 }

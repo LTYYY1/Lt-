@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { PROVINCE_RECORDS } from '../../../services/map/MapDataService'
+
 const route = useRoute()
 const router = useRouter()
 
-const filterKeys = ['provinceAdcode', 'cityAdcode', 'countyAdcode', 'originType', 'q']
+const filterKeys = ['provinceAdcode', 'originType', 'q']
 
 function filtersFromQuery(query: Record<string, unknown>) {
   const next: Record<string, string> = {}
@@ -34,7 +36,7 @@ function applyFilters() {
   router.replace({ path: '/chandi/origin', query: query.value })
 }
 
-useHead({ title: '产地档案 · 中国物产 · 辽宁试点' })
+useHead({ title: '产地档案 · 中国物产' })
 </script>
 
 <template>
@@ -45,10 +47,18 @@ useHead({ title: '产地档案 · 中国物产 · 辽宁试点' })
       从这里查看已经发布的产地。区域型产地和具体基地是各自的档案。没有档案的地方会保持空白，县区本身不会被当成产地。
     </p>
 
+    <p class="note muted">
+      市级物产目录仍在城市页，例如盘锦目录，那不是产地页。这里只按省份、类型和名称查看已经发布的产地档案。
+    </p>
+
     <form class="filters card" @submit.prevent="applyFilters">
-      <label>省代码<input v-model="filters.provinceAdcode" maxlength="6" /></label>
-      <label>市代码<input v-model="filters.cityAdcode" maxlength="6" /></label>
-      <label>区县代码<input v-model="filters.countyAdcode" maxlength="6" /></label>
+      <label>
+        省份
+        <select v-model="filters.provinceAdcode">
+          <option value="">全部省份</option>
+          <option v-for="item in PROVINCE_RECORDS" :key="item.adcode" :value="item.adcode">{{ item.name }}</option>
+        </select>
+      </label>
       <label>
         类型
         <select v-model="filters.originType">
@@ -57,7 +67,7 @@ useHead({ title: '产地档案 · 中国物产 · 辽宁试点' })
           <option value="site">具体基地</option>
         </select>
       </label>
-      <label>名称<input v-model="filters.q" /></label>
+      <label>名称<input v-model="filters.q" placeholder="例如盘锦" /></label>
       <button class="btn btn-teal" type="submit">筛选</button>
     </form>
 
@@ -86,7 +96,8 @@ useHead({ title: '产地档案 · 中国物产 · 辽宁试点' })
 
 <style scoped>
 h1 { font-size: clamp(2rem, 4vw, 2.7rem); margin-bottom: 0.5rem; }
-.lead { max-width: 42rem; margin-bottom: 1rem; }
+.lead { max-width: 42rem; margin-bottom: 0.6rem; }
+.note { margin: 0 0 1rem; font-size: 0.88rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.7rem; padding: 0.9rem; margin-bottom: 1rem; align-items: end; }
 label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--ink-soft); }
 input, select { border: 1px solid var(--line-strong); border-radius: 8px; padding: 0.4rem 0.55rem; min-width: 7rem; }

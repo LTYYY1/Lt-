@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { SOURCE_TYPE_CONSUMER_LABELS, type SpecialtyProduct } from '../types/specialtyProduct'
 import { seasonSummaryText } from '../utils/seasonText'
+import { hasReadableArchive } from '../utils/featuredArchives'
 
 const props = defineProps<{ product: SpecialtyProduct; dense?: boolean }>()
 const { productFieldCover } = useCatalog()
 const fieldCover = computed(() => productFieldCover(props.product.id))
 const season = computed(() => seasonSummaryText(props.product.seasonMonths, props.product.seasonStatus))
+const readable = computed(() => hasReadableArchive(props.product))
 const place = computed(() => {
   const p = props.product
-  return [p.provinceName, p.cityName, p.countyName].filter(Boolean).join(' · ')
+  return [p.provinceName.replace(/省|市|自治区|壮族|回族|维吾尔/g, ''), p.cityName, p.countyName].filter(Boolean).join(' · ')
 })
 const category = computed(() => props.product.categoryPath.replace(/·/g, ' / '))
+const excerpt = computed(() => {
+  const text = (props.product.summary || '').trim()
+  if (!readable.value || !text || text === '资料待补') return ''
+  return text.length > 72 ? `${text.slice(0, 72)}…` : text
+})
 </script>
 
 <template>
-  <article class="product-card card" :class="{ dense }">
+  <article class="product-card card" :class="{ dense, stub: !readable }">
     <div v-if="fieldCover" class="media">
       <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" loading="lazy" />
       <span class="photo-tag">产地实拍</span>
     </div>
+    <ProductPlate v-else :name="product.name" :place="place" />
     <div class="body">
       <div class="top">
         <p class="place">{{ place }}</p>
@@ -28,12 +36,14 @@ const category = computed(() => props.product.categoryPath.replace(/·/g, ' / ')
         <NuxtLink :to="`/wuchan/${product.id}`" class="stretch">{{ product.name }}</NuxtLink>
       </h3>
       <p class="cat">{{ category }}</p>
+      <p v-if="excerpt" class="excerpt">{{ excerpt }}</p>
+      <p v-else class="excerpt muted">目录草稿，介绍还在整理。</p>
       <p class="season">{{ season }}</p>
       <div class="foot">
         <span class="tag tag-source" :class="`tag-${product.sourceType.toLowerCase()}`">
           {{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}
         </span>
-        <span v-if="!fieldCover" class="no-photo">暂无产地实拍</span>
+        <span v-if="!fieldCover" class="no-photo">无实拍</span>
       </div>
     </div>
   </article>
@@ -119,6 +129,17 @@ h3 {
   margin: 0;
   font-size: 0.85rem;
   color: var(--ink-muted);
+}
+
+.excerpt {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.stub {
+  background: transparent;
 }
 
 .season {
