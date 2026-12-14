@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { exactAdcode } from '../../utils/adcode'
+import { brandMood } from '../../utils/brandMood'
 import { hasReadableArchive } from '../../utils/featuredArchives'
 
 const route = useRoute()
@@ -41,6 +42,7 @@ const elsewhere = computed(() => {
   return out.slice(0, 4)
 })
 const leadProduct = items.find((item) => hasReadableArchive(item)) || null
+const leadMood = leadProduct ? brandMood(leadProduct.categoryPath) : null
 const leadName = leadProduct?.name || items[0]?.name || ''
 const placePhoto = province?.adcode === '230000' ? '/brand/brand-northeast.jpg' : '/brand/brand-sky-field.jpg'
 const placePhotoNote = province?.adcode === '230000'
@@ -98,14 +100,16 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       </div>
     </section>
 
-    <NuxtLink v-if="leadProduct && !isPilot" class="feature card" :to="`/wuchan/${leadProduct.id}`">
-      <img v-if="leadProduct.id === 'cn-wuchang-rice'" src="/brand/brand-sky-field.jpg" alt="" />
+    <NuxtLink v-if="leadProduct && leadMood && !isPilot" class="feature card" :to="`/wuchan/${leadProduct.id}`">
+      <img :src="leadMood.src" alt="" />
       <div>
         <p class="eyebrow">这个省先读这一条</p>
         <h2>{{ leadProduct.name }}</h2>
         <p>{{ leadProduct.summary }}</p>
         <span class="tag">公开资料整理 · 不是已核验的产地</span>
-        <p v-if="leadProduct.id === 'cn-wuchang-rice'" class="fine">图是品牌氛围，不是五常的稻田实拍。</p>
+        <p class="fine">
+          {{ leadProduct.id === 'cn-wuchang-rice' ? '图是品牌氛围，不是五常的稻田实拍。' : leadMood.note }}
+        </p>
       </div>
     </NuxtLink>
 
