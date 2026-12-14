@@ -5,7 +5,7 @@ import type { ProductCategory, SpecialtyProduct } from '../types/specialtyProduc
 import { PROVINCE_RECORDS, LIAONING_ADCODE } from '../services/map/MapDataService'
 import { exactAdcode } from '../utils/adcode'
 import { seasonSummaryText } from '../utils/seasonText'
-import { solarTermTimeline, termWindowFor, type SolarTermInstance } from '../utils/solarTerms'
+import { solarTermTimeline, termWindowOfInstance, type SolarTermInstance } from '../utils/solarTerms'
 
 export type Topic = {
   slug: string
@@ -66,7 +66,7 @@ export function useNational() {
   const timeline = solarTermTimeline()
 
   const termMonths = (term: SolarTermInstance) => {
-    const w = termWindowFor(term.name, term.year)
+    const w = termWindowOfInstance(term)
     return w ? w.months : [term.month]
   }
 
@@ -102,7 +102,7 @@ export function useNational() {
     return allProducts.filter((p) => {
       if (input.provinceAdcode && p.provinceAdcode !== input.provinceAdcode) return false
       if (input.rootCategoryId && rootCategoryOf(p.categoryId)?.id !== input.rootCategoryId) return false
-      if (input.month && !(p.seasonStatus !== 'unknown' && p.seasonMonths.includes(input.month))) return false
+      if (input.month && !inSeasonInMonth(p, input.month)) return false
       if (q) {
         const hay = `${p.name}${p.provinceName}${p.cityName}${p.countyName || ''}${p.categoryPath}${p.variety || ''}`
         if (!hay.includes(q)) return false

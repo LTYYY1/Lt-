@@ -9,7 +9,7 @@ const {
   productsForTerm
 } = useNational()
 const { cityRows, productsForCityAdcode, producers, meta } = useCatalog()
-const { items: saved, loaded: savedLoaded, ensureLoaded } = useInteractions()
+const { items: saved, loaded: savedLoaded, storageOk: savedStorageOk, ensureLoaded } = useInteractions()
 
 const term = computed(() => timeline.current)
 const inSeason = computed(() => productsForTerm(timeline.current))
@@ -101,6 +101,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           <SolarTermRing
             :terms="timeline.yearTerms"
             :current-name="term.name"
+            :current-date="term.date"
             :next-name="timeline.next.name"
             :days-to-next="timeline.daysToNext"
             linked
@@ -250,11 +251,15 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
         </div>
         <NuxtLink class="btn btn-outline" to="/shoucang">打开我的收藏</NuxtLink>
       </div>
-      <ul v-if="savedLoaded && myFavorites.length" class="fav-list">
+      <p v-if="!savedLoaded" class="muted" aria-live="polite">正在读取本机收藏…</p>
+      <ul v-else-if="myFavorites.length" class="fav-list">
         <li v-for="f in myFavorites" :key="`${f.kind}:${f.id}`">
           <NuxtLink :to="f.href" class="chip">{{ f.label }}</NuxtLink>
         </li>
       </ul>
+      <p v-else-if="!savedStorageOk" class="empty-block muted" role="alert">
+        当前浏览器禁用了本地存储，收藏暂时无法保存或读取。可以在浏览器设置中允许本站使用存储后再试。
+      </p>
       <p v-else class="empty-block muted">还没有收藏。在任何物产卡片右上角点一下星标，就会出现在这里。</p>
     </section>
   </div>

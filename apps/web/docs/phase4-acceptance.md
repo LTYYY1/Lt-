@@ -37,3 +37,38 @@
 - 全国样例每省只有 1 至 4 条，产季与产区尚未逐条核实。
 - 没有账号体系，收藏与关注不能跨设备。
 - 地图缺 Key 时，文案已面向消费者，但仍不能下钻；这是环境限制，不是功能完成。
+
+## 验收修复（PR #5 第二轮）
+
+### 修复项与修改文件
+
+1. 节气跨年。`solarTermTimeline().yearTerms` 现在是「以最近一次立春为起点的连续 24 个真实节气实例」，而不是日历年节气。1 月初当前节气是上一年冬至时，节气环中只有一个冬至（上一年 12 月），小寒、大寒是当年的；高亮、日期、年份来自同一个实例（按日期匹配，不再只按名字）。节气窗口月份改用 `termWindowOfInstance`（按实例日期），不再按名字取最早的同名节气。
+   - `app/utils/solarTerms.ts`、`app/components/SolarTermRing.vue`（新增 `currentDate`，环中显示年份）、`app/pages/index.vue`、`app/pages/jieqi.vue`、`app/composables/useNational.ts`、`app/pages/wuchan/[id].vue`
+2. `/wuchan` 的「本月」。改用北京时间自然月份 `beijingMonth()`，不再用当前节气开始月份；筛选函数 `inSeasonInMonth` 只看自然月，节气窗口逻辑（`productsForTerm` 等）不变。
+   - `app/pages/wuchan/index.vue`、`app/utils/seasonText.ts`、`app/utils/solarTerms.ts`、`app/composables/useNational.ts`
+3. 首页收藏加载状态。三种状态：读取中显示「正在读取本机收藏…」；读完有收藏显示列表；读完确实为空才显示「还没有收藏」；本机存储不可用显示明确提示。新增 `readInteractions`，区分「存储为空」与「存储不可用」（访问 `localStorage` 抛错、不存在、读取抛错）。
+   - `app/pages/index.vue`、`app/composables/useInteractions.ts`、`app/utils/interactionStore.ts`
+4. 物产详情区域措辞。新增 `app/utils/productRegion.ts`，详情页不再出现「产自」「大致产在」「产区」。DEMO 样例使用「常见关联区域」「编辑选录的区域参考……不是已核实的产地」；公开资料记载使用「资料记载区域」；登记类使用「登记所在区域」。页面加一条说明：行政区划、常见产区参考、真实产地档案、具体生产者是不同的事。没有自动创建任何产地、生产者或生产关系；辽宁的显式产地与生产者关联读取逻辑没有改动。省域页一处「产区与产季」同步改为「区域与产季」。
+   - `app/utils/productRegion.ts`、`app/pages/wuchan/[id].vue`、`app/pages/shengfen/[adcode].vue`
+
+### 测试结果
+
+| 项目 | 结果 |
+| --- | --- |
+| `pnpm test` | 34 项，33 通过、1 项需要 DATABASE_URL 的原有数据库测试按设计跳过、0 失败 |
+| 新增覆盖 | 冬至当天、12 月 31 日、1 月 2 日、1 月 4 日（小寒前）环内实例唯一且同年；小寒后换环；冬至窗口为 12 月与 1 月；北京时间月份在 12/31 与 1/1、6/30 与 7/1、2/28 与 3/1 的交界；自然月筛选与节气窗口互不影响；`readInteractions` 的空、坏数据、不可用三态；首页三态模板顺序；区域措辞不出现「产自」 |
+| `nuxt build` | 通过 |
+| 浏览器回归（Playwright，桌面 1280x800 与手机 390x844，生产构建） | 通过，无控制台错误、无水合告警、无意外 HTTP 错误 |
+| 回归路由（均 200） | `/`、`/jieqi`、`/wuchan`、`/wuchan?season=1`、`/wuchan/cn-yantai-apple`、`/wuchan/ln-pj-rice`、`/zhuanti`、`/zhuanti/apple-map`、`/shengfen`、`/shengfen/370000`、`/shengfen/210000`、`/chandi/origin`、`/chandi/211100`、`/chandi/origin/demo-pj-rice-region`、`/shengchanzhe`、`/weihu/chandi`、`/jijie`、`/shoucang` |
+| 1 月初跨年场景 | 用固定时间 2027-01-02（北京时间）跑生产构建：节气环中心为「冬至 · 2026年12月22日起 · 3 天后 小寒」，只有一个高亮；节气页默认选中 2026 年冬至；`/wuchan?season=1` 显示「仅看 1 月产季」，结果 12 条，与数据中 1 月产季的条数一致（12 月产季为 14 条，没有混入） |
+| 收藏三态 | 已有收藏时不出现「还没有收藏」（用 MutationObserver 记录整个加载过程）；无收藏时读完才显示空状态；`localStorage` 访问抛错时显示存储不可用提示 |
+
+截图与视频（云端 VM）：`/opt/cursor/artifacts/phase4/fix1/`、`/opt/cursor/artifacts/phase4-fix1-jan-cross-year-regression.webm`。
+
+### 尚未验证的环境项
+
+- 真实高德底图下钻：云端无 Key，未验证。
+- 生产 Postgres、重新部署后的数据留存、`scripts/migrate.mjs`：未验证，本轮没有改数据库结构，也没有执行任何迁移。
+- 1 月初场景是用伪造时钟（服务端与浏览器同时固定为 2027-01-02）验证的，不是真实日期；节气日期仍是推算值，未与官方历书核对。
+- `nuxt dev` 下，如果浏览器 `localStorage` 访问被禁用，Vue Devtools 自身会报错，导致页面停在读取中；这是开发模式下的现象，生产构建中已验证提示正常显示。
+- 全国样例仍全部是未核实的 DEMO 数据。

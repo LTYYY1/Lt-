@@ -131,7 +131,10 @@ export type SolarTermTimeline = {
   next: SolarTermInstance
   /** Whole days from today (Beijing) to next term start. */
   daysToNext: number
-  /** Ordered ring of the 24 terms around today (previous year's tail, this year, next year's head). */
+  /**
+   * 24 consecutive real term instances starting at the most recent 立春, so the ring is one
+   * seasonal cycle that always contains `current` (early January: last year's 冬至 plus this year's 小寒/大寒).
+   */
   yearTerms: SolarTermInstance[]
 }
 
@@ -152,11 +155,14 @@ export function solarTermTimeline(now: Date = new Date()): SolarTermTimeline {
   }
   const current = all[currentIdx]!
   const next = all[currentIdx + 1]!
+  let startIdx = currentIdx
+  while (startIdx > 0 && all[startIdx]!.name !== '立春') startIdx--
+  const cycle = all.slice(startIdx, startIdx + 24)
   return {
     current,
     next,
     daysToNext: dayNumber(next.date) - dayNumber(today),
-    yearTerms: solarTermsOfYear(year)
+    yearTerms: cycle
   }
 }
 
@@ -171,6 +177,22 @@ export function monthsOfTermWindow(term: SolarTermInstance, next: SolarTermInsta
     cursor += 1
   }
   return months
+}
+
+/** Window of one concrete term instance (matched by date, never by name), so cross-year terms keep their own year. */
+export function termWindowOfInstance(term: SolarTermInstance) {
+  const all = [...solarTermsOfYear(term.year - 1), ...solarTermsOfYear(term.year), ...solarTermsOfYear(term.year + 1)].sort(
+    (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+  )
+  const idx = all.findIndex((t) => t.date === term.date && t.name === term.name)
+  if (idx < 0 || idx + 1 >= all.length) return null
+  const next = all[idx + 1]!
+  return { term, next, months: monthsOfTermWindow(term, next) }
+}
+
+/** Natural calendar month (1-12) in Beijing time. Independent of solar-term windows. */
+export function beijingMonth(now: Date = new Date()) {
+  return shanghaiDateParts(now).month
 }
 
 export function termWindowFor(termName: string, year: number) {

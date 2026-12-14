@@ -2,10 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { solarTermsOfYear, solarTermTimeline, termWindowFor } from '../app/utils/solarTerms.ts'
-import { seasonRangeLabel, seasonSummaryText } from '../app/utils/seasonText.ts'
+import { seasonRangeLabel, seasonSummaryText, inSeasonInMonth } from '../app/utils/seasonText.ts'
+import { termWindowOfInstance, beijingMonth } from '../app/utils/solarTerms.ts'
+import { productIntroText, regionFactLabel, noOriginRecordText } from '../app/utils/productRegion.ts'
 import {
   INTERACTION_STORAGE_KEY,
   loadInteractions,
+  readInteractions,
   saveInteractions,
   toggleInteraction,
   hasInteraction
@@ -142,4 +145,121 @@ test('interaction store: unavailable or full storage reports failure instead of 
   assert.deepEqual(loadInteractions(null), [])
   const full = { getItem: () => null, setItem: () => { throw new Error('quota') } }
   assert.equal(saveInteractions(full, []), false)
+})
+
+const isoDay = (t) => t.date
+
+test('cross-year: last year 冬至 stays current until this year 小寒, and the ring uses that real instance', () => {
+  const cases = [
+    ['2026-12-22T04:00:00Z', 2026, '冬至'],
+    ['2026-12-31T15:00:00Z', 2026, '冬至'],
+    ['2027-01-02T04:00:00Z', 2026, '冬至'],
+    ['2027-01-04T04:00:00Z', 2026, '冬至']
+  ]
+  for (const [iso, year, name] of cases) {
+    const tl = solarTermTimeline(new Date(iso))
+    assert.equal(tl.current.name, name, iso)
+    assert.equal(tl.current.year, year, iso)
+    assert.equal(tl.next.name, '小寒', iso)
+    assert.equal(tl.next.year, 2027, iso)
+    assert.ok(tl.daysToNext >= 1, iso)
+    assert.equal(tl.yearTerms.length, 24)
+    const named = tl.yearTerms.filter((t) => t.name === name)
+    assert.equal(named.length, 1, 'exactly one same-named term in the ring')
+    assert.equal(named[0].date, tl.current.date)
+    assert.equal(named[0].year, 2026)
+    assert.equal(new Set(tl.yearTerms.map((t) => t.name)).size, 24)
+    assert.equal(tl.yearTerms[0].name, '立春')
+    const dates = tl.yearTerms.map(isoDay)
+    assert.deepEqual([...dates].sort(), dates, 'ring instances are in chronological order')
+    assert.ok(tl.yearTerms.some((t) => t.name === '小寒' && t.year === 2027), 'ring ends with next year 小寒/大寒')
+  }
+})
+
+test('cross-year: after 小寒 the ring moves on and no instance is mismatched', () => {
+  const tl = solarTermTimeline(new Date('2027-01-06T04:00:00Z'))
+  assert.equal(tl.current.name, '小寒')
+  assert.equal(tl.current.year, 2027)
+  assert.equal(tl.yearTerms.filter((t) => t.name === '小寒').length, 1)
+  assert.equal(tl.yearTerms.find((t) => t.name === '冬至').year, 2026)
+  const mid = solarTermTimeline(new Date('2027-03-01T04:00:00Z'))
+  assert.equal(mid.yearTerms[0].date.slice(0, 4), '2027')
+})
+
+test('cross-year: 冬至 window months span Dec and Jan using its own year', () => {
+  const tl = solarTermTimeline(new Date('2027-01-02T04:00:00Z'))
+  const w = termWindowOfInstance(tl.current)
+  assert.equal(w.term.date, tl.current.date)
+  assert.equal(w.next.name, '小寒')
+  assert.deepEqual(w.months.sort((a, b) => a - b), [1, 12])
+})
+
+test('natural month uses Beijing time, not the solar term start month', () => {
+  assert.equal(beijingMonth(new Date('2027-01-02T04:00:00Z')), 1)
+  assert.equal(solarTermTimeline(new Date('2027-01-02T04:00:00Z')).current.month, 12)
+  assert.equal(beijingMonth(new Date('2026-12-31T15:59:00Z')), 12)
+  assert.equal(beijingMonth(new Date('2026-12-31T16:00:00Z')), 1)
+  assert.equal(beijingMonth(new Date('2026-06-30T16:00:00Z')), 7)
+  assert.equal(beijingMonth(new Date('2026-02-28T16:00:00Z')), 3)
+})
+
+test('month filter is a natural-month match and ignores solar term windows', () => {
+  const decOnly = { seasonStatus: 'estimated', seasonMonths: [12] }
+  const janOnly = { seasonStatus: 'estimated', seasonMonths: [1] }
+  const unknown = { seasonStatus: 'unknown', seasonMonths: [1, 12] }
+  const jan2 = beijingMonth(new Date('2027-01-02T04:00:00Z'))
+  assert.equal(inSeasonInMonth(janOnly, jan2), true)
+  assert.equal(inSeasonInMonth(decOnly, jan2), false)
+  assert.equal(inSeasonInMonth(unknown, jan2), false)
+  const dec31 = beijingMonth(new Date('2026-12-31T15:00:00Z'))
+  const jan1 = beijingMonth(new Date('2026-12-31T16:00:00Z'))
+  assert.equal(inSeasonInMonth(decOnly, dec31), true)
+  assert.equal(inSeasonInMonth(decOnly, jan1), false)
+  assert.equal(inSeasonInMonth(janOnly, jan1), true)
+  // term-window logic is untouched: 冬至 window still covers December products in early January
+  const tl = solarTermTimeline(new Date('2027-01-02T04:00:00Z'))
+  assert.ok(termWindowOfInstance(tl.current).months.includes(12))
+})
+
+test('wuchan list page filters by natural month, not by the current term', () => {
+  const src = readFileSync(new URL('../app/pages/wuchan/index.vue', import.meta.url), 'utf8')
+  assert.match(src, /beijingMonth\(\)/)
+  assert.doesNotMatch(src, /timeline\.current\.month/)
+})
+
+test('readInteractions tells empty storage from unavailable storage', () => {
+  const mem = (data = {}) => ({ getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v), removeItem: () => {} })
+  assert.deepEqual(readInteractions(() => mem()), { items: [], storageOk: true })
+  const good = mem({ [INTERACTION_STORAGE_KEY]: JSON.stringify([{ mode: 'favorite', kind: 'product', id: 'a', label: 'A', href: '/wuchan/a', savedAt: '2027-01-01T00:00:00Z' }]) })
+  const r = readInteractions(() => good)
+  assert.equal(r.storageOk, true)
+  assert.equal(r.items.length, 1)
+  assert.equal(readInteractions(() => { throw new Error('denied') }).storageOk, false)
+  assert.equal(readInteractions(() => null).storageOk, false)
+  assert.equal(readInteractions(() => ({ getItem() { throw new Error('denied') } })).storageOk, false)
+  const corrupt = readInteractions(() => mem({ [INTERACTION_STORAGE_KEY]: '{not json' }))
+  assert.deepEqual(corrupt, { items: [], storageOk: true })
+})
+
+test('home favorites strip does not show the empty state before storage is read', () => {
+  const src = readFileSync(new URL('../app/pages/index.vue', import.meta.url), 'utf8')
+  const iLoading = src.indexOf('v-if="!savedLoaded"')
+  const iList = src.indexOf('v-else-if="myFavorites.length"')
+  const iUnavail = src.indexOf('v-else-if="!savedStorageOk"')
+  const iEmpty = src.indexOf('还没有收藏。')
+  assert.ok(iLoading > 0 && iLoading < iList && iList < iUnavail && iUnavail < iEmpty)
+})
+
+test('region wording never states an unverified administrative region as a real origin', () => {
+  const base = { name: '烟台苹果', categoryPath: '水果·苹果', provinceName: '山东省', cityName: '烟台市', countyName: null, variety: null }
+  const demo = productIntroText({ ...base, sourceType: 'DEMO' })
+  assert.match(demo, /编辑选录的区域参考/)
+  assert.match(demo, /不是已核实的产地/)
+  assert.doesNotMatch(demo, /产自|产于|主产/)
+  assert.doesNotMatch(productIntroText({ ...base, sourceType: 'PUBLIC_SOURCE' }), /产自|产于/)
+  assert.equal(regionFactLabel('DEMO'), '常见关联区域')
+  assert.notEqual(regionFactLabel('PLATFORM_VERIFIED'), '常见关联区域')
+  assert.match(noOriginRecordText({ ...base, sourceType: 'DEMO' }), /还没有对应的真实产地档案/)
+  const page = readFileSync(new URL('../app/pages/wuchan/[id].vue', import.meta.url), 'utf8')
+  assert.doesNotMatch(page, /产自|大致产在|<dt>产区<\/dt>/)
 })

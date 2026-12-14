@@ -1,6 +1,6 @@
 import {
   hasInteraction,
-  loadInteractions,
+  readInteractions,
   saveInteractions,
   toggleInteraction,
   type InteractionItem,
@@ -15,12 +15,9 @@ export function useInteractions() {
 
   function ensureLoaded() {
     if (!import.meta.client || loaded.value) return
-    try {
-      items.value = loadInteractions(window.localStorage)
-    } catch {
-      items.value = []
-      storageOk.value = false
-    }
+    const res = readInteractions(() => window.localStorage)
+    items.value = res.items
+    storageOk.value = res.storageOk
     loaded.value = true
   }
 

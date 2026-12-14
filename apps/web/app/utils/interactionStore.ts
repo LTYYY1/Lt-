@@ -41,6 +41,27 @@ function isItem(value: unknown): value is InteractionItem {
   )
 }
 
+export type InteractionLoadResult = { items: InteractionItem[]; storageOk: boolean }
+
+/** Like loadInteractions, but tells "no storage / storage throws" apart from "storage is empty". */
+export function readInteractions(getStorage: () => StorageLike | null | undefined): InteractionLoadResult {
+  let storage: StorageLike | null | undefined
+  try {
+    storage = getStorage()
+  } catch {
+    return { items: [], storageOk: false }
+  }
+  if (!storage) return { items: [], storageOk: false }
+  try {
+    const raw = storage.getItem(INTERACTION_STORAGE_KEY)
+    if (!raw) return { items: [], storageOk: true }
+    const parsed = JSON.parse(raw)
+    return { items: Array.isArray(parsed) ? parsed.filter(isItem) : [], storageOk: true }
+  } catch (e) {
+    return { items: [], storageOk: e instanceof SyntaxError }
+  }
+}
+
 export function loadInteractions(storage: StorageLike | null | undefined): InteractionItem[] {
   if (!storage) return []
   try {

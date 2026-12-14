@@ -4,6 +4,8 @@ import type { SolarTermInstance } from '../utils/solarTerms'
 const props = defineProps<{
   terms: SolarTermInstance[]
   currentName: string
+  /** Date (YYYY-MM-DD) of the current term instance; used with the name so a same-named term of another year is never highlighted. */
+  currentDate?: string
   nextName: string
   daysToNext: number
   /** When set, dots become links to /jieqi?term=… */
@@ -23,6 +25,10 @@ const SEASON_COLOR: Record<string, string> = {
   冬: '#7d8a8c'
 }
 
+function isCurrent(t: SolarTermInstance) {
+  return t.name === props.currentName && (!props.currentDate || t.date === props.currentDate)
+}
+
 const ordered = computed(() => {
   const spring = props.terms.findIndex((t) => t.name === '立春')
   const rotated = [...props.terms.slice(spring), ...props.terms.slice(0, spring)]
@@ -35,13 +41,13 @@ const ordered = computed(() => {
       y: at(R, Math.sin, CY),
       lx: at(LABEL_R, Math.cos, CX),
       ly: at(LABEL_R, Math.sin, CY),
-      current: t.name === props.currentName,
+      current: isCurrent(t),
       color: SEASON_COLOR[t.season]
     }
   })
 })
 
-const current = computed(() => props.terms.find((t) => t.name === props.currentName))
+const current = computed(() => props.terms.find(isCurrent))
 </script>
 
 <template>
@@ -51,7 +57,7 @@ const current = computed(() => props.terms.find((t) => t.name === props.currentN
       <circle :cx="CX" :cy="CY" :r="R - 34" fill="#fffdf8" stroke="#ded3bd" stroke-width="1" />
       <g v-for="t in ordered" :key="t.name">
         <NuxtLink v-if="linked" :to="`/jieqi?term=${encodeURIComponent(t.name)}`" custom v-slot="{ href, navigate }">
-          <a :href="href" :aria-label="`${t.name} ${t.month}月${t.day}日`" @click="navigate">
+          <a :href="href" :aria-label="`${t.name} ${t.year}年${t.month}月${t.day}日`" @click="navigate">
             <line :x1="t.x" :y1="t.y" :x2="t.lx" :y2="t.ly" class="hit" />
             <circle :cx="t.x" :cy="t.y" :r="t.current ? 11 : 6" :fill="t.current ? '#a8501d' : t.color" />
             <text :x="t.lx" :y="t.ly" text-anchor="middle" dominant-baseline="middle" class="lab" :class="{ cur: t.current }">
@@ -69,7 +75,7 @@ const current = computed(() => props.terms.find((t) => t.name === props.currentN
       <text :x="CX" :y="CY - 34" text-anchor="middle" class="c-kicker">当前节气</text>
       <text :x="CX" :y="CY + 12" text-anchor="middle" class="c-name">{{ currentName }}</text>
       <text v-if="current" :x="CX" :y="CY + 38" text-anchor="middle" class="c-date">
-        {{ current.month }}月{{ current.day }}日起
+        {{ current.year }}年{{ current.month }}月{{ current.day }}日起
       </text>
       <text :x="CX" :y="CY + 60" text-anchor="middle" class="c-next">
         {{ daysToNext }} 天后 {{ nextName }}

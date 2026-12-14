@@ -33,3 +33,8 @@ export function seasonSummaryText(months: number[] | null | undefined, status: S
   if (status === 'unknown' || !range) return '产季未核实'
   return `产季 ${range} · ${seasonVerificationLabel(status)}`
 }
+
+/** Natural-month season match. Unknown season never matches. Independent of solar-term windows. */
+export function inSeasonInMonth(p: { seasonStatus: string; seasonMonths: number[] }, month: number) {
+  return p.seasonStatus !== 'unknown' && p.seasonMonths.includes(month)
+}

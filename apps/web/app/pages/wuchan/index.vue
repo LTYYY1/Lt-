@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { beijingMonth } from '../../utils/solarTerms'
+
 const route = useRoute()
 const { allProducts, provinceRows, rootCategories, filterAll } = useNational()
-const { timeline } = useNational()
-const month = timeline.current.month
+const month = beijingMonth()
 
 const province = ref(typeof route.query.province === 'string' ? route.query.province : '')
 const category = ref(typeof route.query.category === 'string' ? route.query.category : '')

@@ -5,7 +5,8 @@ import {
   RECORD_STATUS_LABELS
 } from '../../types/specialtyProduct'
 import { seasonSummaryText } from '../../utils/seasonText'
-import { termWindowFor } from '../../utils/solarTerms'
+import { productIntroText, regionFactLabel, noOriginRecordText, REGION_LEGEND } from '../../utils/productRegion'
+import { termWindowOfInstance } from '../../utils/solarTerms'
 import { visibleOriginChain } from '../../../server/origin/scope.mjs'
 
 const route = useRoute()
@@ -53,11 +54,7 @@ const productIntro = computed(() => {
   const p = product.value
   if (!p) return ''
   if (p.summary && p.summary !== '资料待补') return p.summary
-  const parts: string[] = []
-  parts.push(`${p.name}属于「${p.categoryPath.replace(/·/g, ' / ')}」，产自${p.provinceName}${placeLabel.value}。`)
-  if (p.variety) parts.push(`主要品种记载为${p.variety}。`)
-  else parts.push('具体品种仍待补充。')
-  return parts.join('')
+  return productIntroText(p)
 })
 
 const showPendingDetailNote = computed(() => {
@@ -80,7 +77,7 @@ const overlappingTerms = computed(() => {
   const p = product.value
   if (!p || p.seasonStatus === 'unknown' || !p.seasonMonths.length) return []
   return timeline.yearTerms.filter((t) => {
-    const w = termWindowFor(t.name, t.year)
+    const w = termWindowOfInstance(t)
     return !!w && w.months.some((m) => p.seasonMonths.includes(m))
   })
 })
@@ -126,7 +123,7 @@ useHead({
     <p class="local-note">收藏只保存在本机浏览器，不登录、不同步。</p>
 
     <p v-if="product.sourceType === 'DEMO'" class="banner" role="note">
-      这是一条编辑选录的样例：产区与产季是公开常识性的参考，尚未逐条核实，也不代表任何生产者现在在产或有货。
+      这是一条编辑选录的样例：区域与产季是编辑整理的参考（区域为行政区划层面），尚未逐条核实，也不代表任何生产者现在在产或有货。
     </p>
 
     <div class="layout">
@@ -164,7 +161,7 @@ useHead({
               <dd v-else class="muted">仍待补充</dd>
             </div>
             <div>
-              <dt>产区</dt>
+              <dt>{{ regionFactLabel(product.sourceType) }}</dt>
               <dd>
                 {{ product.provinceName }} · {{ product.cityName }}<template v-if="product.countyName"> · {{ product.countyName }}</template>
               </dd>
@@ -174,6 +171,7 @@ useHead({
               <dd>{{ seasonText }}</dd>
             </div>
           </dl>
+          <p class="note muted">{{ REGION_LEGEND }}</p>
           <p class="note muted">产季帮你发现时令，不代表某位生产者手里现在有货。</p>
           <p
             v-if="product.catalogNotes && product.catalogNotes !== product.detail && product.catalogNotes !== product.summary"
@@ -225,7 +223,7 @@ useHead({
           <div v-else class="empty" role="status">
             <strong>尚未建立产地档案</strong>
             <span>
-              我们只知道它大致产在{{ product.provinceName }}{{ product.cityName }}一带，这是编辑选录的样例，没有具体到某一处真实产地。
+              {{ noOriginRecordText(product) }}
             </span>
           </div>
         </section>

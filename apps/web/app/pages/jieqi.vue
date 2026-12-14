@@ -12,7 +12,7 @@ const selectedName = computed(() => {
   return terms.some((t) => t.name === q) ? q : timeline.current.name
 })
 const selected = computed(() => terms.find((t) => t.name === selectedName.value) || timeline.current)
-const isCurrent = computed(() => selected.value.name === timeline.current.name)
+const isCurrent = computed(() => selected.value.date === timeline.current.date)
 const months = computed(() => termMonths(selected.value))
 const items = computed(() => productsForTerm(selected.value))
 const provinceCount = computed(() => new Set(items.value.map((p) => p.provinceAdcode)).size)
@@ -39,6 +39,7 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
         <SolarTermRing
           :terms="terms"
           :current-name="timeline.current.name"
+          :current-date="timeline.current.date"
           :next-name="timeline.next.name"
           :days-to-next="timeline.daysToNext"
           linked
@@ -72,11 +73,11 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
           <button
             type="button"
             class="term"
-            :class="[SEASON_TONE[t.season], { on: t.name === selected.name, now: t.name === timeline.current.name }]"
+            :class="[SEASON_TONE[t.season], { on: t.name === selected.name, now: t.date === timeline.current.date }]"
             @click="pick(t.name)"
           >
             <strong>{{ t.name }}</strong>
-            <span>{{ t.month }}/{{ t.day }}</span>
+            <span>{{ t.year !== timeline.current.year ? `${t.year}/` : '' }}{{ t.month }}/{{ t.day }}</span>
           </button>
         </li>
       </ul>
