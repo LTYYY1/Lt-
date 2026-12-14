@@ -9,6 +9,7 @@ import {
   INTERACTION_STORAGE_KEY,
   loadInteractions,
   readInteractions,
+  writeInteractions,
   saveInteractions,
   toggleInteraction,
   hasInteraction
@@ -262,4 +263,22 @@ test('region wording never states an unverified administrative region as a real 
   assert.match(noOriginRecordText({ ...base, sourceType: 'DEMO' }), /还没有对应的真实产地档案/)
   const page = readFileSync(new URL('../app/pages/wuchan/[id].vue', import.meta.url), 'utf8')
   assert.doesNotMatch(page, /产自|大致产在|<dt>产区<\/dt>/)
+})
+
+test('writeInteractions guards the storage lookup, setItem and missing storage', () => {
+  const item = { mode: 'favorite', kind: 'product', id: 'a', label: 'A', href: '/wuchan/a', savedAt: '2027-01-01T00:00:00Z' }
+  const data = {}
+  const mem = { getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) }
+  assert.equal(writeInteractions(() => mem, [item]), true)
+  assert.deepEqual(loadInteractions(mem), [item])
+  assert.equal(writeInteractions(() => { throw new DOMException('denied', 'SecurityError') }, [item]), false)
+  assert.equal(writeInteractions(() => null, [item]), false)
+  assert.equal(writeInteractions(() => ({ getItem: () => null, setItem() { throw new Error('quota') } }), [item]), false)
+})
+
+test('useInteractions toggle reads window.localStorage only inside guarded helpers', () => {
+  const src = readFileSync(new URL('../app/composables/useInteractions.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(src, /(?<!\(\) => )window\.localStorage(?!\))/)
+  assert.match(src, /writeInteractions\(\(\) => window\.localStorage/)
+  assert.match(src, /readInteractions\(\(\) => window\.localStorage/)
 })

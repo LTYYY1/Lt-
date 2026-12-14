@@ -72,3 +72,12 @@
 - 1 月初场景是用伪造时钟（服务端与浏览器同时固定为 2027-01-02）验证的，不是真实日期；节气日期仍是推算值，未与官方历书核对。
 - `nuxt dev` 下，如果浏览器 `localStorage` 访问被禁用，Vue Devtools 自身会报错，导致页面停在读取中；这是开发模式下的现象，生产构建中已验证提示正常显示。
 - 全国样例仍全部是未核实的 DEMO 数据。
+
+### 第三轮小修复：保存阶段的存储异常保护
+
+- 问题：`useInteractions().toggle()` 保存时直接访问 `window.localStorage`，如果访问该属性本身抛异常（例如被浏览器策略禁用），点击收藏会报未处理异常。
+- 修复：新增 `writeInteractions(getStorage, items)`，把「获取 localStorage」与「写入」都放进异常保护；失败时返回 `false`，`toggle()` 据此更新 `storageOk`，按钮变为禁用并提示「本机存储不可用」。读取（`readInteractions`）与保存现在统一通过 `() => window.localStorage` 惰性获取。正常浏览器下收藏、取消收藏、刷新后保留的逻辑不变。
+- 修改文件：`app/utils/interactionStore.ts`、`app/composables/useInteractions.ts`、`tests/phase4-national.test.mjs`。
+- 测试：`pnpm test` 36 项，35 通过、0 失败、1 项需要 `DATABASE_URL` 的原有数据库测试按设计跳过。新增覆盖：存储获取抛 `SecurityError`、存储为空、`setItem` 抛错均返回 `false`，正常存储可写可读；并检查组合函数中不再直接访问 `window.localStorage`。`nuxt build` 通过。
+- 浏览器验证（生产构建）：正常情况下收藏、刷新后仍保留、取消后本机记录为空；随后让 `window.localStorage` 访问开始抛异常再点击收藏，无任何控制台错误或未处理异常，按钮被禁用并提示存储不可用。截图 `/opt/cursor/artifacts/phase4/fix1/storage-denied-on-click.png`，视频 `/opt/cursor/artifacts/phase4-fix2-storage-denied-on-click.webm`。
+- 未验证项同上一节，没有变化（高德真实底图、生产 Postgres 与迁移、节气历书核对）。

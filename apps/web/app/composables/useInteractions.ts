@@ -1,7 +1,7 @@
 import {
   hasInteraction,
   readInteractions,
-  saveInteractions,
+  writeInteractions,
   toggleInteraction,
   type InteractionItem,
   type InteractionKind,
@@ -31,7 +31,7 @@ export function useInteractions() {
     if (!import.meta.client) return
     ensureLoaded()
     items.value = toggleInteraction(items.value, next)
-    storageOk.value = saveInteractions(window.localStorage, items.value)
+    storageOk.value = writeInteractions(() => window.localStorage, items.value)
   }
 
   function listBy(mode: InteractionMode, kind?: InteractionKind) {

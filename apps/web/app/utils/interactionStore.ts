@@ -85,6 +85,17 @@ export function saveInteractions(storage: StorageLike | null | undefined, items:
   }
 }
 
+/** Like saveInteractions, but also guards the storage lookup itself (e.g. a throwing window.localStorage getter). */
+export function writeInteractions(getStorage: () => StorageLike | null | undefined, items: InteractionItem[]) {
+  let storage: StorageLike | null | undefined
+  try {
+    storage = getStorage()
+  } catch {
+    return false
+  }
+  return saveInteractions(storage, items)
+}
+
 export function hasInteraction(
   items: InteractionItem[],
   mode: InteractionMode,
