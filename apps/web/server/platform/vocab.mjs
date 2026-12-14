@@ -75,10 +75,17 @@ export const VERIFICATION_LABELS = {
 
 export const STAGE_LABELS = {
   preparation: '备耕',
-  sowing: '播种 / 栽种',
+  sowing: '播种',
+  seedling: '育苗',
+  fertilizing: '施肥',
+  pruning: '修枝',
+  flowering: '开花',
+  fruiting: '结果',
   growing: '生长',
   management: '田间管理',
+  ripening: '成熟',
   harvest: '采收',
+  picking: '采摘',
   processing: '加工',
   packing: '包装',
   other: '其他'

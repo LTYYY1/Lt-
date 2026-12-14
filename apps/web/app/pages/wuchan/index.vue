@@ -22,13 +22,17 @@ const grouped = ref<{
   topics: { id: string; title: string; detail: string; href: string }[]
 } | null>(null)
 
+let searchSeq = 0
 watch(q, async (value) => {
+  const seq = ++searchSeq
   const text = value.trim()
   if (!text) {
     grouped.value = null
     return
   }
-  grouped.value = await $fetch(`/api/v2/search?q=${encodeURIComponent(text)}`).catch(() => null)
+  const result = await $fetch(`/api/v2/search?q=${encodeURIComponent(text)}`).catch(() => null)
+  if (seq !== searchSeq) return
+  grouped.value = result
 })
 
 const provincesWithItems = computed(() => provinceRows.filter((r) => r.count > 0))
@@ -131,7 +135,7 @@ useHead({ title: '发现物产 · 中国物产' })
           <li v-for="item in group.items" :key="item.id">
             <NuxtLink :to="item.href">{{ item.title }}</NuxtLink>
             <span class="muted"> · {{ item.detail }}</span>
-            <span v-if="item.testData" class="tag tag-sample">测试数据</span>
+            <span v-if="item.testData" class="tag tag-sample">演示资料</span>
           </li>
         </ul>
         <p v-else class="muted">没有{{ group.label }}。</p>

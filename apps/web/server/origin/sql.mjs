@@ -54,28 +54,64 @@ async function migrationFiles(dir) {
 export async function openPgliteRunner(directory) {
   await mkdir(directory, { recursive: true })
   const db = new PGlite(directory)
-  const runner = {
-    kind: 'pglite-file',
+  let tail = Promise.resolve()
+  function enqueue(task) {
+    const run = tail.then(task, task)
+    tail = run.then(
+      () => {},
+      () => {}
+    )
+    return run
+  }
+  const direct = {
     async query(text, params = []) {
       const result = await db.query(text, params)
       return result.rows
     },
     async exec(text) {
       await db.exec(text)
+    }
+  }
+  const runner = {
+    kind: 'pglite-file',
+    query(text, params = []) {
+      return enqueue(() => direct.query(text, params))
     },
-    async migrate(dir = migrationsDir) {
-      await db.exec(
-        'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())'
-      )
-      const done = new Set((await runner.query('select name from schema_migrations')).map((row) => row.name))
-      for (const file of await migrationFiles(dir)) {
-        if (done.has(file)) continue
-        const sql = await readFile(join(dir, file), 'utf8')
+    exec(text) {
+      return enqueue(() => direct.exec(text))
+    },
+    migrate(dir = migrationsDir) {
+      return enqueue(async () => {
+        await db.exec(
+          'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())'
+        )
+        const done = new Set((await direct.query('select name from schema_migrations')).map((row) => row.name))
+        for (const file of await migrationFiles(dir)) {
+          if (done.has(file)) continue
+          const sql = await readFile(join(dir, file), 'utf8')
+          await db.exec('BEGIN')
+          try {
+            await db.exec(sql)
+            await db.query('insert into schema_migrations (name) values ($1)', [file])
+            await db.exec('COMMIT')
+          } catch (error) {
+            try {
+              await db.exec('ROLLBACK')
+            } catch {
+              /* already aborted */
+            }
+            throw error
+          }
+        }
+      })
+    },
+    transaction(fn) {
+      return enqueue(async () => {
         await db.exec('BEGIN')
         try {
-          await db.exec(sql)
-          await db.query('insert into schema_migrations (name) values ($1)', [file])
+          const result = await fn(direct)
           await db.exec('COMMIT')
+          return result
         } catch (error) {
           try {
             await db.exec('ROLLBACK')
@@ -84,25 +120,10 @@ export async function openPgliteRunner(directory) {
           }
           throw error
         }
-      }
+      })
     },
-    async transaction(fn) {
-      await db.exec('BEGIN')
-      try {
-        const result = await fn(runner)
-        await db.exec('COMMIT')
-        return result
-      } catch (error) {
-        try {
-          await db.exec('ROLLBACK')
-        } catch {
-          /* already aborted */
-        }
-        throw error
-      }
-    },
-    async close() {
-      await db.close()
+    close() {
+      return enqueue(() => db.close())
     }
   }
   return runner

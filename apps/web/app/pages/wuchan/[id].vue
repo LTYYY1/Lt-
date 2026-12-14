@@ -324,7 +324,6 @@ useHead({
             </article>
           </div>
           <ProductionTimeline :product-id="product.id" :producer-ids="product.producerIds" hide-when-empty />
-          <ProductLive :product-id="product.id" :product-name="product.name" />
           <div
             v-if="!chainGap && !hasLive && originStatus !== 'pending' && (producerSlots.length === 0 || !hasProcess)"
             class="chain-gap"
@@ -414,6 +413,7 @@ useHead({
         </section>
       </aside>
     </div>
+    <ProductLive :product-id="product.id" :product-name="product.name" />
   </div>
 </template>
 
@@ -443,9 +443,9 @@ h1 {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.9fr);
-  gap: 1.35rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
   align-items: start;
+  gap: 1.35rem;
 }
 
 .cover {

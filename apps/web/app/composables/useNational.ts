@@ -154,7 +154,8 @@ export function useNational() {
       : topic.productIds
     return ids.map((id) => byId.get(id)).filter((item): item is SpecialtyProduct => !!item && !isShelved(item.id))
   }
-  const topicsForProduct = (productId: string) => topics.filter((t) => t.productIds.includes(productId))
+  const topicsForProduct = (productId: string) =>
+    topics.filter((topic) => topicProducts(topic).some((item) => item.id === productId))
 
   const seasonSummary = (p: SpecialtyProduct) => seasonSummaryText(p.seasonMonths, p.seasonStatus)
 

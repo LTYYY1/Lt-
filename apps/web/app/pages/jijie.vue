@@ -4,7 +4,7 @@ import { LIAONING_ADCODE } from '../services/map/MapDataService'
 const { byMonth, currentMonth } = useCatalog()
 const { editorial, getProduct } = useNational()
 const regional = computed(() =>
-  (editorial.value?.windows || []).filter((window) => !window.regionAdcode || String(window.regionAdcode).startsWith('21'))
+  (editorial.value?.windows || []).filter((window) => String(window.regionAdcode || '').startsWith('21'))
 )
 const months = Array.from({ length: 12 }, (_, i) => i + 1)
 

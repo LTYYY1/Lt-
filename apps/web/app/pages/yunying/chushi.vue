@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { v2Error, useSession } from '../../composables/useSession'
 
+definePageMeta({ layout: 'ops' })
+
 const { refresh } = useSession()
 const ready = ref(false)
 const closed = ref(false)
@@ -44,7 +46,7 @@ useHead({ title: '初始化运营账号 · 中国物产' })
     <p v-else-if="closed">初始化已经完成。这个入口已永久关闭，请直接登录。页面藏起来也不能再创建。</p>
     <form v-else class="card stack" @submit.prevent="submit">
       <p class="muted">
-        需要服务器环境里事先配置的一次性授权。授权不会写在页面或仓库里。成功之后，这个接口会永久关闭，不能再次使用。
+        需要事先放在服务器环境里的一次性授权。页面上不保存这个授权。创建成功之后，就不能再从这里创建起始运营账号。
       </p>
       <label><span>一次性初始化授权</span><input v-model="authorization" type="password" autocomplete="off" required /></label>
       <label><span>称呼</span><input v-model="displayName" required /></label>

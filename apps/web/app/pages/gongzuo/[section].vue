@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { v2Error, useSession } from '../../composables/useSession'
 
+definePageMeta({ layout: 'workbench' })
+
 const route = useRoute()
 const { session, refresh } = useSession()
 const section = computed(() => String(route.params.section || 'shouye'))
@@ -44,12 +46,17 @@ const chainOptions = [
 ]
 const stages = [
   ['preparation', '备耕'],
-  ['sowing', '播种 / 栽种'],
+  ['sowing', '播种'],
+  ['seedling', '育苗'],
+  ['fertilizing', '施肥'],
+  ['pruning', '修枝'],
+  ['flowering', '开花'],
+  ['fruiting', '结果'],
   ['growing', '生长'],
-  ['management', '田间管理'],
+  ['ripening', '成熟'],
+  ['picking', '采摘'],
   ['harvest', '采收'],
   ['processing', '加工'],
-  ['packing', '包装'],
   ['other', '其他']
 ]
 
@@ -109,7 +116,12 @@ const memberRole = ref('submitter')
 const pickedBase = ref('')
 const pickedRecord = ref('')
 
-const orgId = computed(() => session.value.user?.orgs?.[0]?.id || dash.value?.org?.id || '')
+const routeOrg = computed(() => (typeof route.query.org === 'string' ? route.query.org : ''))
+const orgId = computed(() => {
+  const orgs = session.value.user?.orgs || []
+  if (routeOrg.value && orgs.some((item) => item.id === routeOrg.value)) return routeOrg.value
+  return orgs[0]?.id || dash.value?.org?.id || ''
+})
 const approved = computed(() => dash.value?.org?.status === 'published')
 
 async function load() {
@@ -203,7 +215,8 @@ async function saveOffering() {
       method: 'POST',
       body: { ...offerForm, orgId: orgId.value }
     })
-    if (offerForm.baseId && offerForm.relationNote.trim()) {
+    if (offerForm.baseId) {
+      if (!offerForm.relationNote.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
       await $fetch(`/api/v2/producer/offerings/${created.id}/bases`, {
         method: 'POST',
         body: { baseId: offerForm.baseId, note: offerForm.relationNote }
@@ -221,6 +234,7 @@ function submitRelation(id: string) {
 }
 
 function releaseRelation(id: string) {
+  if (!window.confirm('解除后，消费者页面不再把这座基地当成还在生产这项物产。确定解除？')) return
   return run(() => $fetch(`/api/v2/producer/relations/${id}/release`, { method: 'POST' }), '这条生产关系已解除，公开页面不再显示。')
 }
 
@@ -291,10 +305,16 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
       </NuxtLink>
     </nav>
     <p v-if="message" class="note" role="status">{{ message }}</p>
+    <label v-if="(session.user?.orgs.length || 0) > 1" class="org-pick">
+      <span>当前主体</span>
+      <select :value="orgId" @change="navigateTo({ path: route.path, query: { org: ($event.target as HTMLSelectElement).value } })">
+        <option v-for="item in session.user?.orgs || []" :key="item.id" :value="item.id">{{ item.displayName }} · {{ item.statusLabel }}</option>
+      </select>
+    </label>
     <p v-if="dash?.org" class="muted">
       {{ dash.org.displayName }} · {{ dash.org.subjectLabel }} · {{ dash.org.chainLabels.join('、') }} · {{ dash.org.statusLabel }}
       · {{ dash.org.verificationLabel }}
-      <span v-if="dash.org.isTest" class="tag tag-sample">测试数据</span>
+      <span v-if="dash.org.isTest" class="tag tag-sample">演示资料</span>
     </p>
     <p v-if="dash?.org && !approved" class="banner">主体还没公开。通过审核之前，可以改资料，还不能提交基地、产品和供应。</p>
 
@@ -349,7 +369,7 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <label><span>县编码</span><input v-model="orgForm.countyAdcode" /></label>
         <label><span>内部联系电话</span><input v-model="orgForm.privatePhone" placeholder="默认不公开" /></label>
         <label><span>愿意公开的联系方式</span><input v-model="orgForm.publicContact" /></label>
-        <label class="check"><input v-model="orgForm.isTest" type="checkbox" /> 这是测试数据，不是真实经营主体</label>
+        <label class="check"><input v-model="orgForm.isTest" type="checkbox" /> 公开时标明这是演示，不是真实经营</label>
         <button class="btn btn-primary" type="submit">保存</button>
       </form>
       <button v-if="orgId" type="button" class="btn btn-ghost" @click="submitOrg">提交审核</button>

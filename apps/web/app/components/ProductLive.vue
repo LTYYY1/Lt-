@@ -10,6 +10,24 @@ const { data: live, refresh } = await useFetch(() => `/api/v2/public/products/${
 
 const message = ref('')
 const inquiry = ref('')
+const inquiryTarget = ref('')
+const inquiryOffering = computed(() => inquiryTarget.value || propsLiveFirst(live.value))
+const inquiryOrg = computed(() => {
+  const offering = (live.value?.offerings || []).find((item) => item.id === inquiryOffering.value)
+  return offering?.orgId || ''
+})
+
+function propsLiveFirst(data) {
+  return data?.offerings?.[0]?.id || ''
+}
+
+watch(
+  () => live.value?.offerings,
+  (items) => {
+    if (!inquiryTarget.value && items?.length) inquiryTarget.value = items[0].id
+  },
+  { immediate: true }
+)
 const reportReason = ref('资料不符')
 const reportDetail = ref('')
 
@@ -74,12 +92,12 @@ defineExpose({ live, refresh })
 
   <section v-if="live && !live.shelved && (live.offerings.length || live.timeline.length || live.supplies.length)" class="panel card" id="live">
     <h2>已经公开的生产者资料</h2>
-    <p class="muted">下面只显示审核通过并公开的内容。审核通过不等于实地核验。标了测试的条目不是真实运营数据。</p>
+    <p class="muted">下面只显示已经公开的内容。平台审核过，还不等于去过实地。标成演示的条目不是真实经营。</p>
 
     <article v-for="item in live.offerings" :key="item.id" class="slot">
       <header>
         <strong>{{ item.title }}</strong>
-        <span v-if="item.testData" class="tag tag-sample">测试数据</span>
+        <span v-if="item.testData" class="tag tag-sample">演示资料</span>
         <span class="tag">{{ item.verificationLabel }}</span>
       </header>
       <p>{{ item.description || '生产者还没有写更多介绍。' }}</p>
@@ -102,7 +120,7 @@ defineExpose({ live, refresh })
         <li v-for="record in live.timeline" :key="record.id">
           <time>{{ record.occurredOn }}</time>
           <strong>{{ record.stageLabel }}</strong>
-          <span v-if="record.testData" class="tag tag-sample">测试数据</span>
+          <span v-if="record.testData" class="tag tag-sample">演示资料</span>
           <p>{{ record.note }}</p>
           <p class="muted">
             <NuxtLink :to="record.href">{{ record.orgName }}</NuxtLink>
@@ -131,7 +149,7 @@ defineExpose({ live, refresh })
           <span class="tag" :class="{ 'tag-season': supply.availability === 'in_stock' }">
             {{ availabilityText[supply.availability] || '状态待更新' }}
           </span>
-          <span v-if="supply.isTest" class="tag tag-sample">测试数据</span>
+          <span v-if="supply.isTest" class="tag tag-sample">演示资料</span>
         </header>
         <p v-if="supply.note">{{ supply.note }}</p>
         <p v-if="supply.publicContact" class="muted">公开联系方式：{{ supply.publicContact }}</p>
@@ -148,12 +166,18 @@ defineExpose({ live, refresh })
         <NuxtLink to="/denglu">登录</NuxtLink>
         之后可以给公开的主体留言，也可以反馈这条资料。留言只留在站内，不会发短信。
       </p>
-      <form v-else class="stack" @submit.prevent="sendInquiry(live.producers[0]?.id || live.businesses[0]?.id || live.offerings[0]?.orgId)">
+      <form v-else class="stack" @submit.prevent="sendInquiry(inquiryOrg, inquiryOffering)">
+        <label v-if="live.offerings.length > 1">
+          <span>留给谁</span>
+          <select v-model="inquiryTarget">
+            <option v-for="item in live.offerings" :key="item.id" :value="item.id">{{ item.orgName }} · {{ item.title }}</option>
+          </select>
+        </label>
         <label>
-          <span>给主体留言</span>
+          <span>给对方留言</span>
           <textarea v-model="inquiry" rows="3" required placeholder="想了解供应或生产情况" />
         </label>
-        <button class="btn btn-primary" type="submit" :disabled="!live.offerings.length">发送留言</button>
+        <button class="btn btn-primary" type="submit" :disabled="!inquiryOrg">发送留言</button>
       </form>
       <form v-if="session.user" class="stack" @submit.prevent="sendReport">
         <label>

@@ -14,7 +14,7 @@ useHead({ title: () => (data.value ? `${data.value.name} · 基地 · 中国物�
   <div v-else class="container page">
     <p class="eyebrow">具体基地</p>
     <h1>{{ data.name }}</h1>
-    <p v-if="data.testData" class="tag tag-sample">测试数据，不是已核验的真实基地</p>
+    <p v-if="data.testData" class="tag tag-sample">演示资料，不是已核验的真实基地</p>
     <p class="muted">{{ data.place }} · {{ data.verificationLabel }}</p>
     <p>{{ data.intro || data.summary || '介绍还不多。' }}</p>
     <p v-if="data.locationShared">地图上的点是提交人确认过的坐标。</p>
@@ -31,7 +31,7 @@ useHead({ title: () => (data.value ? `${data.value.name} · 基地 · 中国物�
       <li v-for="party in data.parties" :key="`${party.id}-${party.roleLabel}`">
         <NuxtLink :to="party.href">{{ party.name }}</NuxtLink>
         · {{ party.roleLabel }} · {{ party.actualProducer ? '实际生产者' : '不是实际生产者' }}
-        <span v-if="party.testData" class="tag tag-sample">测试数据</span>
+        <span v-if="party.testData" class="tag tag-sample">演示资料</span>
       </li>
     </ul>
     <div v-if="data.files.length" class="media">

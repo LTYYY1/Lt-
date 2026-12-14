@@ -31,7 +31,12 @@ export function sniff(declaredType, buffer) {
     return { mediaType: 'document', contentType: 'application/pdf' }
   }
   if (buffer.length >= 12 && buffer.subarray(4, 8).toString() === 'ftyp') {
-    const contentType = type === 'video/quicktime' ? 'video/quicktime' : 'video/mp4'
+    const brand = buffer.subarray(8, 12).toString().toLowerCase().replace(/\0/g, '').trim()
+    const stillBrands = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'avif', 'avis', 'mif1', 'msf1'])
+    if (stillBrands.has(brand)) {
+      return { mediaType: 'image', contentType: brand.startsWith('avi') ? 'image/avif' : 'image/heic' }
+    }
+    const contentType = type === 'video/quicktime' || brand === 'qt' ? 'video/quicktime' : 'video/mp4'
     return { mediaType: 'video', contentType }
   }
   if (buffer.length >= 4 && hexStart(buffer, 4) === '1a45dfa3') {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { v2Error, useSession } from '../../composables/useSession'
 
+definePageMeta({ layout: 'ops' })
+
 const route = useRoute()
 const { session, refresh } = useSession()
 const section = computed(() => String(route.params.section || 'shouye'))
@@ -82,6 +84,7 @@ onMounted(load)
 watch(section, () => load().catch((error) => (message.value = v2Error(error))))
 
 async function review(entityType: string, entityId: string, decision: string) {
+  if (decision === 'unpublish' && !window.confirm('下架后，消费者页面不再把它当作公开内容。确定下架？')) return
   message.value = ''
   try {
     await $fetch('/api/v2/ops/review', {

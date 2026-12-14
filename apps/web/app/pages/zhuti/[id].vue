@@ -45,7 +45,7 @@ useHead({ title: () => (data.value ? `${data.value.name} · 中国物产` : '主
   <div v-else class="container page">
     <p class="eyebrow">{{ data.actualProducer ? '实际生产者' : '经营主体' }}</p>
     <h1>{{ data.name }}</h1>
-    <p v-if="data.testData" class="tag tag-sample">测试数据，不是真实运营主体</p>
+    <p v-if="data.testData" class="tag tag-sample">演示资料，不是真实经营主体</p>
     <p class="muted">{{ data.subjectLabel }} · {{ data.chainLabels.join('、') }} · {{ data.verificationLabel }}</p>
     <p v-if="!data.actualProducer">这里不是实际生产者。经销、采购、品牌或代理信息不会被写成生产记录。</p>
     <p>{{ data.intro }}</p>

@@ -254,6 +254,9 @@ export async function updateProfile(db, user, input) {
   const current = await one(db, 'select phone from users where id = $1', [user.id])
   try {
     if (phone && phone !== current.phone) {
+      const passwordRow = await one(db, 'select password_hash from users where id = $1', [user.id])
+      const ok = await verifyPassword(String(input.currentPassword || ''), passwordRow?.password_hash || '')
+      if (!ok) fail(400, '更换手机号需要填写当前密码')
       await db.query(
         `update users set phone = $2, phone_verified_at = null, display_name = coalesce($3, display_name), updated_at = now() where id = $1`,
         [user.id, phone, displayName]
@@ -422,7 +425,7 @@ export async function updateOrganization(db, user, id, input) {
     await tdb.query(
       `update organizations set subject_type=$2, chain_roles=$3, legal_name=$4, display_name=$5, intro=$6,
         province_adcode=$7, city_adcode=$8, county_adcode=$9, province_name=$10, city_name=$11, county_name=$12,
-        public_contact=$13, private_phone=$14, status=$15, updated_at=now() where id=$1`,
+        public_contact=$13, private_phone=$14, is_test=$15, status=$16, updated_at=now() where id=$1`,
       [
         id,
         fields.subjectType,
@@ -438,6 +441,7 @@ export async function updateOrganization(db, user, id, input) {
         fields.countyName,
         fields.publicContact,
         fields.privatePhone,
+        fields.isTest,
         next
       ]
     )
@@ -641,7 +645,8 @@ export async function createBase(db, user, input) {
 
 export async function updateBase(db, user, id, input) {
   const current = await assertBaseAccess(db, user, id)
-  await assertMember(db, user, input.orgId || (await creatorOrgId(db, id)))
+  const creator = await creatorOrgId(db, id)
+  await assertMember(db, user, creator, ['owner', 'manager'])
   const coords = coordFields({ ...basePrivate(current), ...input }, { partial: true })
   if (coords.longitude != null && !textField(input.locationNote ?? current.location_note, '位置说明', 500)) {
     fail(400, '请说明这个位置是谁确认的')

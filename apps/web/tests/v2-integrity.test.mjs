@@ -7,6 +7,7 @@ import test from 'node:test'
 import { applyMigrations, openPgliteRunner } from '../server/origin/sql.mjs'
 import { dispatch } from '../server/platform/dispatch.mjs'
 import { hashPassword } from '../server/platform/auth.mjs'
+import { sniff } from '../server/platform/media.mjs'
 import { savePlatformFile } from '../server/platform/store.mjs'
 
 const png = Buffer.from(
@@ -315,5 +316,47 @@ test('database foreign keys reject mismatched producer, offering and base rows',
     })
   } finally {
     await ctx.close()
+  }
+})
+
+test('phone still photos that use an ftyp box stay images', () => {
+  const heic = Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x14]),
+    Buffer.from('ftypheic'),
+    Buffer.alloc(8)
+  ])
+  const avif = Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x14]),
+    Buffer.from('ftypavif'),
+    Buffer.alloc(8)
+  ])
+  const mp4 = Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x14]),
+    Buffer.from('ftypisom'),
+    Buffer.alloc(8)
+  ])
+  assert.equal(sniff('', heic).mediaType, 'image')
+  assert.equal(sniff('', avif).contentType, 'image/avif')
+  assert.equal(sniff('video/mp4', mp4).mediaType, 'video')
+})
+
+test('a file-database rollback does not undo a request that already finished', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'v2-tx-'))
+  const db = await openPgliteRunner(join(dir, 'db'))
+  try {
+    await db.exec('create table tx_probe (id integer primary key)')
+    await db.query('insert into tx_probe (id) values (1)')
+    const failing = db.transaction(async (tx) => {
+      await tx.query('insert into tx_probe (id) values (2)')
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      throw new Error('回滚')
+    })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const seen = await db.query('select id from tx_probe order by id')
+    await assert.rejects(failing, /回滚/)
+    assert.deepEqual(seen.map((row) => row.id), [1])
+  } finally {
+    await db.close()
+    rmSync(dir, { recursive: true, force: true })
   }
 })
