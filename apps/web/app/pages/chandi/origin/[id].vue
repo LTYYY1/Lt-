@@ -26,6 +26,11 @@ useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽
   <div v-if="origin" class="container page">
     <p class="eyebrow">{{ origin.kind }} · {{ origin.place }}</p>
     <h1>{{ origin.name }}</h1>
+    <div class="page-actions">
+      <SaveButton mode="favorite" kind="origin" :id="origin.id" :label="origin.name" :href="`/chandi/origin/${origin.id}`" variant="text" />
+      <ShareButton :title="origin.name" :href="`/chandi/origin/${origin.id}`" />
+    </div>
+    <p class="local-note page-actions-note">收藏只保存在本机浏览器，不登录、不同步。</p>
     <p v-if="origin.demo" class="demo-banner">
       这是演示样例，不是已核验的真实产地，也不是真实农户或基地。
     </p>
@@ -129,6 +134,17 @@ useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽
 </template>
 
 <style scoped>
+.page-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.4rem 0 0.4rem;
+}
+
+.page-actions-note {
+  margin: 0 0 0.75rem;
+}
+
 h1 { font-size: clamp(2rem, 4vw, 2.7rem); margin: 0.2rem 0 0.8rem; }
 .demo-banner { background: var(--sample-bg); color: var(--sample); border-radius: 12px; padding: 0.75rem 0.9rem; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.8rem 0 1rem; }

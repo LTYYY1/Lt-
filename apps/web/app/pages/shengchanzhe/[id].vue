@@ -37,6 +37,12 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
   <div v-if="producer" class="container page">
     <p class="eyebrow">生产者样例 · 公开线索整理</p>
     <h1>{{ producer.name }}</h1>
+    <div class="page-actions">
+      <SaveButton mode="follow" kind="producer" :id="producer.id" :label="producer.name" :href="`/shengchanzhe/${producer.id}`" variant="text" />
+      <SaveButton mode="favorite" kind="producer" :id="producer.id" :label="producer.name" :href="`/shengchanzhe/${producer.id}`" variant="text" />
+      <ShareButton :title="producer.name" :href="`/shengchanzhe/${producer.id}`" />
+    </div>
+    <p class="local-note page-actions-note">关注与收藏只保存在本机浏览器，不登录、不同步；这不会通知生产者。</p>
     <div class="tags">
       <span class="tag" :class="producer.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
         {{ producer.uiLabel }}
@@ -113,6 +119,17 @@ useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
 </template>
 
 <style scoped>
+.page-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.4rem 0 0.4rem;
+}
+
+.page-actions-note {
+  margin: 0 0 0.75rem;
+}
+
 
 h1 {
   font-size: clamp(1.7rem, 3.5vw, 2.4rem);

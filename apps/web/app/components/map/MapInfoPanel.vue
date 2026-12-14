@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MapCategoryId, MapSelection } from '../../services/map/MapDataService'
-import type { SourceType } from '../../types/specialtyProduct'
+import { SOURCE_TYPE_CONSUMER_LABELS, type SourceType } from '../../types/specialtyProduct'
 
 export type OverviewProduct = {
   id: string
@@ -31,6 +31,7 @@ const emit = defineEmits<{
   goCountry: []
 }>()
 
+const modeText = computed(() => (props.modeLabel.toUpperCase().includes('DEMO') ? '样例数据' : props.modeLabel))
 const title = computed(() => props.selection?.name || '从地图开始发现')
 
 const levelHint = computed(() => {
@@ -52,6 +53,12 @@ const levelLabel = computed(
   () => LEVEL_LABELS[props.selection?.level || ''] || props.selection?.level || ''
 )
 
+const { productsForProvince } = useNational()
+const provinceCode = computed(() => props.selection?.provinceAdcode || props.selection?.adcode || '')
+const sampleProducts = computed(() =>
+  props.selection && props.selection.coverage !== 'pilot' ? productsForProvince(provinceCode.value) : []
+)
+
 const isCountyEmpty = computed(
   () =>
     props.selection?.level === 'county' &&
@@ -71,7 +78,7 @@ const isCountyEmpty = computed(
       <span aria-hidden="true">→</span>
       <span class="core">真实生产者</span>
     </p>
-    <p class="eyebrow">{{ modeLabel }} · {{ levelHint }}</p>
+    <p class="eyebrow">{{ modeText }} · {{ levelHint }}</p>
     <h3>{{ title }}</h3>
 
     <p v-if="hoveredName && hoveredName !== selection?.name" class="hover muted">
@@ -82,16 +89,16 @@ const isCountyEmpty = computed(
       <p class="soft">
         地图帮你发现一个地方；再认识那里的特色物产，并找到可核验的真实生产者——不是清点全国农产品数量。
       </p>
-      <p class="note muted">底图与行政区划由高德提供。搜索/品类仅作用于辽宁试点目录草稿。</p>
-      <button type="button" class="btn btn-teal" @click="emit('enterPilot')">从辽宁试点走完路径</button>
+      <p class="note muted">底图与行政区划由高德提供。搜索与品类筛选目前只作用于辽宁的深度样例。</p>
+      <NuxtLink class="btn btn-teal" to="/shengfen">按省份发现</NuxtLink>
+      <button type="button" class="btn btn-outline" @click="emit('enterPilot')">看辽宁深度样例</button>
     </template>
 
     <template v-else-if="selection.coverage === 'pilot'">
       <p class="tag-row">
-        <span class="tag tag-pilot">试点已覆盖</span>
+        <span class="tag tag-pilot">辽宁深度样例</span>
         <span class="tag tag-demo">样例目录</span>
         <span class="tag">{{ levelLabel }}</span>
-        <span v-if="selection.adcode" class="tag muted-tag">区划 {{ selection.adcode }}</span>
         <span v-if="categoryId !== 'all'" class="tag">筛选：{{ categoryId }}</span>
       </p>
       <p class="soft">
@@ -119,7 +126,7 @@ const isCountyEmpty = computed(
               <template v-if="item.categoryName"> · {{ item.categoryName }}</template>
             </span>
             <span class="dims">
-              <SourceTypeBadge v-if="item.sourceType" :source-type="item.sourceType" compact />
+              <span v-if="item.sourceType" class="tag tag-sample">{{ SOURCE_TYPE_CONSUMER_LABELS[item.sourceType] }}</span>
             </span>
           </li>
         </ul>
@@ -130,7 +137,7 @@ const isCountyEmpty = computed(
       <div v-else-if="isCountyEmpty" class="soft empty" role="status">
         <strong>该区县样例目录暂无条目</strong>
         <span>
-          当前行政区（{{ selection.name }} / 区划 {{ selection.adcode }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
+          当前行政区（{{ selection.name }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
         </span>
       </div>
       <p v-else-if="catalogMatchCount === 0" class="soft empty">
@@ -180,7 +187,9 @@ const isCountyEmpty = computed(
         >
           打开所属市级目录
         </button>
-        <NuxtLink class="btn btn-teal" to="/wuchan">认识物产</NuxtLink>
+        <NuxtLink class="btn btn-teal" :to="`/shengfen/${selection.provinceAdcode || selection.adcode}`">
+          查看该省全部物产
+        </NuxtLink>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">找真实生产者</NuxtLink>
         <button type="button" class="btn btn-outline" @click="emit('enterPilot')">十四城探索</button>
       </div>
@@ -188,15 +197,29 @@ const isCountyEmpty = computed(
 
     <template v-else>
       <p class="tag-row">
-        <span class="tag">试点未覆盖</span>
-        <span class="tag tag-demo">样例</span>
+        <span class="tag">{{ sampleProducts.length ? '编辑样例' : '暂未收录' }}</span>
         <span class="tag">{{ levelLabel }}</span>
       </p>
-      <p class="soft empty">
-        该地暂无试点物产与生产者内容。可继续看行政区划骨架，但不虚构特产清单或正式统计——请先走辽宁试点路径。
+      <template v-if="sampleProducts.length">
+        <p class="soft">
+          这里收录了 {{ sampleProducts.length }} 种编辑选录的代表物产。它们是样例，尚未逐条核实，也还没有对应的产地档案或生产者。
+        </p>
+        <div class="overview">
+          <ul>
+            <li v-for="item in sampleProducts.slice(0, 5)" :key="item.id">
+              <NuxtLink :to="`/wuchan/${item.id}`">{{ item.name }}</NuxtLink>
+              <span class="muted"> · {{ item.cityName }}</span>
+            </li>
+          </ul>
+        </div>
+      </template>
+      <p v-else class="soft empty">
+        这个省份暂时还没有收录物产。我们不会为了看起来完整而补写特产清单；可以先看已有样例的省份。
       </p>
-      <p class="note muted">发现地方 → 认识物产 → 走进产地 → 连接真实生产者。</p>
       <div class="actions">
+        <NuxtLink class="btn btn-teal" :to="`/shengfen/${provinceCode}`">
+          {{ sampleProducts.length ? '查看该省全部物产' : '查看该省页面' }}
+        </NuxtLink>
         <button
           v-if="selection.level === 'province'"
           type="button"
@@ -205,7 +228,6 @@ const isCountyEmpty = computed(
         >
           继续下钻市级
         </button>
-        <button type="button" class="btn btn-teal" @click="emit('enterPilot')">从辽宁试点开始</button>
         <button type="button" class="btn btn-outline" @click="emit('goCountry')">回全国地图</button>
       </div>
     </template>

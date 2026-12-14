@@ -30,6 +30,14 @@ export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   PLATFORM_VERIFIED: '来源 · 平台已核验'
 }
 
+/** Plain-language provenance wording for consumer cards (no internal dimension names). */
+export const SOURCE_TYPE_CONSUMER_LABELS: Record<SourceType, string> = {
+  DEMO: '演示样例',
+  PUBLIC_SOURCE: '公开资料整理',
+  PRODUCER_SUBMITTED: '生产者提交',
+  PLATFORM_VERIFIED: '平台已核验'
+}
+
 export const SOURCE_TYPE_HINTS: Record<SourceType, string> = {
   DEMO: '试点目录草稿来源标签；不等于发布状态或数据模式',
   PUBLIC_SOURCE: '依据可外链公开资料整理，未经平台产地核验',

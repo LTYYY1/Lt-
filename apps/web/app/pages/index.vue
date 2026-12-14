@@ -1,15 +1,66 @@
 <script setup lang="ts">
-const { inSeasonNow, currentMonth, meta, cityRows, productsForCityAdcode, producers } = useCatalog()
-const featured = computed(() => inSeasonNow.slice(0, 8))
-const regionalSample = computed(() =>
+const {
+  allProducts,
+  nationalProducts,
+  provinceRows,
+  timeline,
+  topics,
+  topicProducts,
+  productsForTerm
+} = useNational()
+const { cityRows, productsForCityAdcode, producers, meta } = useCatalog()
+const { items: saved, loaded: savedLoaded, storageOk: savedStorageOk, ensureLoaded } = useInteractions()
+
+const term = computed(() => timeline.current)
+const inSeason = computed(() => productsForTerm(timeline.current))
+
+/** One per province first, so the strip shows breadth instead of ten items from one place. */
+const seasonalStrip = computed(() => {
+  const byProvince = new Map<string, typeof allProducts>()
+  for (const p of inSeason.value) {
+    const list = byProvince.get(p.provinceAdcode) || []
+    list.push(p)
+    byProvince.set(p.provinceAdcode, list)
+  }
+  const out: typeof allProducts = []
+  let round = 0
+  while (out.length < 8) {
+    let added = false
+    for (const list of byProvince.values()) {
+      if (list[round]) {
+        out.push(list[round]!)
+        added = true
+        if (out.length >= 8) break
+      }
+    }
+    if (!added) break
+    round++
+  }
+  return out
+})
+
+const provinceCountWithSamples = computed(() => provinceRows.filter((r) => r.count > 0).length)
+const seasonalProvinceCount = computed(() => new Set(inSeason.value.map((p) => p.provinceAdcode)).size)
+
+const topicCards = computed(() =>
+  topics.map((t) => {
+    const items = topicProducts(t)
+    return { ...t, count: items.length, provinceCount: new Set(items.map((p) => p.provinceAdcode)).size }
+  })
+)
+
+const appleTopic = computed(() => topicCards.value.find((t) => t.slug === 'apple-map') || topicCards.value[0])
+const appleItems = computed(() => (appleTopic.value ? topicProducts(appleTopic.value).slice(0, 6) : []))
+
+const cities = computed(() =>
   cityRows.map((row) => ({
-    city: row.name,
-    slug: row.slug,
+    name: row.name,
     adcode: row.adcode,
     count: productsForCityAdcode(row.adcode).length
   }))
 )
-const producerSample = computed(() => producers.slice(0, 4))
+const producerSample = computed(() => producers.slice(0, 3))
+const myFavorites = computed(() => saved.value.filter((i) => i.mode === 'favorite').slice(0, 6))
 
 function scrollToPilot() {
   if (!import.meta.client) return
@@ -20,211 +71,245 @@ function scrollToPilot() {
   })
 }
 
-useHead({
-  title: '今天，中国哪里有好物？ · 中国物产发现平台'
-})
+onMounted(ensureLoaded)
+
+useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 </script>
 
 <template>
   <div>
-    <!-- 2. 主视觉 -->
     <section class="hero">
-      <div class="hero-media" aria-hidden="true" />
-      <div class="hero-scrim" />
-      <div class="container hero-copy anim-rise">
-        <p class="hero-kicker">中国物产发现平台 · {{ currentMonth }}月 · <span class="pilot-tag">辽宁试点</span></p>
-        <h1>今天，中国哪里有好物？</h1>
-        <p class="hero-lead">
-          发现中国好物，走进真实产地。地图只是入口：先认识一处地方的特色物产，再按兴趣了解产地与生产者。
-          当前仅辽宁试点可走通路径——不作虚假的全国繁荣。
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#china-map">从地图发现地方</a>
-          <NuxtLink class="btn btn-ghost" to="/wuchan">认识物产</NuxtLink>
-          <NuxtLink class="btn btn-ghost" to="/shengchanzhe">找真实生产者</NuxtLink>
+      <div class="container hero-grid">
+        <div class="hero-copy anim-rise">
+          <p class="eyebrow">{{ timeline.current.year }} 年 · {{ term.name }}时节</p>
+          <h1>今天，中国哪里有好物？</h1>
+          <p class="hero-lead">
+            从节气和地方出发，认识各地的特色物产，再走进它们真实的产地与生产它的人。
+            这里不卖东西，也不做行政区名录，只帮你发现。
+          </p>
+          <div class="hero-actions">
+            <NuxtLink class="btn btn-primary" to="/jieqi">看{{ term.name }}时令</NuxtLink>
+            <NuxtLink class="btn btn-ghost" to="/shengfen">按省份发现</NuxtLink>
+            <a class="btn btn-ghost" href="#china-map">在地图上找</a>
+          </div>
+          <p class="hero-fact">
+            目前收录 {{ allProducts.length }} 种物产样例，分布在 {{ provinceCountWithSamples }} 个省份；
+            多数为编辑选录，尚未逐条核实。
+          </p>
+        </div>
+        <div class="hero-ring anim-fade">
+          <SolarTermRing
+            :terms="timeline.yearTerms"
+            :current-name="term.name"
+            :current-date="term.date"
+            :next-name="timeline.next.name"
+            :days-to-next="timeline.daysToNext"
+            linked
+          />
         </div>
       </div>
     </section>
 
-    <!-- 3. GIS 地图（核心视觉） -->
-    <section id="china-map" class="section container anim-fade">
-      <div class="section-head">
+    <section class="section container">
+      <div class="section-head-row">
         <div>
-          <p class="eyebrow">地图入口</p>
-          <h2>发现一个地方</h2>
-          <p class="soft section-lead">
-            点选省域开始：右侧呈现该地物产概览与下一步路径（物产 → 产地 → 生产者）。辽宁试点已覆盖；其余省域诚实空态。
+          <p class="eyebrow">此刻时令</p>
+          <h2>{{ term.name }}前后，哪些地方正当季</h2>
+          <p class="lead">
+            共 {{ inSeason.length }} 种物产样例的产季参考落在这一时段，来自 {{ seasonalProvinceCount }} 个省份。
+            产季按品类常识推算，尚未逐条核实，不代表现在一定有货。
+          </p>
+        </div>
+        <NuxtLink class="btn btn-outline" to="/jieqi">全年二十四节气</NuxtLink>
+      </div>
+      <div v-if="seasonalStrip.length" class="grid-products">
+        <ProductCard v-for="item in seasonalStrip" :key="item.id" :product="item" />
+      </div>
+      <p v-else class="empty-block muted">
+        这个节气前后，暂时没有收录产季落在此时段的物产。你可以去
+        <NuxtLink to="/jieqi">节气时令</NuxtLink>
+        看其他节气，或到
+        <NuxtLink to="/wuchan">发现物产</NuxtLink>
+        按省份浏览。
+      </p>
+    </section>
+
+    <section class="section container">
+      <div class="section-head-row">
+        <div>
+          <p class="eyebrow">跨省发现</p>
+          <h2>同一种物产，不同的水土</h2>
+          <p class="lead" v-if="appleTopic">{{ appleTopic.intro }}</p>
+        </div>
+        <NuxtLink v-if="appleTopic" class="btn btn-outline" :to="`/zhuanti/${appleTopic.slug}`">看完整专题</NuxtLink>
+      </div>
+      <ul class="compare">
+        <li v-for="item in appleItems" :key="item.id">
+          <NuxtLink :to="`/wuchan/${item.id}`" class="compare-card card">
+            <span class="compare-place">{{ item.provinceName }}</span>
+            <strong>{{ item.name }}</strong>
+            <span class="compare-sub">{{ item.cityName }}{{ item.countyName ? ` · ${item.countyName}` : '' }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section container">
+      <div class="section-head-row">
+        <div>
+          <p class="eyebrow">专题</p>
+          <h2>换一个角度认识物产</h2>
+        </div>
+        <NuxtLink class="btn btn-outline" to="/zhuanti">全部专题</NuxtLink>
+      </div>
+      <div class="topic-grid">
+        <NuxtLink v-for="t in topicCards" :key="t.slug" :to="`/zhuanti/${t.slug}`" class="topic card">
+          <h3>{{ t.title }}</h3>
+          <p>{{ t.subtitle }}</p>
+          <span class="topic-meta">{{ t.count }} 种 · {{ t.provinceCount }} 个省份</span>
+        </NuxtLink>
+      </div>
+    </section>
+
+    <section class="section container">
+      <div class="section-head-row">
+        <div>
+          <p class="eyebrow">按地方发现</p>
+          <h2>从一个省份开始</h2>
+          <p class="lead">
+            每个方块是一个省份，数字是目前收录的物产样例数。多数省份只有几条编辑选录的样例；没有收录的省份会保持空着，我们不会为了看起来完整而补写特产。
+          </p>
+        </div>
+        <NuxtLink class="btn btn-outline" to="/shengfen">全部省份</NuxtLink>
+      </div>
+      <ProvinceAtlas :rows="provinceRows" />
+    </section>
+
+    <section id="china-map" class="section container">
+      <div class="section-head-row">
+        <div>
+          <p class="eyebrow">地图探索</p>
+          <h2>在地图上继续往下找</h2>
+          <p class="lead">
+            点选省份查看物产概览；辽宁可以一路下钻到区县，其他省份目前只有省级入口。
           </p>
         </div>
       </div>
       <ChinaMap @enter-pilot="scrollToPilot" />
     </section>
 
-    <!-- 4. 当季物产推荐 -->
-    <section class="section container">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">认识物产</p>
-          <h2>{{ currentMonth }}月在季参考</h2>
-          <p class="soft section-lead">
-            从地方走进物产内容。辽宁试点在季参考 {{ inSeasonNow.length }} 条（目录草稿 {{ meta.totalProducts }} 种 · {{ cityRows.length }} 城）。季节参考不等于生产者库存。
-          </p>
-        </div>
-        <NuxtLink class="btn btn-outline" to="/jijie">查看全年日历</NuxtLink>
-      </div>
-      <div class="grid-products">
-        <ProductCard v-for="item in featured" :key="item.id" :product="item" />
-      </div>
-      <p v-if="!inSeasonNow.length" class="empty-block muted">
-        本月暂无已核验在季条目。可浏览
-        <NuxtLink to="/wuchan">物产库</NuxtLink>
-        或
-        <NuxtLink to="/jijie">全年日历</NuxtLink>。
-      </p>
-    </section>
-
-    <!-- 5. 地方特色物产发现 -->
     <section id="liaoning-pilot" class="section container">
-      <div class="section-head">
+      <div class="section-head-row">
         <div>
-          <p class="eyebrow">走进产地 · 辽宁试点</p>
-          <h2>十四城探索入口</h2>
-          <p class="soft section-lead">
-            从城市进入试点样例目录，继续认识当地好物。目录不是真实产地页。已经发布的产地档案在产地入口里，且只在单独建立关联后出现。
+          <p class="eyebrow">深度样例 · 辽宁</p>
+          <h2>一个省能走多深</h2>
+          <p class="lead">
+            辽宁是我们先走通的一个省：{{ meta.totalProducts }} 种物产样例、{{ cities.length }} 个城市入口，并有已建档的产地和样例生产者。
+            这是一个示范，不是平台的边界。
           </p>
         </div>
-        <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
-        <NuxtLink class="btn btn-outline" to="/chandi/origin">产地档案</NuxtLink>
+        <div class="row-actions">
+          <NuxtLink class="btn btn-outline" to="/shengfen/210000">辽宁省页面</NuxtLink>
+          <NuxtLink class="btn btn-outline" to="/chandi/origin">产地档案</NuxtLink>
+        </div>
       </div>
       <div class="city-grid">
-        <NuxtLink
-          v-for="item in regionalSample"
-          :key="item.city"
-          class="city-chip card"
-          :to="`/chandi/${item.adcode}`"
-        >
-          <strong>{{ item.city }}</strong>
-          <span>目录 {{ item.count }} 种 · 区划 {{ item.adcode }}</span>
+        <NuxtLink v-for="c in cities" :key="c.adcode" class="city-chip" :to="`/chandi/${c.adcode}`">
+          <strong>{{ c.name }}</strong>
+          <span>{{ c.count }} 种</span>
         </NuxtLink>
       </div>
     </section>
 
-    <!-- 6. 真实产地与生产者故事 -->
     <section class="section container">
-      <div class="section-head">
+      <div class="section-head-row">
         <div>
-          <p class="eyebrow">真实生产者（核心）</p>
-          <h2>样例生产者入口</h2>
-          <p class="soft section-lead">
-            每一种物产背后，都有生产它的人。这里收录的是样例或公开资料整理的生产者信息，并不代表他们已经在平台完成入驻或核验。
+          <p class="eyebrow">生产者</p>
+          <h2>每一种物产背后，都有生产它的人</h2>
+          <p class="lead">
+            这里收录的是样例或公开资料整理的生产者信息，并不代表他们已经入驻或通过核验。
+            生产过程记录和现场视频，要等真实生产者用手机端提交、审核后才会出现，目前没有。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">全部生产者</NuxtLink>
       </div>
       <div class="producer-grid">
-        <NuxtLink
-          v-for="p in producerSample"
-          :key="p.id"
-          class="producer-card card"
-          :to="`/shengchanzhe/${p.id}`"
-        >
-          <div class="producer-tags">
-            <span class="tag" :class="p.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
-              {{ p.uiLabel }}
-            </span>
-            <span class="tag tag-public">公开资料 · 非核验入驻</span>
-          </div>
+        <NuxtLink v-for="p in producerSample" :key="p.id" class="producer-card card" :to="`/shengchanzhe/${p.id}`">
+          <span class="tag" :class="p.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">{{ p.uiLabel }}</span>
           <h3>{{ p.name }}</h3>
           <p class="soft">{{ p.location.text }}</p>
         </NuxtLink>
       </div>
     </section>
 
-    <!-- 7. 其他已有模块 -->
     <section class="section container section-last">
-      <div class="section-head">
+      <div class="section-head-row">
         <div>
-          <p class="eyebrow">继续探索</p>
-          <h2>其他入口</h2>
+          <p class="eyebrow">我的</p>
+          <h2>你收藏的物产</h2>
+          <p class="lead">收藏只保存在这台设备的浏览器里，不需要登录，也不会同步到其他设备。</p>
         </div>
+        <NuxtLink class="btn btn-outline" to="/shoucang">打开我的收藏</NuxtLink>
       </div>
-      <div class="more-links">
-        <NuxtLink class="btn btn-outline" to="/jijie">物产日历</NuxtLink>
-        <NuxtLink class="btn btn-outline" to="/laiyuan">来源说明</NuxtLink>
-        <NuxtLink class="btn btn-outline" to="/wuchan">物产库</NuxtLink>
-      </div>
+      <p v-if="!savedLoaded" class="muted" aria-live="polite">正在读取本机收藏…</p>
+      <ul v-else-if="myFavorites.length" class="fav-list">
+        <li v-for="f in myFavorites" :key="`${f.kind}:${f.id}`">
+          <NuxtLink :to="f.href" class="chip">{{ f.label }}</NuxtLink>
+        </li>
+      </ul>
+      <p v-else-if="!savedStorageOk" class="empty-block muted" role="alert">
+        当前浏览器禁用了本地存储，收藏暂时无法保存或读取。可以在浏览器设置中允许本站使用存储后再试。
+      </p>
+      <p v-else class="empty-block muted">还没有收藏。在任何物产卡片右上角点一下星标，就会出现在这里。</p>
     </section>
   </div>
 </template>
 
 <style scoped>
 .hero {
-  position: relative;
-  min-height: min(72vh, 620px);
+  padding: calc(var(--app-header-height) + 2.5rem) 0 1rem;
+  background: linear-gradient(180deg, var(--paper-deep) 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--line);
+}
+
+.hero-grid {
   display: grid;
-  align-items: end;
-  color: #fff;
-  overflow: hidden;
-}
-
-.hero-media {
-  position: absolute;
-  inset: 0;
-  /* Atmospheric regional landscape (Unsplash) — not a grocery/product collage */
-  background:
-    url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=2000&q=80')
-      center/cover no-repeat;
-}
-
-.pilot-tag {
-  display: inline-block;
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  font-size: 0.78em;
-  letter-spacing: 0.04em;
-}
-
-.hero-scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(12, 18, 16, 0.72) 0%, rgba(12, 18, 16, 0.4) 52%, rgba(12, 18, 16, 0.22) 100%),
-    linear-gradient(180deg, rgba(12, 18, 16, 0.18) 0%, rgba(12, 18, 16, 0.5) 68%, rgba(12, 18, 16, 0.78) 100%);
-}
-
-.hero-copy {
-  position: relative;
-  z-index: 1;
-  padding: 7.5rem 0 3.75rem;
-  max-width: 42rem;
-}
-
-.hero-kicker {
-  margin: 0 0 0.9rem;
-  letter-spacing: 0.08em;
-  font-size: 0.8rem;
-  opacity: 0.88;
-  font-weight: 500;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 2rem 3rem;
+  align-items: center;
+  padding-bottom: 2.5rem;
 }
 
 .hero h1 {
-  font-size: clamp(2.1rem, 5vw, 3.4rem);
-  margin-bottom: 0.95rem;
-  letter-spacing: 0.01em;
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  margin-bottom: 1rem;
+  letter-spacing: 0.02em;
 }
 
 .hero-lead {
-  margin: 0 0 1.55rem;
-  font-size: 1.02rem;
-  line-height: 1.78;
-  opacity: 0.92;
+  margin: 0 0 1.6rem;
+  max-width: 34rem;
+  font-size: 1.04rem;
+  line-height: 1.85;
+  color: var(--ink-soft);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.7rem;
+}
+
+.hero-fact {
+  margin: 1.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  max-width: 32rem;
+}
+
+.hero-ring {
+  display: flex;
+  justify-content: center;
 }
 
 .section {
@@ -234,26 +319,6 @@ useHead({
 
 .section-last {
   padding-bottom: 1rem;
-}
-
-.section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 1.25rem;
-  margin-bottom: 1.55rem;
-}
-
-.section-head h2 {
-  font-size: clamp(1.55rem, 3vw, 1.9rem);
-  margin-bottom: 0.4rem;
-}
-
-.section-lead {
-  margin: 0;
-  max-width: 40rem;
-  font-size: 0.96rem;
-  line-height: 1.7;
 }
 
 .empty-block {
@@ -270,67 +335,138 @@ useHead({
   text-underline-offset: 0.15em;
 }
 
-.city-grid {
+.compare {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   gap: 0.85rem;
 }
 
-.city-chip {
-  padding: 1.15rem 1.05rem 1.05rem;
+.compare-card {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  gap: 0.25rem;
+  padding: 1rem 1.05rem;
+  height: 100%;
+  transition: border-color 0.15s ease;
+}
+
+.compare-card:hover {
+  border-color: var(--teal);
+}
+
+.compare-place {
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--season);
+}
+
+.compare-card strong {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+}
+
+.compare-sub {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.topic {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.25rem 1.3rem 1.2rem;
+  transition: border-color 0.15s ease;
+}
+
+.topic:hover {
+  border-color: var(--teal);
+}
+
+.topic h3 {
+  font-size: 1.2rem;
+}
+
+.topic p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+.topic-meta {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.city-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.city-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elevated);
+  transition: border-color 0.15s ease;
 }
 
 .city-chip:hover {
-  border-color: var(--line-strong);
-  box-shadow: 0 2px 4px rgba(26, 34, 31, 0.04), 0 14px 28px rgba(26, 34, 31, 0.06);
+  border-color: var(--teal);
 }
 
 .city-chip strong {
   font-family: var(--font-serif);
-  font-size: 1.05rem;
   font-weight: 600;
 }
 
 .city-chip span {
+  font-size: 0.8rem;
   color: var(--ink-muted);
-  font-size: 0.82rem;
 }
 
 .producer-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 1rem;
 }
 
 .producer-card {
-  padding: 1.1rem 1.15rem 1.2rem;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.45rem;
-  transition: border-color 0.18s ease;
+  padding: 1.1rem 1.2rem 1.2rem;
+  transition: border-color 0.15s ease;
 }
 
 .producer-card:hover {
-  border-color: var(--line-strong);
-}
-
-.producer-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.tag-public {
-  background: #eef2f1;
-  color: var(--ink-muted);
+  border-color: var(--teal);
 }
 
 .producer-card h3 {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 .producer-card .soft {
@@ -338,20 +474,18 @@ useHead({
   font-size: 0.9rem;
 }
 
-.more-links {
+.fav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
-@media (max-width: 720px) {
-  .hero-copy {
-    padding: 6.5rem 0 3rem;
-  }
-
-  .section-head {
-    flex-direction: column;
-    align-items: start;
+@media (max-width: 860px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

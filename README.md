@@ -14,7 +14,7 @@ pnpm dev
 # http://127.0.0.1:3000
 ```
 
-主要路由：`/` · `/wuchan` · `/jijie` · `/chandi/:city` · `/chandi/origin` · `/shengchanzhe` · `/laiyuan` · `/weihu/chandi`
+主要路由：`/` · `/wuchan` · `/shengfen` · `/shengfen/:adcode` · `/jieqi` · `/zhuanti` · `/zhuanti/:slug` · `/shoucang` · `/jijie` · `/chandi/:city` · `/chandi/origin` · `/shengchanzhe` · `/laiyuan` · `/weihu/chandi`
 
 产地档案的存储、维护入口和验收方式见 `apps/web/README.md`。
 
