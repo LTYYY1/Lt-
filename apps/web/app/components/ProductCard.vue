@@ -3,7 +3,7 @@ import { SOURCE_TYPE_CONSUMER_LABELS, type SpecialtyProduct } from '../types/spe
 import { seasonDiscoverText } from '../utils/seasonText'
 import { hasReadableArchive } from '../utils/featuredArchives'
 
-const props = defineProps<{ product: SpecialtyProduct; dense?: boolean; brief?: boolean }>()
+const props = defineProps<{ product: SpecialtyProduct; dense?: boolean; brief?: boolean; brandPhoto?: string }>()
 const { productFieldCover } = useCatalog()
 const fieldCover = computed(() => productFieldCover(props.product.id))
 const season = computed(() => seasonDiscoverText(props.product.seasonMonths, props.product.seasonStatus))
@@ -25,6 +25,10 @@ const excerpt = computed(() => {
     <div v-if="fieldCover" class="media">
       <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" loading="lazy" />
       <span class="photo-tag">产地实拍</span>
+    </div>
+    <div v-else-if="brandPhoto" class="media brand-photo">
+      <img :src="brandPhoto" alt="" />
+      <span class="photo-tag">品牌氛围</span>
     </div>
     <ProductPlate v-else :category-path="product.categoryPath" />
     <div class="body">
@@ -83,6 +87,14 @@ const excerpt = computed(() => {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.brand-photo {
+  aspect-ratio: 16 / 10;
+}
+
+.brief .brand-photo {
+  aspect-ratio: 3.15 / 1;
 }
 
 .photo-tag {
@@ -191,13 +203,17 @@ h3 {
   height: 3.35rem;
 }
 
+.brief .cat {
+  display: none;
+}
+
 .brief .excerpt {
   -webkit-line-clamp: 1;
-  margin-top: 0.2rem;
+  margin-top: 0.15rem;
 }
 
 .brief .body {
-  padding: 0.55rem 0.9rem 0.65rem;
+  padding: 0.35rem 0.85rem 0.4rem;
 }
 
 .brief h3 {
@@ -205,6 +221,6 @@ h3 {
 }
 
 .brief .foot {
-  padding-top: 0.45rem;
+  padding-top: 0.25rem;
 }
 </style>

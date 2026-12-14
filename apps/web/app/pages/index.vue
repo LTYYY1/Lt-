@@ -29,6 +29,11 @@ const inSeasonReadable = computed(() => {
   const ids = new Set(inSeason.value.map((item) => item.id))
   return readable.value.filter((item) => ids.has(item.id))
 })
+const heroPhotos: Record<string, string> = {
+  'ln-dd-donggang-strawberry': '/brand/brand-strawberry.jpg',
+  'cn-ganzhou-navel-orange': '/brand/brand-orange.jpg',
+  'cn-jinhua-ham': '/brand/brand-ham.jpg'
+}
 const heroPicks = computed(() => (inSeasonReadable.value.length ? inSeasonReadable.value : readable.value).slice(0, 3))
 const weekPicks = computed(() => {
   const shown = new Set(heroPicks.value.map((item) => item.id))
@@ -117,7 +122,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           />
         </div>
         <div class="hero-picks">
-          <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" brief />
+          <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" brief :brand-photo="heroPhotos[item.id]" />
         </div>
       </div>
     </section>
@@ -290,7 +295,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 .hero {
   position: relative;
   overflow: hidden;
-  padding: calc(var(--app-header-height) + 1rem) 0 1rem;
+  padding: calc(var(--app-header-height) + 0.45rem) 0 0.65rem;
   border-bottom: none;
 }
 
@@ -360,7 +365,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 }
 
 .hero-lead {
-  margin: 0 0 0.9rem;
+  margin: 0 0 0.55rem;
   max-width: 34rem;
   font-size: 1rem;
   line-height: 1.65;

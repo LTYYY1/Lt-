@@ -40,7 +40,12 @@ const elsewhere = computed(() => {
   }
   return out.slice(0, 4)
 })
-const leadName = items.find((item) => hasReadableArchive(item))?.name || items[0]?.name || ''
+const leadProduct = items.find((item) => hasReadableArchive(item)) || null
+const leadName = leadProduct?.name || items[0]?.name || ''
+const placePhoto = province?.adcode === '230000' ? '/brand/brand-northeast.jpg' : '/brand/brand-sky-field.jpg'
+const placePhotoNote = province?.adcode === '230000'
+  ? '东北平原的品牌画面，不是黑龙江省的实拍。'
+  : '用来感受开阔的土地，不是这个省的实拍。'
 
 const isPilot = province.kind === 'pilot'
 
@@ -60,7 +65,7 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       <div>
         <p class="eyebrow">{{ isPilot ? '先走通的一省' : items.length ? '从这个省看起' : '还没有收录' }}</p>
         <h1>{{ province.name }}</h1>
-        <Atmosphere src="/brand/brand-sky-field.jpg" note="用来感受开阔的土地，不是这个省的实拍。" />
+        <Atmosphere :src="placePhoto" :note="placePhotoNote" tall />
         <p class="soft lead">
           <template v-if="isPilot">
             辽宁可以按城市、产地和样例生产者继续往下走。别的省多数还只有几条物产。
@@ -93,10 +98,30 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       </div>
     </section>
 
-    <section v-for="[name, list] in byCategory" :key="name" class="group">
+    <NuxtLink v-if="leadProduct && !isPilot" class="feature card" :to="`/wuchan/${leadProduct.id}`">
+      <img v-if="leadProduct.id === 'cn-wuchang-rice'" src="/brand/brand-sky-field.jpg" alt="" />
+      <div>
+        <p class="eyebrow">这个省先读这一条</p>
+        <h2>{{ leadProduct.name }}</h2>
+        <p>{{ leadProduct.summary }}</p>
+        <span class="tag">公开资料整理 · 不是已核验的产地</span>
+        <p v-if="leadProduct.id === 'cn-wuchang-rice'" class="fine">图是品牌氛围，不是五常的稻田实拍。</p>
+      </div>
+    </NuxtLink>
+
+    <section
+      v-for="[name, list] in byCategory"
+      v-show="list.some((item) => isPilot || item.id !== leadProduct?.id)"
+      :key="name"
+      class="group"
+    >
       <h2>{{ name }}</h2>
       <div class="grid-products">
-        <ProductCard v-for="p in list" :key="p.id" :product="p" />
+        <ProductCard
+          v-for="p in list.filter((item) => isPilot || item.id !== leadProduct?.id)"
+          :key="p.id"
+          :product="p"
+        />
       </div>
     </section>
 
@@ -142,6 +167,46 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
   background:
     radial-gradient(circle at 88% 0%, rgba(255, 214, 120, 0.45), transparent 12rem),
     linear-gradient(180deg, #c8ecc0 0%, #f4faf6 22rem);
+}
+
+.feature {
+  margin-top: 0.4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  overflow: hidden;
+}
+
+.feature img {
+  width: 100%;
+  height: 100%;
+  min-height: 16rem;
+  object-fit: cover;
+}
+
+.feature div {
+  padding: 1.3rem 1.4rem 1.4rem;
+}
+
+.feature h2 {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin: 0.15rem 0 0.55rem;
+}
+
+.feature p {
+  margin: 0 0 0.75rem;
+  color: var(--ink-soft);
+}
+
+.fine {
+  margin-top: 0.7rem !important;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 720px) {
+  .feature {
+    grid-template-columns: 1fr;
+  }
 }
 .crumb {
   display: flex;
