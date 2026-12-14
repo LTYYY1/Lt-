@@ -36,14 +36,15 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
 </script>
 
 <template>
+  <div class="season-page" :class="`tone-${selected.season}`">
   <div class="container page">
     <p class="eyebrow">节气时令</p>
     <h1>跟着节气发现物产</h1>
     <p class="soft lead">
-      选一个节气，先看已经能读的物产，再看还只是目录草稿的名字。产季不是有货。
-      辽宁试点另有一份按月份排列的产季日历，在
+      选一个节气，先看能读的物产。月份帮助认识时令，不是手里有货。
+      辽宁试点的月份表在
       <NuxtLink to="/jijie">物产日历</NuxtLink>
-      ，和本页的二十四节气不是同一张表。
+      ，和这里的二十四节气不是同一张表。
     </p>
 
     <div class="layout">
@@ -65,16 +66,17 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
         <h2>{{ selected.name }}</h2>
         <p class="when">
           {{ selected.year }} 年 {{ selected.month }} 月 {{ selected.day }} 日前后
-          <span class="tag tag-sample">推算 · 未核实</span>
+          <span class="tag">日期为推算</span>
         </p>
         <p class="soft">
-          这个节气到下一个节气之间，覆盖 {{ seasonRangeLabel(months) }}。
-          收录的物产中有 {{ items.length }} 种、来自 {{ provinceCount }} 个省份的产季参考落在这段时间。
+          这个节气到下一个节气之间，大约是 {{ seasonRangeLabel(months) }}。
+          有 {{ items.length }} 种物产的月份落在这段时间，来自 {{ provinceCount }} 个省份。
         </p>
-        <p class="src">{{ SOLAR_TERM_SOURCE_NOTE }}</p>
-        <p class="src">
-          本页不包含各节气的物候、习俗或农事说明：这些内容我们尚未取得可核验的来源，宁可留空，也不编写。
-        </p>
+        <details class="src">
+          <summary>日期怎么来的</summary>
+          <p>{{ SOLAR_TERM_SOURCE_NOTE }}</p>
+          <p>物候、习俗和农事还没有可核对的来源，所以这一页不写。</p>
+        </details>
       </section>
     </div>
 
@@ -103,20 +105,30 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
       <p v-else class="empty-block muted">
         这个节气前后，还没有写好的物产档案。下面如果有名字，只是目录草稿。
       </p>
-      <h2 class="draft-title">目录草稿</h2>
-      <p class="soft">这些条目的产季月份落在这段时间，介绍仍是「资料待补」，点进去不会看到完整故事。</p>
+      <h2 class="draft-title">还有这些名字</h2>
+      <p class="soft">这些名字的月份落在这段时间，介绍还没写完。</p>
       <ul v-if="draftItems.length" class="draft-list">
         <li v-for="p in draftItems" :key="p.id">
           <NuxtLink :to="`/wuchan/${p.id}`">{{ p.name }}</NuxtLink>
           <span class="muted">{{ p.provinceName }}</span>
         </li>
       </ul>
-      <p v-else class="muted">这段时间没有更多草稿条目。</p>
+      <p v-else class="muted">这段时间没有更多名字。</p>
     </section>
+  </div>
   </div>
 </template>
 
 <style scoped>
+.season-page {
+  min-height: 70vh;
+}
+
+.tone-春 { background: linear-gradient(180deg, #e5f6e4 0%, transparent 26rem); }
+.tone-夏 { background: linear-gradient(180deg, #dff3ea 0%, transparent 26rem); }
+.tone-秋 { background: linear-gradient(180deg, #f8f1e4 0%, transparent 26rem); }
+.tone-冬 { background: linear-gradient(180deg, #e4f1f8 0%, transparent 26rem); }
+
 h1 {
   font-size: clamp(2rem, 4vw, 2.8rem);
   margin-bottom: 0.55rem;

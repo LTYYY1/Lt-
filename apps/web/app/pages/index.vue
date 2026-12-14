@@ -34,8 +34,6 @@ const weekPicks = computed(() => {
   const shown = new Set(heroPicks.value.map((item) => item.id))
   return readable.value.filter((item) => !shown.has(item.id))
 })
-const draftSeasonCount = computed(() => inSeason.value.filter((item) => !hasReadableArchive(item)).length)
-
 const provinceCountWithSamples = computed(() => provinceRows.filter((r) => r.count > 0).length)
 const readableCount = computed(() => readable.value.length)
 
@@ -101,8 +99,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
             <NuxtLink class="btn btn-ghost" to="/zhuanti">看专题</NuxtLink>
           </div>
           <p class="hero-fact">
-            收录 {{ allProducts.length }} 种物产，分布在 {{ provinceCountWithSamples }} 个省份。
-            其中 {{ readableCount }} 条已有可阅读的公开资料；其余仍是目录草稿。
+            收录 {{ allProducts.length }} 种物产，分布在 {{ provinceCountWithSamples }} 个省份，其中 {{ readableCount }} 条可以读下去。
           </p>
         </div>
         <div class="hero-ring anim-fade">
@@ -117,7 +114,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           />
         </div>
         <div class="hero-picks">
-          <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" />
+          <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" brief />
         </div>
       </div>
     </section>
@@ -127,9 +124,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
         <div>
           <p class="eyebrow">本周发现</p>
           <h2>这几条已经可以读</h2>
-          <p class="lead">
-            只放有具体介绍和来源的档案。目录草稿不拿来凑数。产季仍然不是有货。
-          </p>
+          <p class="lead">这几条写了具体特点和来源。月份是认识时令的参考，不是手里有货。</p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
       </div>
@@ -145,8 +140,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           <p class="eyebrow">此刻时令</p>
           <h2>{{ term.name }}前后</h2>
           <p class="lead">
-            产季落在这一时段、并且已经能读的，有 {{ inSeasonReadable.length }} 条，放在页面上方。
-            另外还有 {{ draftSeasonCount }} 条只是目录草稿，完整名单在节气页，不在这里铺开。
+            这个节气里已经能读的有 {{ inSeasonReadable.length }} 条，放在页面上方。其余名单在节气页。
           </p>
         </div>
         <NuxtLink class="btn btn-outline" to="/jieqi">全年二十四节气</NuxtLink>
@@ -188,7 +182,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
           <p>{{ t.subtitle }}</p>
           <span class="topic-meta">
             <template v-if="t.readableCount">可阅读 {{ t.readableNames.join('、') }}</template>
-            <template v-else>成员仍是目录草稿</template>
+            <template v-else>介绍还在写</template>
             · 共 {{ t.count }} 种
           </span>
         </NuxtLink>
@@ -291,8 +285,11 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 
 <style scoped>
 .hero {
-  padding: calc(var(--app-header-height) + 2.5rem) 0 1rem;
-  background: linear-gradient(180deg, var(--paper-deep) 0%, var(--bg) 100%);
+  padding: calc(var(--app-header-height) + 1.6rem) 0 0.75rem;
+  background:
+    radial-gradient(ellipse 55% 80% at 88% 0%, rgba(125, 190, 224, 0.55), transparent 62%),
+    radial-gradient(ellipse 40% 50% at 8% 90%, rgba(90, 168, 104, 0.16), transparent 70%),
+    linear-gradient(180deg, #d7eef8 0%, var(--bg) 78%);
   border-bottom: 1px solid var(--line);
 }
 
@@ -302,9 +299,9 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
   grid-template-areas:
     'copy ring'
     'picks picks';
-  gap: 1.25rem 2rem;
+  gap: 0.85rem 1.75rem;
   align-items: center;
-  padding-bottom: 2rem;
+  padding-bottom: 0.85rem;
 }
 
 .hero-copy {
@@ -315,6 +312,12 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
   grid-area: ring;
 }
 
+@media (min-width: 900px) {
+  .hero-ring :deep(.ring) {
+    max-width: 16rem;
+  }
+}
+
 .hero-picks {
   grid-area: picks;
   display: grid;
@@ -323,16 +326,16 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 }
 
 .hero h1 {
-  font-size: clamp(2.2rem, 5vw, 3.5rem);
-  margin-bottom: 1rem;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  margin-bottom: 0.55rem;
   letter-spacing: 0.02em;
 }
 
 .hero-lead {
-  margin: 0 0 1.6rem;
+  margin: 0 0 0.9rem;
   max-width: 34rem;
-  font-size: 1.04rem;
-  line-height: 1.85;
+  font-size: 1rem;
+  line-height: 1.65;
   color: var(--ink-soft);
 }
 
@@ -343,7 +346,7 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 }
 
 .hero-fact {
-  margin: 1.4rem 0 0;
+  margin: 0.85rem 0 0;
   font-size: 0.85rem;
   color: var(--ink-muted);
   max-width: 32rem;
@@ -526,6 +529,14 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 }
 
 @media (max-width: 860px) {
+  .hero {
+    padding-top: calc(var(--app-header-height) + 1.35rem);
+  }
+
+  .hero h1 {
+    font-size: clamp(1.85rem, 8vw, 2.35rem);
+  }
+
   .hero-grid {
     grid-template-columns: 1fr;
     grid-template-areas:

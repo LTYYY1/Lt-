@@ -5,7 +5,7 @@ import { hasReadableArchive } from '../../utils/featuredArchives'
 const route = useRoute()
 const raw = String(route.params.adcode || '')
 const code = exactAdcode(raw)
-const { getProvince, productsForProvince, topics, topicProducts } = useNational()
+const { getProvince, productsForProvince, topics, topicProducts, timeline } = useNational()
 
 const province = code ? getProvince(code) : null
 if (!province) {
@@ -27,13 +27,29 @@ const relatedTopics = computed(() =>
   topics.filter((t) => topicProducts(t).some((p) => p.provinceAdcode === province.adcode))
 )
 
+const hereIds = new Set(items.map((item) => item.id))
+const elsewhere = computed(() => {
+  const seen = new Set<string>()
+  const out = []
+  for (const topic of relatedTopics.value) {
+    for (const item of topicProducts(topic)) {
+      if (hereIds.has(item.id) || seen.has(item.id) || !hasReadableArchive(item)) continue
+      seen.add(item.id)
+      out.push(item)
+    }
+  }
+  return out.slice(0, 4)
+})
+const leadName = items.find((item) => hasReadableArchive(item))?.name || items[0]?.name || ''
+
 const isPilot = province.kind === 'pilot'
 
 useHead({ title: `${province.name} · 物产 · 中国物产` })
 </script>
 
 <template>
-  <div v-if="province" class="container page">
+  <div v-if="province" class="place">
+  <div class="container page">
     <nav class="crumb muted" aria-label="路径">
       <NuxtLink to="/shengfen">全国省域</NuxtLink>
       <span aria-hidden="true">/</span>
@@ -42,17 +58,20 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
 
     <header class="head">
       <div>
-        <p class="eyebrow">{{ isPilot ? '深度样例' : items.length ? '编辑样例' : '暂未收录' }}</p>
+        <p class="eyebrow">{{ isPilot ? '先走通的一省' : items.length ? '从这个省看起' : '还没有收录' }}</p>
         <h1>{{ province.name }}</h1>
         <p class="soft lead">
           <template v-if="isPilot">
-            辽宁是平台先走通的一个省：物产样例、十四个城市入口、已建档的产地和样例生产者都可以继续往下看。
+            辽宁可以按城市、产地和样例生产者继续往下走。别的省多数还只有几条物产。
+          </template>
+          <template v-else-if="readableCount && leadName">
+            先从{{ leadName }}看起。{{ readableCount < items.length ? `另外 ${items.length - readableCount} 条还只有名字。` : '' }}这里还没有核验过的产地。
           </template>
           <template v-else-if="items.length">
-            这里有 {{ items.length }} 种物产。其中 {{ readableCount }} 条已按公开资料写成可读档案，其余仍是目录草稿。都还没有对应的真实产地或生产者。
+            这里有 {{ items.length }} 个名字，介绍还在写。可以先去节气和专题，看已经能读的物产。
           </template>
           <template v-else>
-            这个省份还没有收录物产。我们不会为了看起来完整而补写特产清单。
+            这个省还没有收录物产。页面保持空白，不去补写一份特产清单。
           </template>
         </p>
       </div>
@@ -80,22 +99,47 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       </div>
     </section>
 
-    <section v-if="relatedTopics.length" class="group">
-      <h2>相关专题</h2>
-      <ul class="chips">
-        <li v-for="t in relatedTopics" :key="t.slug">
-          <NuxtLink class="chip" :to="`/zhuanti/${t.slug}`">{{ t.title }}</NuxtLink>
-        </li>
-      </ul>
+    <section v-if="elsewhere.length" class="group">
+      <h2>同类，在别的省</h2>
+      <p class="soft aside">来自已经写过的专题，方便对照。它们不是{{ province.name }}的物产。</p>
+      <div class="grid-products">
+        <ProductCard v-for="p in elsewhere" :key="p.id" :product="p" />
+      </div>
+    </section>
+
+    <section class="group paths">
+      <h2>继续看</h2>
+      <div class="path-row">
+        <NuxtLink class="path card" :to="`/jieqi?term=${encodeURIComponent(timeline.current.name)}`">
+          <span>此刻节气</span>
+          <strong>{{ timeline.current.name }}</strong>
+        </NuxtLink>
+        <NuxtLink v-for="t in relatedTopics" :key="t.slug" class="path card" :to="`/zhuanti/${t.slug}`">
+          <span>专题</span>
+          <strong>{{ t.title }}</strong>
+        </NuxtLink>
+        <NuxtLink v-if="isPilot" class="path card" to="/jijie">
+          <span>辽宁月份</span>
+          <strong>物产日历</strong>
+        </NuxtLink>
+        <NuxtLink class="path card" to="/shengfen">
+          <span>其他地方</span>
+          <strong>全国省域</strong>
+        </NuxtLink>
+      </div>
     </section>
 
     <section v-if="!items.length" class="group">
       <NuxtLink class="btn btn-outline" to="/shengfen">回到全国省域</NuxtLink>
     </section>
   </div>
+  </div>
 </template>
 
 <style scoped>
+.place {
+  background: linear-gradient(180deg, #e7f6ea 0%, transparent 22rem);
+}
 .crumb {
   display: flex;
   gap: 0.5rem;
@@ -152,12 +196,31 @@ h1 {
   margin-bottom: 1rem;
 }
 
-.chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.aside {
+  margin: -0.4rem 0 0.9rem;
+}
+
+.path-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.path {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+}
+
+.path span {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.path strong {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
 }
 </style>

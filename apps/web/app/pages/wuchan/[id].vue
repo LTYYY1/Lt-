@@ -4,7 +4,7 @@ import {
   SOURCE_TYPE_CONSUMER_LABELS,
   RECORD_STATUS_LABELS
 } from '../../types/specialtyProduct'
-import { seasonSummaryText } from '../../utils/seasonText'
+import { seasonDiscoverText, seasonSummaryText } from '../../utils/seasonText'
 import { productIntroText, regionFactLabel, noOriginRecordText, REGION_LEGEND } from '../../utils/productRegion'
 import { hasReadableArchive, readingParagraphs } from '../../utils/featuredArchives'
 import productionSeed from '../../data/production-records-seed.json'
@@ -44,6 +44,9 @@ const placeLabel = computed(() => {
 
 const seasonText = computed(() =>
   product.value ? seasonSummaryText(product.value.seasonMonths, product.value.seasonStatus) : ''
+)
+const seasonDiscover = computed(() =>
+  product.value ? seasonDiscoverText(product.value.seasonMonths, product.value.seasonStatus) : ''
 )
 
 const statusText = computed(() => {
@@ -139,9 +142,9 @@ useHead({
         <h1>{{ product.name }}</h1>
         <div class="pills">
           <span class="tag">{{ product.categoryPath.replace(/·/g, ' / ') }}</span>
-          <span class="tag tag-season">{{ seasonText }}</span>
+          <span v-if="seasonDiscover" class="tag tag-season">{{ seasonDiscover }}</span>
           <span class="tag tag-sample">{{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}</span>
-          <span class="tag">{{ statusText }}</span>
+          <span v-if="product.recordStatus !== 'draft'" class="tag">{{ statusText }}</span>
         </div>
       </div>
       <div class="actions">
@@ -152,10 +155,10 @@ useHead({
     <p class="local-note">收藏只保存在本机浏览器，不登录、不同步。</p>
 
     <p v-if="product.sourceType === 'DEMO'" class="banner" role="note">
-      这是一条编辑选录的样例：区域与产季是编辑整理的参考（区域为行政区划层面），尚未逐条核实，也不代表任何生产者现在在产或有货。
+      这是编辑选录的样例。写到的地方是行政区参考，还没有核到具体产地，也不代表现在有货。
     </p>
     <p v-else-if="product.sourceType === 'PUBLIC_SOURCE'" class="banner" role="note">
-      这条按公开资料整理，仍在编辑整理中，没有经过平台核验。资料里的范围是行政区或登记范围，不是本平台的真实产地，也不代表现在有货。
+      依据公开资料整理，平台还没有核验产地。资料里的范围不是这里的产地档案，也不代表现在有货。
     </p>
 
     <div class="layout">
@@ -169,7 +172,7 @@ useHead({
           </figcaption>
         </figure>
         <figure v-else class="cover card">
-          <ProductPlate large :name="product.name" :place="`${product.provinceName} · ${placeLabel}`" />
+          <ProductPlate large :category-path="product.categoryPath" />
           <figcaption class="muted">{{ imageCaption }}</figcaption>
         </figure>
 

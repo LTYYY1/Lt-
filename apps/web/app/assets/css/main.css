@@ -1,24 +1,26 @@
 :root {
   --app-header-height: 4.25rem;
-  --bg: #f6f1e6;
-  --bg-elevated: #fffdf8;
-  --bg-subtle: #ece4d3;
-  --ink: #26221b;
-  --ink-soft: #4b4437;
-  --ink-muted: #7a705e;
-  --line: #ded3bd;
-  --line-strong: #c8b99b;
-  --teal: #3a6a43;
-  --teal-deep: #26472d;
-  --teal-soft: #e4ebd6;
-  --season: #a8501d;
-  --season-bg: #f7e5d2;
-  --sample: #7d5a22;
-  --sample-bg: #f3e8cf;
-  --fiction: #6f6348;
-  --fiction-bg: #efe9dd;
-  --paper-deep: #efe6d2;
-  --shadow: 0 1px 0 rgba(70, 52, 24, 0.04), 0 10px 24px rgba(70, 52, 24, 0.05);
+  --bg: #f4faf6;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #e7f3ea;
+  --ink: #1b2c24;
+  --ink-soft: #3a5144;
+  --ink-muted: #6b7f74;
+  --line: #d3e4da;
+  --line-strong: #b7cfc2;
+  --teal: #2f7a45;
+  --teal-deep: #1d5630;
+  --teal-soft: #e5f4e9;
+  --sky: #d7eef8;
+  --sky-deep: #3c8eb4;
+  --season: #b86a32;
+  --season-bg: #f8efe4;
+  --sample: #8a5e34;
+  --sample-bg: #f7f0e6;
+  --fiction: #6d6458;
+  --fiction-bg: #eef2ef;
+  --paper-deep: #d9eef8;
+  --shadow: 0 1px 0 rgba(28, 70, 48, 0.04), 0 12px 28px rgba(36, 92, 64, 0.06);
   --radius: 12px;
   --radius-sm: 8px;
   --max: 1120px;
@@ -65,6 +67,9 @@ select {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background:
+    radial-gradient(ellipse 90% 28% at 50% -6%, rgba(140, 198, 228, 0.55), transparent 68%),
+    var(--bg);
 }
 
 .page-main {

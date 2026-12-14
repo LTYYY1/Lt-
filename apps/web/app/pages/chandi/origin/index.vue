@@ -40,6 +40,7 @@ useHead({ title: '产地档案 · 中国物产' })
 </script>
 
 <template>
+  <div class="ground">
   <div class="container page">
     <p class="eyebrow">真实产地 · 不是行政区目录</p>
     <h1>产地档案</h1>
@@ -92,9 +93,14 @@ useHead({ title: '产地档案 · 中国物产' })
       <span>市级物产目录不能拿来填这个空位。</span>
     </p>
   </div>
+  </div>
 </template>
 
 <style scoped>
+.ground {
+  background: linear-gradient(180deg, #f4ecdc 0%, transparent 24rem);
+}
+
 h1 { font-size: clamp(2rem, 4vw, 2.7rem); margin-bottom: 0.5rem; }
 .lead { max-width: 42rem; margin-bottom: 0.6rem; }
 .note { margin: 0 0 1rem; font-size: 0.88rem; }

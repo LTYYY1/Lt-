@@ -74,7 +74,7 @@ watch(
   left: 0;
   right: 0;
   z-index: 20;
-  background: rgba(246, 241, 230, 0.94);
+  background: rgba(244, 250, 246, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   color: var(--ink);

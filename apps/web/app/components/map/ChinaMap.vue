@@ -589,9 +589,9 @@ onBeforeUnmount(() => {
   overflow: hidden;
   min-height: 420px;
   background:
-    radial-gradient(120% 90% at 70% 18%, rgba(42, 100, 96, 0.07), transparent 52%),
-    linear-gradient(180deg, #e7efeb 0%, #f4f7f5 55%, #eef2f0 100%);
-  border-color: #c9d6d1;
+    radial-gradient(90% 70% at 72% 12%, rgba(125, 190, 224, 0.35), transparent 58%),
+    linear-gradient(180deg, #e7f6e9 0%, #f7fbf8 58%, #eef6f1 100%);
+  border-color: #c5ddd0;
 }
 
 .map-canvas {
@@ -610,11 +610,11 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 0.55rem;
   padding: 1.5rem;
-  background: rgba(246, 247, 245, 0.94);
+  background: rgba(247, 251, 248, 0.94);
 }
 
 .map-overlay.subtle {
-  background: rgba(246, 247, 245, 0.72);
+  background: rgba(247, 251, 248, 0.78);
 }
 
 .map-overlay h3 {
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   font-size: 0.86rem;
   line-height: 1.45;
-  background: rgba(246, 247, 245, 0.94);
+  background: rgba(247, 251, 248, 0.94);
   border: 1px solid var(--line);
 }
 

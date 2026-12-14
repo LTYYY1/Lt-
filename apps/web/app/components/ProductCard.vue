@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { SOURCE_TYPE_CONSUMER_LABELS, type SpecialtyProduct } from '../types/specialtyProduct'
-import { seasonSummaryText } from '../utils/seasonText'
+import { seasonDiscoverText } from '../utils/seasonText'
 import { hasReadableArchive } from '../utils/featuredArchives'
 
-const props = defineProps<{ product: SpecialtyProduct; dense?: boolean }>()
+const props = defineProps<{ product: SpecialtyProduct; dense?: boolean; brief?: boolean }>()
 const { productFieldCover } = useCatalog()
 const fieldCover = computed(() => productFieldCover(props.product.id))
-const season = computed(() => seasonSummaryText(props.product.seasonMonths, props.product.seasonStatus))
+const season = computed(() => seasonDiscoverText(props.product.seasonMonths, props.product.seasonStatus))
 const readable = computed(() => hasReadableArchive(props.product))
 const place = computed(() => {
   const p = props.product
@@ -21,12 +21,12 @@ const excerpt = computed(() => {
 </script>
 
 <template>
-  <article class="product-card card" :class="{ dense, stub: !readable }">
+  <article class="product-card card" :class="{ dense, brief, stub: !readable }">
     <div v-if="fieldCover" class="media">
       <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" loading="lazy" />
       <span class="photo-tag">产地实拍</span>
     </div>
-    <ProductPlate v-else :name="product.name" :place="place" />
+    <ProductPlate v-else :category-path="product.categoryPath" />
     <div class="body">
       <div class="top">
         <p class="place">{{ place }}</p>
@@ -36,14 +36,12 @@ const excerpt = computed(() => {
         <NuxtLink :to="`/wuchan/${product.id}`" class="stretch">{{ product.name }}</NuxtLink>
       </h3>
       <p class="cat">{{ category }}</p>
-      <p v-if="excerpt" class="excerpt">{{ excerpt }}</p>
-      <p v-else class="excerpt muted">目录草稿，介绍还在整理。</p>
-      <p class="season">{{ season }}</p>
+      <p v-if="excerpt && !brief" class="excerpt">{{ excerpt }}</p>
+      <p v-if="season" class="season">{{ season }}</p>
       <div class="foot">
         <span class="tag tag-source" :class="`tag-${product.sourceType.toLowerCase()}`">
           {{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}
         </span>
-        <span v-if="!fieldCover" class="no-photo">无实拍</span>
       </div>
     </div>
   </article>
@@ -136,6 +134,10 @@ h3 {
   font-size: 0.86rem;
   line-height: 1.55;
   color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .stub {
@@ -177,16 +179,27 @@ h3 {
   color: var(--season);
 }
 
-.no-photo {
-  font-size: 0.72rem;
-  color: var(--ink-muted);
-}
-
 .dense .body {
   padding: 0.85rem 0.95rem 0.9rem;
 }
 
 .dense h3 {
   font-size: 1.02rem;
+}
+
+.brief :deep(.plate) {
+  height: 2.6rem;
+}
+
+.brief .body {
+  padding: 0.65rem 0.9rem 0.75rem;
+}
+
+.brief h3 {
+  font-size: 1.12rem;
+}
+
+.brief .foot {
+  padding-top: 0.45rem;
 }
 </style>

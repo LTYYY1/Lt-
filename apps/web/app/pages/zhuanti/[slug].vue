@@ -54,8 +54,8 @@ useHead({ title: `${topic.title} · 专题 · 中国物产` })
     </section>
 
     <section v-if="draftItems.length" class="group">
-      <h2>目录草稿</h2>
-      <p class="soft">这些名字已经编进专题，介绍还没有写完。区域和产季都还不能当成已核实的事实。</p>
+      <h2>还只有名字</h2>
+      <p class="soft">这些名字已经编进专题，介绍还没写完。区域和产季都还是参考。</p>
       <ul class="drafts">
         <li v-for="p in draftItems" :key="p.id">
           <NuxtLink :to="`/wuchan/${p.id}`">{{ p.name }}</NuxtLink>
