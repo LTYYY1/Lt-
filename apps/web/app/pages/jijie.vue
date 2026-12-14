@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { LIAONING_ADCODE } from '../services/map/MapDataService'
+
 const { byMonth, currentMonth } = useCatalog()
 const months = Array.from({ length: 12 }, (_, i) => i + 1)
 
@@ -39,7 +41,9 @@ function preview(month: number) {
             </li>
           </ul>
           <p v-if="preview(month).total > 6" class="more">
-            <NuxtLink :to="`/wuchan?month=${month}`">另有 {{ preview(month).total - 6 }} 条</NuxtLink>
+            <NuxtLink :to="`/wuchan?month=${month}&province=${LIAONING_ADCODE}`">
+              看辽宁这月全部 {{ preview(month).total }} 条
+            </NuxtLink>
           </p>
           <p v-else-if="preview(month).total === 0" class="more muted">本月暂无季节数组条目</p>
         </article>

@@ -2,6 +2,7 @@
 import { beijingMonth } from '../../utils/solarTerms'
 
 const route = useRoute()
+const router = useRouter()
 const { allProducts, provinceRows, rootCategories, filterAll } = useNational()
 const naturalMonth = beijingMonth()
 const requestedMonth = computed(() => {
@@ -21,18 +22,32 @@ const filtered = computed(() =>
     provinceAdcode: province.value || null,
     rootCategoryId: category.value || null,
     q: q.value || null,
-    month: requestedMonth.value ?? (onlySeason.value ? naturalMonth : null)
+    month: onlySeason.value ? naturalMonth : requestedMonth.value
   })
 )
 
-const filtersActive = computed(() => !!(province.value || category.value || q.value || onlySeason.value))
+const filtersActive = computed(
+  () => !!(province.value || category.value || q.value || onlySeason.value || requestedMonth.value)
+)
 
 function reset() {
   province.value = ''
   category.value = ''
   q.value = ''
   onlySeason.value = false
+  if (route.query.month) {
+    const next = { ...route.query }
+    delete next.month
+    router.replace({ path: '/wuchan', query: next })
+  }
 }
+
+watch(onlySeason, (on) => {
+  if (!on || !route.query.month) return
+  const next = { ...route.query }
+  delete next.month
+  router.replace({ path: '/wuchan', query: next })
+})
 
 useHead({ title: '发现物产 · 中国物产' })
 </script>

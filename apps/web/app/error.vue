@@ -16,7 +16,7 @@ function goHome() {
   clearError({ redirect: '/' })
 }
 
-useHead({ title: '没有找到这一页 · 中国物产' })
+useHead({ title: () => `${heading.value} · 中国物产` })
 </script>
 
 <template>

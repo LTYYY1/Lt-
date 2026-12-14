@@ -200,7 +200,8 @@ useHead({
                 </span>
               </dd>
               <dd v-else-if="product.variety">{{ product.variety }}</dd>
-              <dd v-else class="muted">公开资料没有单列品种，这里留空。</dd>
+              <dd v-else-if="product.reading" class="muted">这份公开资料没有单列品种，这里留空。</dd>
+              <dd v-else class="muted">品种还没整理。</dd>
             </div>
             <div>
               <dt>{{ regionFactLabel(product.sourceType) }}</dt>
@@ -272,6 +273,14 @@ useHead({
             </article>
           </div>
           <ProductionTimeline :product-id="product.id" :producer-ids="product.producerIds" hide-when-empty />
+          <div
+            v-if="!chainGap && originStatus !== 'pending' && (producerSlots.length === 0 || !hasProcess)"
+            class="chain-gap"
+            role="status"
+          >
+            <p v-if="producerSlots.length === 0" class="muted">还没有关联的生产者。不会凭名称去猜。</p>
+            <p v-if="!hasProcess" class="muted">还没有通过审核的生产过程记录。不会用文字补成生产日记。</p>
+          </div>
           <div v-if="chainGap" class="chain-gap" role="status">
             <p>{{ product.reading?.originRelationNote || noOriginRecordText(product) }}</p>
             <p class="muted">生产者和生产过程也还没有。田间或作坊记录要等真实生产者提交并通过审核，不会用文字补成生产日记。</p>

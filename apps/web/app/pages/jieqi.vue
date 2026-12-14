@@ -255,7 +255,7 @@ h1 {
 }
 
 #term-results {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: calc(var(--app-header-height) + 0.75rem);
 }
 
 @media (max-width: 860px) {
