@@ -35,19 +35,8 @@ function reset() {
   category.value = ''
   q.value = ''
   onlySeason.value = false
-  if (route.query.month) {
-    const next = { ...route.query }
-    delete next.month
-    router.replace({ path: '/wuchan', query: next })
-  }
+  router.replace({ path: '/wuchan' })
 }
-
-watch(onlySeason, (on) => {
-  if (!on || !route.query.month) return
-  const next = { ...route.query }
-  delete next.month
-  router.replace({ path: '/wuchan', query: next })
-})
 
 useHead({ title: '发现物产 · 中国物产' })
 </script>
@@ -88,7 +77,8 @@ useHead({ title: '发现物产 · 中国物产' })
       </label>
     </div>
 
-    <p v-if="requestedMonth" class="count muted">正在按 {{ requestedMonth }} 月的产季参考筛选。这不是当月有货。</p>
+    <p v-if="onlySeason" class="count muted">正在看 {{ naturalMonth }} 月的产季参考。这不是当月有货。</p>
+    <p v-else-if="requestedMonth" class="count muted">正在按 {{ requestedMonth }} 月的产季参考筛选。这不是当月有货。</p>
     <p class="count muted">
       显示 {{ filtered.length }} 条
       <button v-if="filtersActive" type="button" class="link-btn" @click="reset">清除筛选</button>
