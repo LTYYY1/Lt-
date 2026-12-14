@@ -43,6 +43,20 @@ pnpm dev
 
 维护界面保存后刷新仍在；停掉 `pnpm dev` 再启动，记录仍在。把 `DATABASE_URL` 指到独立 Postgres 时，删掉本地 `.data` 并新开连接，产地、归属、物产关联和媒体字节仍能读出。本次不发布生产库。
 
+## V2 · 账号、生产者工作台、运营后台
+
+说明：[`docs/v2-platform.md`](./docs/v2-platform.md)。迁移：`migrations/003_v2_platform.sql`。
+
+本地没有 `DATABASE_URL` 时，业务表在 `.data/pglite`，新上传的图片和视频在 `.data/media`，不写入数据库大字段。这不是生产库。没有短信服务，手机号不会被标成已验证。
+
+```bash
+pnpm test
+pnpm dev
+# http://127.0.0.1:3000
+```
+
+消费者登录在 `/denglu`。生产者工作台在 `/gongzuo`。运营后台在 `/yunying`，第一个运营账号只在还没有运营账号时从 `/yunying/chushi` 创建。
+
 ## Setup
 
 ```bash
