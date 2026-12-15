@@ -7,6 +7,27 @@ China Specialty Discovery Platform~~
 
 An independent platform dedicated to discovering China's unique agricultural products and regional specialties. It connects local products, geographic origins, seasonal information, and producer stories, helping people explore authentic products from across China.
 
+# China Specialty Discovery Platform
+
+An independent project dedicated to discovering China's unique agricultural products and regional specialties.
+
+The platform connects geographic origins, seasonal products, local specialties, and producer stories, helping people discover authentic products from across China.
+
+**Key Features**
+- Nationwide interactive map and regional exploration
+- Structured database of China's agricultural products and specialties
+- Seasonal discovery based on China's 24 solar terms
+- Origin profiles and product-origin relationships
+- Consumer discovery experience and producer platform development
+
+**Project Goal**
+
+To build a trusted platform that connects China's regional products with consumers through authentic origin information, seasonal discovery, and real producer stories.
+
+**Development**
+
+Independently developed with AI-assisted tools, including Grok, for product design, coding, testing, and continuous improvement.
+
 ## 运行
 
 ```bash
