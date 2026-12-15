@@ -3,6 +3,9 @@
 GitLab：[物产科技组 / LT-物产](https://gitlab.com/group7193150/lt)
 
 一人验证版网站。发现物产、产地与真实生产者，首期不承接交易。
+China Specialty Discovery Platform~~
+
+An independent platform dedicated to discovering China's unique agricultural products and regional specialties. It connects local products, geographic origins, seasonal information, and producer stories, helping people explore authentic products from across China.
 
 ## 运行
 
