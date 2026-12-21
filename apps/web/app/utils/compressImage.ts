@@ -40,7 +40,10 @@ export function uploadWithProgress(
       } catch {
         body = {}
       }
-      if (xhr.status >= 200 && xhr.status < 300) resolve(body)
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(1)
+        resolve(body)
+      }
       else reject(new Error(body.message || body.statusMessage || '上传没有成功'))
     }
     xhr.onerror = () => reject(new Error('网络中断，可以再试一次'))

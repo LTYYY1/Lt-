@@ -195,8 +195,7 @@ useHead({
         <ShareButton :title="product.name" :href="`/wuchan/${product.id}`" />
       </div>
     </header>
-    <p v-if="accountBacked" class="local-note">收藏和关注记在账号里，换一台设备登录还能看到。</p>
-    <p v-else class="local-note">还没登录时，收藏只留在这台浏览器。登录后会记到账号里。</p>
+    <ProductLive :key="product.id" :product-id="product.id" :product-name="product.name" />
     <p v-if="redirectTo" class="banner" role="note">
       运营已将这条档案合并指向
       <NuxtLink :to="`/wuchan/${redirectTo}`">另一条</NuxtLink>
@@ -414,7 +413,6 @@ useHead({
         </section>
       </aside>
     </div>
-    <ProductLive :key="product.id" :product-id="product.id" :product-name="product.name" />
   </div>
 </template>
 

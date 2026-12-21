@@ -264,13 +264,24 @@ useHead({ title: '运营后台 · 中国物产' })
         <button type="button" class="btn btn-primary btn-sm" @click="review('relation', item.id, 'approve_publish')">确认并公开</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="review('relation', item.id, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.records" :key="item.id" class="card row">
-        <span>生产记录 {{ item.stage }} · {{ String(item.occurred_on).slice(0, 10) }}</span>
+      <article v-for="item in queue.records" :key="item.id" class="card block">
+        <strong>{{ item.orgName }} · {{ item.offeringTitle }}</strong>
+        <p class="muted">{{ item.baseName }} · {{ item.stageLabel }} · {{ item.occurredOn }}</p>
+        <p>{{ item.note }}</p>
+        <div v-if="item.files?.length" class="files">
+          <template v-for="file in item.files" :key="file.id">
+            <img v-if="file.mediaType === 'image'" :src="file.url" :alt="file.caption || '生产记录图片'" />
+            <video v-else-if="file.mediaType === 'video'" :src="file.url" controls />
+          </template>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('record', item.id)">审核记录</button>
         <button type="button" class="btn btn-primary btn-sm" @click="review('record', item.id, 'approve_publish')">通过并公开</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="review('record', item.id, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.supplies" :key="item.id" class="card row">
-        <span>供应</span>
+      <article v-for="item in queue.supplies" :key="item.id" class="card block">
+        <strong>{{ item.orgName }} · {{ item.offeringTitle }}</strong>
+        <p class="muted">{{ item.baseName || '未写基地' }} · {{ item.stockLabel }}</p>
+        <p>{{ item.note }}</p>
         <button type="button" class="btn btn-primary btn-sm" @click="review('supply', item.id, 'approve_publish')">通过并公开</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="review('supply', item.id, 'reject')">退回</button>
       </article>
@@ -466,6 +477,8 @@ h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); }
 .opinion { display: grid; gap: 0.3rem; margin-bottom: 0.8rem; }
 textarea, input, select { width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line-strong); border-radius: 8px; }
 .note { color: var(--teal-deep); }
+.files { display: grid; gap: 0.5rem; }
+.files img, .files video { width: min(100%, 28rem); border-radius: 8px; }
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; padding: 1rem; }
 .stats dt { margin: 0; }
 .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

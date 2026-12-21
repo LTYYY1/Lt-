@@ -52,7 +52,7 @@
 
 ## 入口
 
-消费者：`/denglu`、`/zhuce`、`/shoucang`（个人中心）、物产页上的公开资料、`/zhuti/{id}`、`/jidi/{id}`。搜索仍在 `/wuchan`，会同时列出物产、产地、基地、生产者、经营主体和专题。
+消费者主导航是发现物产、物产地图、节气时令、精选专题、我的。地图页是 `/ditu`。`/shengfen`、`/chandi`、`/shengchanzhe`、`/zhuti/{id}`、`/jidi/{id}` 仍然能打开。登录在 `/denglu`、`/zhuce`，个人中心在 `/shoucang`。搜索在 `/wuchan`，会同时列出物产、产地、基地、生产者、经营主体和专题。
 
 生产者工作台：`/gongzuo`。手机浏览器可以换行看到全部栏目。不是 App，也不是小程序。
 
@@ -65,7 +65,7 @@
 都在 `/api/v2` 下面，身份用 httpOnly cookie。权限在服务端按角色和主体归属检查。
 
 - 账号：`/auth/register`、`/auth/login`、`/auth/logout`、`/auth/me`、`/auth/profile`、`/auth/password`、`/auth/phone-challenge`、`/bootstrap-admin`
-- 公开：`/editorial`、`/search`、`/catalog`、`/public/products/{id}/live`、`/public/orgs/{id}`、`/public/bases/{id}`、`/public/map-bases`、`/files/{id}`
+- 公开：`/editorial`、`/search`、`/catalog`、`/public/products/{id}/live`、`/public/orgs/{id}`、`/public/bases/{id}`、`/public/map-bases`、`/public/recent-records`、`/files/{id}`
 - 读者：`/me/saves`、`/me/history`、`/me/feed`、`/me/inquiries`、`/me/reports`
 - 生产者：`/producer/dashboard`、`/producer/orgs`、`/producer/bases`、`/producer/offerings`、`/producer/records`、`/producer/supplies`、`/producer/files`、`/producer/inquiries`
 - 运营：`/ops/queue`、`/ops/review`、`/ops/stats`、`/ops/list/{orgs|bases|records|supplies|files|reports}`、`/ops/shelf`、`/ops/homepage`、`/ops/topics`、`/ops/aliases`、`/ops/merge`、`/ops/seasons`、`/ops/files/{id}/review`

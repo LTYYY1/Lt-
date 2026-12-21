@@ -57,6 +57,7 @@ import {
   publicBase,
   publicOrg,
   publicProductLive,
+  publicRecentRecords,
   quickDraft,
   registerUser,
   releaseRelation,
@@ -145,6 +146,7 @@ export async function dispatch(db, req) {
     return { body: base }
   }
   if (method === 'GET' && path === '/public/map-bases') return { body: await mapBases(db) }
+  if (method === 'GET' && path === '/public/recent-records') return { body: await publicRecentRecords(db) }
 
   if (parts[0] === 'me') {
     if (!user) fail(401, '请先登录')

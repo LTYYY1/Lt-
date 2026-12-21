@@ -36,7 +36,7 @@ useHead({ title: '登录 · 中国物产' })
   <div class="container page narrow">
     <p class="eyebrow">账号</p>
     <h1>登录</h1>
-    <p class="soft">同一个账号可以收藏关注，也可以申请成为生产经营主体。手机号目前不能靠短信验证。</p>
+    <p class="soft">同一个账号可以收藏关注，也可以申请成为生产经营主体。</p>
     <form class="card form" @submit.prevent="submit">
       <label>
         <span>手机号</span>

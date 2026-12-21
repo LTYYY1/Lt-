@@ -39,6 +39,17 @@ watch(
 const reportReason = ref('资料不符')
 const reportDetail = ref('')
 
+function purchaseUrl(value?: string) {
+  return !!value && /^https?:\/\//i.test(value)
+}
+
+function supplyNote(supply: { note?: string; availability?: string }) {
+  const note = supply.note || ''
+  if (supply.availability === 'in_stock' && /没有现货|暂时无货|当前无货/.test(note)) return ''
+  if (supply.availability !== 'in_stock' && /当前有货|现在有货/.test(note)) return ''
+  return note
+}
+
 const availabilityText: Record<string, string> = {
   in_stock: '当前有货',
   out_of_stock: '当前无货',
@@ -111,7 +122,7 @@ defineExpose({ live, refresh })
       <p>{{ item.description || '生产者还没有写更多介绍。' }}</p>
         <p v-if="item.varietyNote" class="muted">品种说明：{{ item.varietyNote }}</p>
         <p v-if="item.publicContact" class="muted">公开联系方式：{{ item.publicContact }}</p>
-        <p v-if="item.externalUrl">
+        <p v-if="purchaseUrl(item.externalUrl)">
           <a :href="item.externalUrl" rel="noopener noreferrer" target="_blank">去外部页面购买或查看</a>
         </p>
       <p class="muted">
@@ -164,9 +175,9 @@ defineExpose({ live, refresh })
           </span>
           <span v-if="supply.isTest" class="tag tag-sample">演示资料</span>
         </header>
-        <p v-if="supply.note">{{ supply.note }}</p>
+        <p v-if="supplyNote(supply)">{{ supplyNote(supply) }}</p>
         <p v-if="supply.publicContact" class="muted">公开联系方式：{{ supply.publicContact }}</p>
-        <p v-if="supply.externalUrl">
+        <p v-if="purchaseUrl(supply.externalUrl)">
           <a :href="supply.externalUrl" rel="noopener noreferrer" target="_blank">去外部页面购买或查看</a>
         </p>
         <p class="muted">{{ supply.verificationLabel }}。这里不接订单、不收款、不发货。</p>

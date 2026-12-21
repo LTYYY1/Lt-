@@ -207,6 +207,7 @@ async function load() {
   if (nextDash?.org?.id === requestedOrg) {
     dash.value = nextDash
     fillOrgForm(nextDash.org)
+    prefillSingleChoices(nextDash)
     return
   }
   const stillMember = (session.value.user.orgs || []).some((item) => item.id === requestedOrg)
@@ -228,6 +229,15 @@ watch(() => session.value.user?.id || '', (next, prev) => {
   }
 })
 watch([section, orgId], load)
+function prefillSingleChoices(nextDash: any) {
+  const offerings = nextDash?.offerings || []
+  const bases = nextDash?.bases || []
+  if (!recordForm.offeringId && offerings.length === 1) recordForm.offeringId = offerings[0].id
+  if (!recordForm.baseId && bases.length === 1) recordForm.baseId = bases[0].id
+  if (!supplyForm.offeringId && offerings.length === 1) supplyForm.offeringId = offerings[0].id
+  if (!supplyForm.baseId && bases.length === 1) supplyForm.baseId = bases[0].id
+}
+
 function clearItemForms() {
   baseForm.name = ''
   baseForm.summary = ''
@@ -578,9 +588,12 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <p v-else class="muted">七天内没有要到期的已公开供应。</p>
       </article>
       <article class="card block">
-        <h2>快捷入口</h2>
-        <p class="muted">快捷发布只建立自己的产品草稿，不会跳过审核，也不会自动关联基地。</p>
-        <NuxtLink class="btn btn-primary" to="/gongzuo/wuchan">去写产品资料</NuxtLink>
+        <h2>{{ dash?.offerings?.length ? '继续记录' : '第一次使用' }}</h2>
+        <p v-if="!dash?.org" class="muted">先建立主体资料，审核通过后再写基地和产品。</p>
+        <p v-else-if="!dash?.offerings?.length" class="muted">还没有自己的产品。先选一条公共物产档案，写下自己的产品，再记生产过程。</p>
+        <p v-else class="muted">已有产品后，可以直接记一笔生产过程，并补上照片或视频。</p>
+        <NuxtLink v-if="dash?.offerings?.length" class="btn btn-primary" to="/gongzuo/jilu">记一笔生产过程</NuxtLink>
+        <NuxtLink class="btn btn-ghost" to="/gongzuo/wuchan">去写产品资料</NuxtLink>
         <NuxtLink class="btn btn-ghost" to="/shoucang">账号资料和安全设置</NuxtLink>
         <NuxtLink v-if="dash?.org?.status === 'published'" class="btn btn-ghost" :to="`/zhuti/${orgId}`">查看公开主页</NuxtLink>
       </article>
@@ -796,7 +809,7 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <button class="btn btn-primary" type="submit">保存草稿</button>
       </form>
       <article v-for="item in dash?.supplies || []" :key="item.id" class="card block">
-        <h3>{{ item.stockLabel }} · {{ item.statusLabel }}</h3>
+        <h3>{{ item.title || '供应' }} · {{ item.stockLabel }} · {{ item.statusLabel }}</h3>
         <p>{{ item.note }}</p>
         <p class="muted">截止日期 {{ item.availableUntil || '未设置' }}</p>
         <p v-if="item.opinion" class="muted">最近审核意见：{{ item.opinion }}</p>

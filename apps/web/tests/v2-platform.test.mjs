@@ -111,7 +111,7 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     const phone = await as(ctx.db, tokenA, 'POST', '/auth/phone-challenge', {})
     assert.equal(phone.body.sent, false)
     assert.equal(phone.body.phoneVerified, false)
-    assert.match(phone.body.message, /未验证/)
+    assert.match(phone.body.message, /还没有完成验证/)
     const me = await as(ctx.db, tokenA, 'GET', '/auth/me', {})
     assert.equal(me.body.user.phoneVerified, false)
     const stored = await ctx.db.query('select password_hash from users where phone = $1', ['13800001002'])
@@ -370,6 +370,24 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
     assert.equal(stats.body.publishedRecords, 0)
     await publish(ctx.db, adminToken, 'base', baseId)
+    live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
+    assert.equal(live.body.timeline.length, 1)
+    stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
+    assert.equal(stats.body.publishedRecords, 1)
+    await as(ctx.db, adminToken, 'POST', '/ops/shelf', {
+      productId: 'ln-dd-donggang-strawberry',
+      shelf: 'off',
+      note: '测试下架公共档案'
+    })
+    live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
+    assert.equal(live.body.timeline.length, 0)
+    stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
+    assert.equal(stats.body.publishedRecords, 0)
+    await as(ctx.db, adminToken, 'POST', '/ops/shelf', {
+      productId: 'ln-dd-donggang-strawberry',
+      shelf: 'on',
+      note: '测试重新上架'
+    })
     live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
     assert.equal(live.body.timeline.length, 1)
     stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})

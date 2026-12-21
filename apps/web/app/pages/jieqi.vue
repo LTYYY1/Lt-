@@ -21,6 +21,19 @@ const readableItems = computed(() => items.value.filter((item) => hasReadableArc
 const draftItems = computed(() => items.value.filter((item) => !hasReadableArchive(item)))
 const provinceCount = computed(() => new Set(items.value.map((p) => p.provinceAdcode)).size)
 
+const selectedIndex = computed(() => terms.findIndex((t) => t.name === selected.value.name))
+const prevTerm = computed(() => terms[(selectedIndex.value + terms.length - 1) % terms.length])
+const nextTerm = computed(() => terms[(selectedIndex.value + 1) % terms.length])
+const harvestPlaces = computed(() => {
+  const places = new Map<string, string[]>()
+  for (const item of readableItems.value) {
+    const list = places.get(item.provinceName) || []
+    if (list.length < 3) list.push(item.name)
+    places.set(item.provinceName, list)
+  }
+  return [...places.entries()].slice(0, 6)
+})
+
 function pick(name: string) {
   router.replace({ query: { term: name } })
   if (import.meta.client && window.matchMedia('(max-width: 860px)').matches) {
@@ -76,9 +89,18 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
           <span class="tag">日期为推算</span>
         </p>
         <p class="soft">
-          这个节气到下一个节气之间，大约是 {{ seasonRangeLabel(months) }}。
-          有 {{ items.length }} 种物产的月份落在这段时间，来自 {{ provinceCount }} 个省份。
+          {{ selected.name }}在{{ selected.season }}季，前后大约是 {{ seasonRangeLabel(months) }}。
+          有 {{ items.length }} 种物产的产季月份落在这段时间，来自 {{ provinceCount }} 个省份。
         </p>
+        <div class="term-nav">
+          <button type="button" class="btn btn-ghost" @click="pick(prevTerm.name)">上一个 · {{ prevTerm.name }}</button>
+          <button type="button" class="btn btn-ghost" @click="pick(timeline.current.name)">回到当前节气</button>
+          <button type="button" class="btn btn-ghost" @click="pick(nextTerm.name)">下一个 · {{ nextTerm.name }}</button>
+        </div>
+        <div v-if="readableItems.length" class="answers">
+          <p><strong>这时节可以看的物产：</strong>{{ readableItems.slice(0, 4).map((item) => item.name).join('、') }}</p>
+          <p v-if="harvestPlaces.length"><strong>产季月份落到这些地方：</strong>{{ harvestPlaces.map(([place, names]) => `${place}（${names.join('、')}）`).join('；') }}</p>
+        </div>
         <details class="src">
           <summary>日期怎么来的</summary>
           <p>{{ SOLAR_TERM_SOURCE_NOTE }}</p>
@@ -139,6 +161,17 @@ useHead({ title: '二十四节气与时令物产 · 中国物产' })
 h1 {
   font-size: clamp(2rem, 4vw, 2.8rem);
   margin-bottom: 0.55rem;
+}
+
+.term-nav,
+.answers {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.term-nav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .lead {

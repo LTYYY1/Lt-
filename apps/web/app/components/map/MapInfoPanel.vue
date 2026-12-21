@@ -214,7 +214,7 @@ const isCountyEmpty = computed(
         </div>
       </template>
       <p v-else class="soft empty">
-        这个省份暂时还没有收录物产。我们不会为了看起来完整而补写特产清单；可以先看已有样例的省份。
+        这个省份暂时还没有收录物产。可以先看已经有资料的省份。
       </p>
       <div class="actions">
         <NuxtLink class="btn btn-teal" :to="`/shengfen/${provinceCode}`">

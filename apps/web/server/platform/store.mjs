@@ -166,6 +166,10 @@ const publicRecordFrom = `
   join bases b on b.id = r.base_id and b.status = 'published' and b.deleted_at is null
   join producer_offerings f on f.id = r.offering_id and f.status = 'published' and f.deleted_at is null
   where r.status = 'published' and r.deleted_at is null
+    and not exists (
+      select 1 from catalog_shelf s
+      where s.product_id = r.public_product_id and s.shelf in ('off', 'archived')
+    )
 `
 
 async function membership(db, userId, orgId) {
@@ -324,7 +328,7 @@ export async function requestPhoneChallenge(db, user) {
     sent: false,
     channel: 'none',
     phoneVerified: false,
-    message: '目前还不能用短信验证手机号。这个号码仍显示为未验证。'
+    message: '手机号还没有完成验证。'
   }
 }
 
@@ -1358,9 +1362,13 @@ export async function setSupplyStock(db, user, id, input) {
   const stock = input.stockState
   if (stock !== 'in_stock' && stock !== 'out_of_stock') fail(400, '请选择有货或无货')
   const until = input.availableUntil !== undefined ? dateOrNull(input.availableUntil) : dayString(current.available_until)
+  let note = current.note || ''
+  if (stock === 'in_stock') note = note.replace(/这批[^。]*暂时没有现货。?|暂时没有现货。?|当前无货。?/g, '').trim()
+  if (stock === 'out_of_stock') note = note.replace(/当前有货。?|现在有货。?/g, '').trim()
+  if (!note) note = stock === 'in_stock' ? '当前有货。' : '当前无货。'
   await db.query(
-    `update supply_listings set stock_state=$2, available_until=$3, updated_at=now() where id=$1`,
-    [id, stock, until]
+    `update supply_listings set stock_state=$2, available_until=$3, note=$4, updated_at=now() where id=$1`,
+    [id, stock, until, note]
   )
   await addEvent(db, {
     entityType: 'supply',
@@ -1377,10 +1385,12 @@ export async function setSupplyStock(db, user, id, input) {
 export async function listSupplies(db, user, orgId) {
   await assertMember(db, user, orgId)
   const rows = await db.query(
-    `select * from supply_listings where org_id=$1 and deleted_at is null order by updated_at desc`,
+    `select s.*, f.title from supply_listings s
+     join producer_offerings f on f.id = s.offering_id
+     where s.org_id=$1 and s.deleted_at is null order by s.updated_at desc`,
     [orgId]
   )
-  return rows.map((row) => supplyView(row))
+  return rows.map((row) => ({ ...supplyView(row), title: row.title }))
 }
 
 export async function submitSupply(db, user, id) {
@@ -2229,6 +2239,65 @@ export async function platformStats(db, actor) {
   }
 }
 
+async function pendingRecords(db) {
+  const rows = await db.query(
+    `select r.*, o.display_name, b.name as base_name, f.title as offering_title
+     from production_records r
+     join organizations o on o.id = r.org_id
+     join bases b on b.id = r.base_id
+     join producer_offerings f on f.id = r.offering_id
+     where r.status = 'pending_review' and r.deleted_at is null
+     order by r.updated_at`
+  )
+  const result = []
+  for (const row of rows) {
+    result.push({
+      ...recordView(row),
+      orgName: row.display_name,
+      baseName: row.base_name,
+      offeringTitle: row.offering_title,
+      files: await filesFor(db, 'production_record', row.id, { publicOnly: false })
+    })
+  }
+  return result
+}
+
+async function pendingSupplies(db) {
+  const rows = await db.query(
+    `select s.*, o.display_name, f.title as offering_title, b.name as base_name
+     from supply_listings s
+     join organizations o on o.id = s.org_id
+     join producer_offerings f on f.id = s.offering_id
+     left join bases b on b.id = s.base_id
+     where s.status = 'pending_review' and s.deleted_at is null
+     order by s.updated_at`
+  )
+  return rows.map((row) => ({
+    ...supplyView(row),
+    orgName: row.display_name,
+    offeringTitle: row.offering_title,
+    baseName: row.base_name
+  }))
+}
+
+export async function publicRecentRecords(db) {
+  const rows = await db.query(
+    `select r.*, o.display_name, b.name as base_name
+     ${publicRecordFrom}
+     order by r.occurred_on desc, r.created_at desc
+     limit 6`
+  )
+  return {
+    items: rows.map((row) => ({
+      ...recordView(row),
+      orgName: row.display_name,
+      baseName: row.base_name,
+      href: `/wuchan/${row.public_product_id}`,
+      testData: row.is_test
+    }))
+  }
+}
+
 export async function opsQueue(db, actor) {
   assertStaff(actor)
   async function pending(table, extra = '') {
@@ -2246,8 +2315,8 @@ export async function opsQueue(db, actor) {
     offerings: await db.query(
       `select id, title, public_product_id, status, updated_at from producer_offerings where status = 'pending_review' and deleted_at is null order by updated_at`
     ),
-    records: await pending('production_records', ', stage, occurred_on'),
-    supplies: await pending('supply_listings', ', stock_state'),
+    records: await pendingRecords(db),
+    supplies: await pendingSupplies(db),
     relations: await db.query(
       `select id, offering_id, base_id, note, status, updated_at from offering_base_relations where status = 'pending_review' and released_at is null order by updated_at`
     ),
