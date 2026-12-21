@@ -478,7 +478,7 @@ h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); }
 textarea, input, select { width: 100%; padding: 0.55rem 0.65rem; border: 1px solid var(--line-strong); border-radius: 8px; }
 .note { color: var(--teal-deep); }
 .files { display: grid; gap: 0.5rem; }
-.files img, .files video { width: min(100%, 28rem); border-radius: 8px; }
+.files img, .files video { width: min(100%, 22rem); max-height: 14rem; object-fit: contain; border-radius: 8px; background: #f4faf6; }
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; padding: 1rem; }
 .stats dt { margin: 0; }
 .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }

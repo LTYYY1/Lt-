@@ -1286,7 +1286,15 @@ async function supplyFor(db, user, id) {
   return row
 }
 
+function consistentSupplyNote(note, availability) {
+  const text = String(note || '')
+  if (availability === 'in_stock' && /没有现货|暂时无货|当前无货/.test(text)) return ''
+  if (availability !== 'in_stock' && /当前有货|现在有货/.test(text)) return ''
+  return text
+}
+
 function supplyView(row, today = todayShanghai()) {
+  const availability = supplyAvailability(row, today)
   return {
     id: row.id,
     orgId: row.org_id,
@@ -1294,12 +1302,12 @@ function supplyView(row, today = todayShanghai()) {
     baseId: row.base_id,
     stockState: row.stock_state,
     stockLabel: row.stock_state === 'in_stock' ? '有货' : '无货',
-    availability: supplyAvailability(row, today),
+    availability,
     quantityNote: row.quantity_note,
     availableUntil: dayString(row.available_until),
     publicContact: row.public_contact,
     externalUrl: row.external_url,
-    note: row.note,
+    note: consistentSupplyNote(row.note, availability),
     isTest: row.is_test,
     status: row.status,
     statusLabel: STATUS_LABELS[row.status],
@@ -2411,7 +2419,7 @@ export async function producerDashboard(db, user, orgId) {
     inquiries,
     reminders: {
       phoneUnverified: !user.phoneVerified,
-      phoneNote: user.phoneVerified ? '' : '手机号还没有验证。目前还不能用短信验证。',
+      phoneNote: user.phoneVerified ? '' : '手机号还没有验证。',
       rejected: [
         ...tag(offerings, '产品资料'),
         ...tag(bases.filter((item) => item.status), '基地'),

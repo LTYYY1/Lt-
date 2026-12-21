@@ -153,7 +153,7 @@ useHead({ title: '我的 · 中国物产' })
 
     <section v-if="session.user" class="card block">
       <h2>资料与安全</h2>
-      <p class="muted">手机号 {{ session.user.phone }}。{{ session.user.phoneVerified ? '已验证。' : '未验证。目前还不能用短信验证手机号。' }}</p>
+      <p class="muted">手机号 {{ session.user.phone }}。{{ session.user.phoneVerified ? '已验证。' : '还没有验证。' }}</p>
       <button type="button" class="btn btn-ghost btn-sm" @click="askPhone">查看手机验证说明</button>
       <form class="stack" @submit.prevent="saveProfile">
         <label>

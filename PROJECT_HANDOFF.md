@@ -402,4 +402,6 @@ pnpm dev
 2. 再注册一个生产者账号，登录后到 `/gongzuo` 建立主体，提交审核。
 3. 运营账号不能自己注册成管理员。先在服务器环境配置 `PLATFORM_BOOTSTRAP_TOKEN`，打开 `/yunying/chushi`，用请求头提交一次性授权。成功后这个入口关闭。之后用这个运营账号登录 `/yunying`，审核生产者提交的内容。
 
-迁移文件在 `apps/web/migrations/`，按文件名顺序执行。
+迁移文件在 `apps/web/migrations/`，按文件名顺序执行：`001_origin_archive.sql`、`002_legacy_origin_dismissals.sql`、`003_v2_platform.sql`、`004_v2_integrity.sql`、`005_offering_product_retarget.sql`。环境变量名见 `apps/web/.env.example`。
+
+三个演示账号不预置密码，也不写进仓库。本地库里如果已经有账号，用当时注册的手机号登录。没有的话按上面三步新建：消费者、生产者、运营。生产者建好的主体、基地、产品和供应，要经运营审核后才会出现在消费者页面。

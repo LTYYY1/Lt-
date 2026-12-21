@@ -408,6 +408,10 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
     assert.equal(live.body.supplies[0].availability, 'in_stock')
     assert.equal(live.body.supplies[0].externalUrl, 'https://example.com/test-shop')
+    await ctx.db.query(`update supply_listings set note = $2 where id = $1`, [supply.body.id, '这批草莓暂时没有现货。'])
+    live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
+    assert.equal(live.body.supplies[0].availability, 'in_stock')
+    assert.doesNotMatch(live.body.supplies[0].note || '', /没有现货|暂时无货|当前无货/)
     const stock = await as(ctx.db, tokenA, 'POST', `/producer/supplies/${supply.body.id}/stock`, {
       stockState: 'out_of_stock'
     })
