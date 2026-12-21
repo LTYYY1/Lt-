@@ -1293,6 +1293,11 @@ function consistentSupplyNote(note, availability) {
   return text
 }
 
+function publicSupplyView(row, today = todayShanghai()) {
+  const view = supplyView(row, today)
+  return { ...view, note: consistentSupplyNote(view.note, view.availability) }
+}
+
 function supplyView(row, today = todayShanghai()) {
   const availability = supplyAvailability(row, today)
   return {
@@ -1307,7 +1312,7 @@ function supplyView(row, today = todayShanghai()) {
     availableUntil: dayString(row.available_until),
     publicContact: row.public_contact,
     externalUrl: row.external_url,
-    note: consistentSupplyNote(row.note, availability),
+    note: row.note || '',
     isTest: row.is_test,
     status: row.status,
     statusLabel: STATUS_LABELS[row.status],
@@ -2552,7 +2557,7 @@ export async function publicProductLive(db, productId) {
     businesses,
     timeline: timelineViews,
     supplies: supplies.map((row) => ({
-      ...supplyView(row),
+      ...publicSupplyView(row),
       title: row.title,
       orgName: row.display_name,
       href: `/zhuti/${row.org_id}`
@@ -2603,7 +2608,7 @@ export async function publicOrg(db, id) {
       externalUrl: offering.external_url,
       href: `/wuchan/${offering.public_product_id}`
     })),
-    supplies: supplies.map((item) => supplyView(item)),
+    supplies: supplies.map((item) => publicSupplyView(item)),
     timeline: timeline.map(recordView)
   }
 }

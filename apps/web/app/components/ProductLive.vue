@@ -39,12 +39,6 @@ watch(
 const reportReason = ref('资料不符')
 const reportDetail = ref('')
 
-const liveHasDemo = computed(() =>
-  !!(live.value?.offerings || []).some((item) => item.testData) ||
-  !!(live.value?.timeline || []).some((item) => item.testData) ||
-  !!(live.value?.supplies || []).some((item) => item.isTest)
-)
-
 function purchaseUrl(value?: string) {
   return !!value && /^https?:\/\//i.test(value)
 }
@@ -119,12 +113,12 @@ defineExpose({ live, refresh })
     <h2>已经公开的生产者资料</h2>
     <p class="muted">
       下面只显示已经公开的内容。平台已审核，未经实地核验。
-      <span v-if="liveHasDemo" class="tag tag-sample">演示资料</span>
     </p>
 
     <article v-for="item in live.offerings" :key="item.id" class="slot">
       <header>
         <strong>{{ item.title }}</strong>
+        <span v-if="item.testData" class="tag tag-sample">演示资料</span>
       </header>
       <p>{{ item.description || '生产者还没有写更多介绍。' }}</p>
         <p v-if="item.varietyNote" class="muted">品种说明：{{ item.varietyNote }}</p>
@@ -151,6 +145,7 @@ defineExpose({ live, refresh })
         <li v-for="record in live.timeline" :key="record.id">
           <time>{{ record.occurredOn }}</time>
           <strong>{{ record.stageLabel }}</strong>
+          <span v-if="record.testData" class="tag tag-sample">演示资料</span>
           <p>{{ record.note }}</p>
           <p class="muted">
             <NuxtLink :to="record.href">{{ record.orgName }}</NuxtLink>
@@ -178,6 +173,7 @@ defineExpose({ live, refresh })
           <span class="tag" :class="{ 'tag-season': supply.availability === 'in_stock' }">
             {{ availabilityText[supply.availability] || '状态待更新' }}
           </span>
+          <span v-if="supply.isTest" class="tag tag-sample">演示资料</span>
         </header>
         <p v-if="supplyNote(supply)">{{ supplyNote(supply) }}</p>
         <p v-if="supply.publicContact" class="muted">公开联系方式：{{ supply.publicContact }}</p>
