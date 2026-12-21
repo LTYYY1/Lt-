@@ -123,36 +123,71 @@ const orgId = computed(() => {
   return orgs[0]?.id || dash.value?.org?.id || ''
 })
 const approved = computed(() => dash.value?.org?.status === 'published')
+const formOrgId = ref('')
+let loadSeq = 0
+
+function clearOrgForm() {
+  orgForm.subjectType = 'family_farm'
+  orgForm.chainRoles = ['actual_producer']
+  orgForm.legalName = ''
+  orgForm.displayName = ''
+  orgForm.intro = ''
+  orgForm.provinceName = ''
+  orgForm.cityName = ''
+  orgForm.countyName = ''
+  orgForm.provinceAdcode = ''
+  orgForm.cityAdcode = ''
+  orgForm.countyAdcode = ''
+  orgForm.privatePhone = ''
+  orgForm.publicContact = ''
+  orgForm.isTest = false
+  formOrgId.value = ''
+}
+
+function fillOrgForm(org: any) {
+  orgForm.subjectType = org.subjectType
+  orgForm.chainRoles = [...(org.chainRoles || [])]
+  orgForm.legalName = org.legalName || ''
+  orgForm.displayName = org.displayName || ''
+  orgForm.intro = org.intro || ''
+  orgForm.provinceName = org.provinceName || ''
+  orgForm.cityName = org.cityName || ''
+  orgForm.countyName = org.countyName || ''
+  orgForm.provinceAdcode = org.provinceAdcode || ''
+  orgForm.cityAdcode = org.cityAdcode || ''
+  orgForm.countyAdcode = org.countyAdcode || ''
+  orgForm.privatePhone = org.privatePhone || ''
+  orgForm.publicContact = org.publicContact || ''
+  orgForm.isTest = !!org.isTest
+  formOrgId.value = org.id
+}
 
 async function load() {
+  const seq = ++loadSeq
+  const requestedOrg = orgId.value
   message.value = ''
   await refresh()
+  if (seq !== loadSeq) return
   if (!session.value.user) {
     await navigateTo('/denglu?next=/gongzuo/shouye')
     return
   }
   if (!catalog.value.length) {
     catalog.value = (await $fetch<{ products: typeof catalog.value }>('/api/v2/catalog').catch(() => ({ products: [] }))).products
+    if (seq !== loadSeq) return
   }
-  if (orgId.value) {
-    dash.value = await $fetch(`/api/v2/producer/dashboard?orgId=${orgId.value}`).catch(() => null)
-    const org = dash.value?.org
-    if (org) {
-      orgForm.subjectType = org.subjectType
-      orgForm.chainRoles = [...(org.chainRoles || [])]
-      orgForm.legalName = org.legalName || ''
-      orgForm.displayName = org.displayName || ''
-      orgForm.intro = org.intro || ''
-      orgForm.provinceName = org.provinceName || ''
-      orgForm.cityName = org.cityName || ''
-      orgForm.countyName = org.countyName || ''
-      orgForm.provinceAdcode = org.provinceAdcode || ''
-      orgForm.cityAdcode = org.cityAdcode || ''
-      orgForm.countyAdcode = org.countyAdcode || ''
-      orgForm.privatePhone = org.privatePhone || ''
-      orgForm.publicContact = org.publicContact || ''
-      orgForm.isTest = !!org.isTest
-    }
+  if (!requestedOrg) {
+    dash.value = null
+    clearOrgForm()
+    return
+  }
+  const nextDash = await $fetch(`/api/v2/producer/dashboard?orgId=${requestedOrg}`).catch(() => null)
+  if (seq !== loadSeq || orgId.value !== requestedOrg) return
+  dash.value = nextDash
+  if (nextDash?.org?.id === requestedOrg) fillOrgForm(nextDash.org)
+  else {
+    clearOrgForm()
+    message.value = '这个主体的资料没有读出来，请重新选择后再改。'
   }
 }
 
@@ -160,6 +195,8 @@ onMounted(load)
 watch([section, orgId], load)
 watch(orgId, (next, prev) => {
   if (!prev || next === prev) return
+  dash.value = null
+  clearOrgForm()
   offerForm.baseId = ''
   recordForm.offeringId = ''
   recordForm.baseId = ''
@@ -189,8 +226,10 @@ function toggleRole(role: string) {
 function saveOrg() {
   const body = { ...orgForm }
   return run(async () => {
-    if (orgId.value) await $fetch(`/api/v2/producer/orgs/${orgId.value}`, { method: 'PATCH', body })
-    else await $fetch('/api/v2/producer/orgs', { method: 'POST', body })
+    if (orgId.value) {
+      if (formOrgId.value !== orgId.value) throw new Error('当前主体的资料还没读出来，不能保存。')
+      await $fetch(`/api/v2/producer/orgs/${orgId.value}`, { method: 'PATCH', body })
+    } else await $fetch('/api/v2/producer/orgs', { method: 'POST', body })
   }, orgId.value ? '主体资料已保存。如果之前已公开，需要重新提交审核。' : '主体草稿已建立。')
 }
 

@@ -361,12 +361,21 @@ test('changing an offering catalog link keeps its production records', async () 
         occurredOn: '2026-05-01',
         note: '改挂前的记录。'
       }, { token: producer.token })
+      await as(ctx.db, 'POST', `/producer/bases/${base.body.id}/submit`, {}, { token: producer.token })
+      await publish(ctx.db, admin.token, 'base', base.body.id)
+      await as(ctx.db, 'POST', `/producer/offerings/${offering.body.id}/submit`, {}, { token: producer.token })
+      await publish(ctx.db, admin.token, 'offering', offering.body.id)
+      await as(ctx.db, 'POST', `/producer/records/${record.body.id}/submit`, {}, { token: producer.token })
+      await publish(ctx.db, admin.token, 'record', record.body.id)
       const updated = await as(ctx.db, 'PATCH', `/producer/offerings/${offering.body.id}`, {
         publicProductId: 'ln-pj-rice'
       }, { token: producer.token })
       assert.equal(updated.body.publicProductId, 'ln-pj-rice')
-      const row = await ctx.db.query('select public_product_id from production_records where id = $1', [record.body.id])
+      const row = await ctx.db.query('select public_product_id, status from production_records where id = $1', [record.body.id])
       assert.equal(row[0].public_product_id, 'ln-pj-rice')
+      assert.equal(row[0].status, 'draft')
+      const riceLive = await as(ctx.db, 'GET', '/public/products/ln-pj-rice/live', {})
+      assert.equal((riceLive.body.timeline || []).some((item) => item.id === record.body.id), false)
       const moved = await as(ctx.db, 'POST', '/ops/move-offering', {
         offeringId: offering.body.id,
         publicProductId: 'ln-dd-donggang-strawberry',

@@ -882,6 +882,53 @@ async function offeringRowFor(db, user, id) {
   return row
 }
 
+async function retargetOfferingLinks(tdb, offeringId, orgId, previousProductId, nextProductId, actorId) {
+  await tdb.query(
+    `update production_records set public_product_id = $2, updated_at = now()
+     where offering_id = $1 and org_id = $3`,
+    [offeringId, nextProductId, orgId]
+  )
+  if (!nextProductId || nextProductId === previousProductId) return
+  const records = await tdb.query(
+    `select id, status from production_records
+     where offering_id = $1 and org_id = $2 and deleted_at is null`,
+    [offeringId, orgId]
+  )
+  for (const record of records) {
+    const next = statusAfterEdit(record.status)
+    if (next === record.status) continue
+    await tdb.query(`update production_records set status = $2, updated_at = now() where id = $1`, [record.id, next])
+    await addEvent(tdb, {
+      entityType: 'record',
+      entityId: record.id,
+      action: 'edit',
+      from: record.status,
+      to: next,
+      actorId,
+      opinion: '产品资料改挂了公共物产，这条记录需要重新审核后才继续公开。'
+    })
+  }
+  const supplies = await tdb.query(
+    `select id, status from supply_listings
+     where offering_id = $1 and org_id = $2 and deleted_at is null`,
+    [offeringId, orgId]
+  )
+  for (const supply of supplies) {
+    const next = statusAfterEdit(supply.status)
+    if (next === supply.status) continue
+    await tdb.query(`update supply_listings set status = $2, updated_at = now() where id = $1`, [supply.id, next])
+    await addEvent(tdb, {
+      entityType: 'supply',
+      entityId: supply.id,
+      action: 'edit',
+      from: supply.status,
+      to: next,
+      actorId,
+      opinion: '产品资料改挂了公共物产，这条供应需要重新审核后才继续公开。'
+    })
+  }
+}
+
 export async function getOffering(db, user, id) {
   const row = await offeringRowFor(db, user, id)
   const relations = await db.query(
@@ -932,11 +979,7 @@ export async function updateOffering(db, user, id, input) {
         next
       ]
     )
-    await tdb.query(
-      `update production_records set public_product_id = $2, updated_at = now()
-       where offering_id = $1 and org_id = $3`,
-      [id, nextProductId, current.org_id]
-    )
+    await retargetOfferingLinks(tdb, id, current.org_id, current.public_product_id, nextProductId, user.id)
     if (next !== current.status) {
       await addEvent(tdb, {
         entityType: 'offering',
@@ -1959,11 +2002,7 @@ export async function moveOfferingProduct(db, actor, input) {
       `update producer_offerings set public_product_id=$2, status=$3, updated_at=now() where id=$1`,
       [row.id, input.publicProductId, next]
     )
-    await tdb.query(
-      `update production_records set public_product_id = $2, updated_at = now()
-       where offering_id = $1 and org_id = $3`,
-      [row.id, input.publicProductId, row.org_id]
-    )
+    await retargetOfferingLinks(tdb, row.id, row.org_id, row.public_product_id, input.publicProductId, actor.id)
     await addEvent(tdb, { entityType: 'offering', entityId: row.id, action: 'move', from: row.status, to: next, actorId: actor.id, opinion: note })
   })
   return { id: row.id, publicProductId: input.publicProductId, status: next }
