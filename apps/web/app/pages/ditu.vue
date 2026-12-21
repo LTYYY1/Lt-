@@ -14,7 +14,7 @@ useHead({ title: '物产地图 · 中国物产' })
       <button type="button" class="btn" :class="mode === 'map' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'map'">地图</button>
       <button type="button" class="btn" :class="mode === 'list' ? 'btn-primary' : 'btn-ghost'" @click="mode = 'list'">省份名单</button>
     </div>
-    <ChinaMap v-if="mode === 'map'" />
+    <ChinaMap v-if="mode === 'map'" @enter-pilot="navigateTo('/shengfen/210000')" />
     <ul v-else class="province-list">
       <li v-for="row in provinceRows" :key="row.adcode">
         <NuxtLink :to="`/shengfen/${row.adcode}`">{{ row.name }}</NuxtLink>

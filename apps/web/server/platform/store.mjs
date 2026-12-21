@@ -1370,13 +1370,9 @@ export async function setSupplyStock(db, user, id, input) {
   const stock = input.stockState
   if (stock !== 'in_stock' && stock !== 'out_of_stock') fail(400, '请选择有货或无货')
   const until = input.availableUntil !== undefined ? dateOrNull(input.availableUntil) : dayString(current.available_until)
-  let note = current.note || ''
-  if (stock === 'in_stock') note = note.replace(/这批[^。]*暂时没有现货。?|暂时没有现货。?|当前无货。?/g, '').trim()
-  if (stock === 'out_of_stock') note = note.replace(/当前有货。?|现在有货。?/g, '').trim()
-  if (!note) note = stock === 'in_stock' ? '当前有货。' : '当前无货。'
   await db.query(
-    `update supply_listings set stock_state=$2, available_until=$3, note=$4, updated_at=now() where id=$1`,
-    [id, stock, until, note]
+    `update supply_listings set stock_state=$2, available_until=$3, updated_at=now() where id=$1`,
+    [id, stock, until]
   )
   await addEvent(db, {
     entityType: 'supply',

@@ -94,7 +94,7 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       <h2>继续深入辽宁</h2>
       <p class="soft">按城市、产地和生产者往下走，这是平台想为每个省份做到的样子。</p>
       <div class="pilot-links">
-        <NuxtLink class="btn btn-teal btn-sm" to="/#liaoning-pilot">十四城入口</NuxtLink>
+        <NuxtLink class="btn btn-teal btn-sm" to="/shengfen/210000">十四城入口</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/chandi/origin">产地档案</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/shengchanzhe">样例生产者</NuxtLink>
       </div>

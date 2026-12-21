@@ -235,7 +235,6 @@ function prefillSingleChoices(nextDash: any) {
   if (!recordForm.offeringId && offerings.length === 1) recordForm.offeringId = offerings[0].id
   if (!recordForm.baseId && bases.length === 1) recordForm.baseId = bases[0].id
   if (!supplyForm.offeringId && offerings.length === 1) supplyForm.offeringId = offerings[0].id
-  if (!supplyForm.baseId && bases.length === 1) supplyForm.baseId = bases[0].id
 }
 
 function clearItemForms() {
@@ -592,8 +591,8 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <p v-if="!dash?.org" class="muted">先建立主体资料，审核通过后再写基地和产品。</p>
         <p v-else-if="!dash?.offerings?.length" class="muted">还没有自己的产品。先选一条公共物产档案，写下自己的产品，再记生产过程。</p>
         <p v-else class="muted">已有产品后，可以直接记一笔生产过程，并补上照片或视频。</p>
-        <NuxtLink v-if="dash?.offerings?.length" class="btn btn-primary" to="/gongzuo/jilu">记一笔生产过程</NuxtLink>
-        <NuxtLink class="btn btn-ghost" to="/gongzuo/wuchan">去写产品资料</NuxtLink>
+        <NuxtLink v-if="dash?.offerings?.length" class="btn btn-primary" :to="{ path: '/gongzuo/jilu', query: orgId ? { org: orgId } : {} }">记一笔生产过程</NuxtLink>
+        <NuxtLink class="btn btn-ghost" :to="{ path: '/gongzuo/wuchan', query: orgId ? { org: orgId } : {} }">去写产品资料</NuxtLink>
         <NuxtLink class="btn btn-ghost" to="/shoucang">账号资料和安全设置</NuxtLink>
         <NuxtLink v-if="dash?.org?.status === 'published'" class="btn btn-ghost" :to="`/zhuti/${orgId}`">查看公开主页</NuxtLink>
       </article>

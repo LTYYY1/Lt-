@@ -93,12 +93,7 @@ function goSearch() {
 }
 
 function scrollToPilot() {
-  if (!import.meta.client) return
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.getElementById('liaoning-pilot')?.scrollIntoView({
-    behavior: reduceMotion ? 'auto' : 'smooth',
-    block: 'start'
-  })
+  return navigateTo('/shengfen/210000')
 }
 
 onMounted(ensureLoaded)

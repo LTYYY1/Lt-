@@ -87,7 +87,7 @@ useHead({ title: () => (data.value ? `${data.value.name} · 中国物产` : '主
       <h2>供应</h2>
       <article v-for="item in data.supplies" :key="item.id">
         <strong>{{ availabilityText[item.availability] || '未公开' }}</strong>
-        <p v-if="item.note && !(item.availability === 'in_stock' && /没有现货|暂时无货|当前无货/.test(item.note))">{{ item.note }}</p>
+        <p v-if="item.note">{{ item.note }}</p>
         <p v-if="item.publicContact" class="muted">公开联系方式：{{ item.publicContact }}</p>
         <p v-if="item.externalUrl && /^https?:\/\//i.test(item.externalUrl)"><a :href="item.externalUrl" target="_blank" rel="noopener noreferrer">去外部页面购买或查看</a></p>
       </article>
