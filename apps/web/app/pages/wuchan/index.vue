@@ -14,6 +14,26 @@ const province = ref(typeof route.query.province === 'string' ? route.query.prov
 const category = ref(typeof route.query.category === 'string' ? route.query.category : '')
 const onlySeason = ref(route.query.season === '1' || Number(route.query.month) === naturalMonth)
 const q = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const grouped = ref<{
+  origins: { id: string; title: string; detail: string; href: string; testData?: boolean }[]
+  bases: { id: string; title: string; detail: string; href: string; testData?: boolean }[]
+  producers: { id: string; title: string; detail: string; href: string; testData?: boolean }[]
+  businesses: { id: string; title: string; detail: string; href: string; testData?: boolean }[]
+  topics: { id: string; title: string; detail: string; href: string }[]
+} | null>(null)
+
+let searchSeq = 0
+watch(q, async (value) => {
+  const seq = ++searchSeq
+  const text = value.trim()
+  if (!text) {
+    grouped.value = null
+    return
+  }
+  const result = await $fetch(`/api/v2/search?q=${encodeURIComponent(text)}`).catch(() => null)
+  if (seq !== searchSeq) return
+  grouped.value = result
+})
 
 const provincesWithItems = computed(() => provinceRows.filter((r) => r.count > 0))
 
@@ -51,6 +71,18 @@ watch(onlySeason, (on) => {
   router.replace({ path: '/wuchan', query: next })
 })
 
+const searchGroups = computed(() => {
+  const data = grouped.value
+  if (!data) return []
+  return [
+    { label: '产地', items: data.origins || [] },
+    { label: '基地', items: data.bases || [] },
+    { label: '生产者', items: data.producers || [] },
+    { label: '经营主体', items: data.businesses || [] },
+    { label: '专题', items: data.topics || [] }
+  ]
+})
+
 useHead({ title: '发现物产 · 中国物产' })
 </script>
 
@@ -66,7 +98,7 @@ useHead({ title: '发现物产 · 中国物产' })
     <div class="filters card">
       <label>
         <span>搜索</span>
-        <input v-model="q" type="search" placeholder="物产名 / 省份 / 城市" />
+        <input v-model="q" type="search" placeholder="物产、别名、省份、产地、基地或主体" />
       </label>
       <label>
         <span>省份</span>
@@ -96,6 +128,19 @@ useHead({ title: '发现物产 · 中国物产' })
       显示 {{ filtered.length }} 条
       <button v-if="filtersActive" type="button" class="link-btn" @click="reset">清除筛选</button>
     </p>
+    <div v-if="grouped" class="groups">
+      <section v-for="group in searchGroups" :key="group.label">
+        <h2>{{ group.label }}</h2>
+        <ul v-if="group.items.length">
+          <li v-for="item in group.items" :key="item.id">
+            <NuxtLink :to="item.href">{{ item.title }}</NuxtLink>
+            <span class="muted"> · {{ item.detail }}</span>
+            <span v-if="item.testData" class="tag tag-sample">演示资料</span>
+          </li>
+        </ul>
+        <p v-else class="muted">没有{{ group.label }}。</p>
+      </section>
+    </div>
     <div v-if="filtered.length" class="grid-products">
       <ProductCard v-for="item in filtered" :key="item.id" :product="item" />
     </div>

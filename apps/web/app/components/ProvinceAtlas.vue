@@ -75,8 +75,8 @@ function level(count: number) {
       </li>
     </ul>
     <div class="legend">
-      <span><i class="sw k-pilot" />深度试点</span>
-      <span><i class="sw lv-2 k-sample" />有编辑样例</span>
+      <span><i class="sw k-pilot" />资料较完整</span>
+      <span><i class="sw lv-2 k-sample" />已有收录</span>
       <span><i class="sw lv-0 k-empty" />暂无样例</span>
       <span class="note">方块仅为省份示意位置，不代表真实边界与距离；数字为目前收录的物产样例数。</span>
     </div>

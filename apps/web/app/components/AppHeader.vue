@@ -2,16 +2,20 @@
 const route = useRoute()
 
 const links: { to: string; label: string; match: (path: string) => boolean }[] = [
+  { to: '/wuchan', label: '发现物产', match: (path) => path.startsWith('/wuchan') },
   {
-    to: '/wuchan',
-    label: '发现物产',
-    match: (path) => path.startsWith('/wuchan') || (path.startsWith('/chandi') && !path.startsWith('/chandi/origin'))
+    to: '/ditu',
+    label: '物产地图',
+    match: (path) =>
+      path.startsWith('/ditu') ||
+      path.startsWith('/shengfen') ||
+      path.startsWith('/chandi') ||
+      path.startsWith('/shengchanzhe') ||
+      path.startsWith('/jidi') ||
+      path.startsWith('/zhuti')
   },
   { to: '/jieqi', label: '节气时令', match: (path) => path.startsWith('/jieqi') || path.startsWith('/jijie') },
-  { to: '/zhuanti', label: '专题', match: (path) => path.startsWith('/zhuanti') },
-  { to: '/shengfen', label: '省域', match: (path) => path.startsWith('/shengfen') },
-  { to: '/chandi/origin', label: '产地', match: (path) => path.startsWith('/chandi/origin') },
-  { to: '/shengchanzhe', label: '生产者', match: (path) => path.startsWith('/shengchanzhe') },
+  { to: '/zhuanti', label: '精选专题', match: (path) => path.startsWith('/zhuanti') },
   { to: '/shoucang', label: '我的', match: (path) => path.startsWith('/shoucang') }
 ]
 

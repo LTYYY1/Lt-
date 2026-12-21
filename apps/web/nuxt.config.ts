@@ -46,6 +46,7 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
+    maxRequestBodySize: 32 * 1024 * 1024,
     externals: {
       external: ['pg', '@electric-sql/pglite']
     },

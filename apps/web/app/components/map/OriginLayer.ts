@@ -10,7 +10,11 @@ export type OriginLayerHandle = {
  * Origin markers on the existing AMap instance.
  * Only GCJ-02 points are drawn. This layer does not replace AdministrativeLayer.
  */
-export function attachOriginLayer(AMap: any, map: any, options: { onSelect?: (id: string) => void } = {}): OriginLayerHandle {
+export function attachOriginLayer(
+  AMap: any,
+  map: any,
+  options: { onSelect?: (point: { id: string; href?: string }) => void } = {}
+): OriginLayerHandle {
   const markers: any[] = []
   let visible = true
 
@@ -49,7 +53,7 @@ export function attachOriginLayer(AMap: any, map: any, options: { onSelect?: (id
             cursor: 'pointer',
             zIndex: 120
           })
-          marker.on('click', () => options.onSelect?.(point.id))
+          marker.on('click', () => options.onSelect?.(point))
           markers.push(marker)
         } catch {
           /* a bad marker must not break province/city drill */

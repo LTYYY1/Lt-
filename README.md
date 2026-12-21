@@ -14,7 +14,9 @@ pnpm dev
 # http://127.0.0.1:3000
 ```
 
-主要路由：`/` · `/wuchan` · `/shengfen` · `/shengfen/:adcode` · `/jieqi` · `/zhuanti` · `/zhuanti/:slug` · `/shoucang` · `/jijie` · `/chandi/:city` · `/chandi/origin` · `/shengchanzhe` · `/laiyuan` · `/weihu/chandi`
+主要路由：`/` · `/wuchan` · `/shengfen` · `/shengfen/:adcode` · `/jieqi` · `/zhuanti` · `/zhuanti/:slug` · `/shoucang` · `/jijie` · `/chandi/:city` · `/chandi/origin` · `/shengchanzhe` · `/laiyuan` · `/weihu/chandi` · `/denglu` · `/zhuce` · `/gongzuo` · `/yunying` · `/zhuti/:id` · `/jidi/:id`
+
+V2 的账号、生产者工作台、运营后台和数据说明见 `apps/web/docs/v2-platform.md`。工作基线仍是试点分支，不要对着正式 `main`。
 
 产地档案的存储、维护入口和验收方式见 `apps/web/README.md`。
 

@@ -40,6 +40,8 @@ const { data: originIndex } = await useFetch('/api/origins', {
   query: { provinceAdcode: LIAONING_ADCODE },
   key: 'liaoning-public-origins'
 })
+const { data: baseIndex } = await useFetch('/api/v2/public/map-bases', { key: 'v2-map-bases' })
+const editorial = useState<{ shelf?: { productId: string; shelf: string }[] } | null>('v2-editorial', () => null)
 
 const mapEl = ref<HTMLElement | null>(null)
 const query = ref('')
@@ -68,11 +70,16 @@ const crumbs = computed<CrumbItem[]>(() =>
 )
 
 /** Adcode-primary specialty filter — county empty never falls back to parent city. */
-const filteredRegionProducts = computed(() =>
-  listProductsForSelection(products, selection.value, {
+const filteredRegionProducts = computed(() => {
+  const hidden = new Set(
+    (editorial.value?.shelf || [])
+      .filter((row) => row.shelf === 'off' || row.shelf === 'archived')
+      .map((row) => row.productId)
+  )
+  return listProductsForSelection(products, selection.value, {
     mapFilterGroup: categoryId.value
-  })
-)
+  }).filter((product) => !hidden.has(product.id))
+})
 
 const catalogMatchCount = computed(() => {
   if (!selection.value || selection.value.coverage !== 'pilot') return null
@@ -80,9 +87,14 @@ const catalogMatchCount = computed(() => {
 })
 
 const visibleOrigins = computed(() => {
-  const items = ((originIndex.value as { items?: Record<string, unknown>[] } | null)?.items || [])
-  if (!selection.value || selection.value.coverage !== 'pilot') return []
-  return items.filter((item) => originMatchesSelection(item, selection.value))
+  if (!selection.value) return []
+  const origins = ((originIndex.value as { items?: Record<string, unknown>[] } | null)?.items || [])
+  const originItems =
+    selection.value.coverage === 'pilot' ? origins.filter((item) => originMatchesSelection(item, selection.value)) : []
+  const bases = ((baseIndex.value as { items?: Record<string, unknown>[] } | null)?.items || []).filter((item) =>
+    originMatchesSelection(item, selection.value)
+  )
+  return [...originItems, ...bases]
 })
 
 const originCatalogTo = computed(() => {
@@ -445,8 +457,8 @@ async function initMap() {
   productLayer = attachProductLayer(AMap, map)
   productLayer.setData(filteredRegionProducts.value)
   originLayer = attachOriginLayer(AMap, map, {
-    onSelect(id: string) {
-      router.push(`/chandi/origin/${id}`)
+    onSelect(point) {
+      router.push(point.href || `/chandi/origin/${point.id}`)
     }
   })
   originLayer.setData(visibleOrigins.value)
@@ -491,34 +503,22 @@ onBeforeUnmount(() => {
 
     <div class="stage">
       <div class="map-shell card">
-        <div v-if="state === 'missing-key'" class="map-fallback">
+        <div v-if="state === 'missing-key' || state === 'error'" class="map-fallback">
           <div class="fallback-head">
-            <p class="eyebrow">真实底图未加载</p>
-            <h3>点一个省，继续往下看</h3>
-            <p class="soft">
-              当前环境没有高德地图密钥，卫星和路网底图没有打开，也不能按市、区县下钻。省份仍然可以点，进入这个省已经收录的物产。
-            </p>
+            <h3>按省份查看</h3>
+            <p class="soft">地图暂时打不开，先从省份名单进入。点一个省，看那里已经收录的物产。</p>
           </div>
-          <ProvinceAtlas :rows="provinceRows" />
-          <details class="note muted maint">
-            <summary>站点维护者说明</summary>
-            <p>
-              发布环境绑定 <code>AMAP_WEB_KEY</code>（可选 <code>AMAP_SECURITY_CODE</code>），本地可用
-              <code>NUXT_PUBLIC_AMAP_KEY</code>。请勿提交真实 Key。配上密钥并重启后，这里会换成可下钻的高德地图。
-            </p>
-          </details>
+          <ul class="province-fallback">
+            <li v-for="row in provinceRows" :key="row.adcode">
+              <NuxtLink :to="`/shengfen/${row.adcode}`">{{ row.name }}</NuxtLink>
+              <span class="muted">{{ row.count ? `${row.count} 种物产` : '暂无收录' }}</span>
+            </li>
+          </ul>
         </div>
         <template v-else>
           <div ref="mapEl" class="map-canvas" role="application" aria-label="中国物产行政区探索地图" />
 
-          <div v-if="state === 'error'" class="map-overlay">
-            <p class="eyebrow">加载失败</p>
-            <h3>地图暂时无法加载</h3>
-            <p class="soft">{{ errorMessage }}</p>
-            <button type="button" class="btn btn-teal" @click="initMap">重试</button>
-          </div>
-
-          <div v-else-if="state === 'loading' || state === 'idle'" class="map-overlay subtle">
+          <div v-if="state === 'loading' || state === 'idle'" class="map-overlay subtle">
             <p class="soft">正在加载高德地图…</p>
           </div>
 
@@ -678,6 +678,23 @@ onBeforeUnmount(() => {
   color: var(--teal-deep);
   border-color: rgba(42, 100, 96, 0.35);
   background: var(--teal-soft);
+}
+
+.province-fallback {
+  list-style: none;
+  margin: 0.8rem 0 0;
+  padding: 0 0.2rem 0.6rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem 1rem;
+}
+
+.province-fallback li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .attrib {

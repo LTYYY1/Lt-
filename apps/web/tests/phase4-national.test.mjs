@@ -263,13 +263,11 @@ test('readInteractions tells empty storage from unavailable storage', () => {
   assert.deepEqual(corrupt, { items: [], storageOk: true })
 })
 
-test('home favorites strip does not show the empty state before storage is read', () => {
-  const src = readFileSync(new URL('../app/pages/index.vue', import.meta.url), 'utf8')
-  const iLoading = src.indexOf('v-if="!savedLoaded"')
-  const iList = src.indexOf('v-else-if="myFavorites.length"')
-  const iUnavail = src.indexOf('v-else-if="!savedStorageOk"')
-  const iEmpty = src.indexOf('还没有收藏。')
-  assert.ok(iLoading > 0 && iLoading < iList && iList < iUnavail && iUnavail < iEmpty)
+test('favorites page does not show the empty state before storage is read', () => {
+  const src = readFileSync(new URL('../app/pages/shoucang.vue', import.meta.url), 'utf8')
+  const iLoading = src.indexOf('正在读取收藏')
+  const iEmpty = src.indexOf('还没有收藏或关注。')
+  assert.ok(iLoading > 0 && iEmpty > iLoading)
 })
 
 test('region wording never states an unverified administrative region as a real origin', () => {

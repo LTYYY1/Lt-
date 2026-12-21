@@ -18,7 +18,9 @@ const {
   producerSlotsForProduct,
   productFieldCover
 } = useCatalog()
-const { getProduct, relatedAcrossProvinces, topicsForProduct, timeline } = useNational()
+const { getProduct, relatedAcrossProvinces, topicsForProduct, timeline, editorial, isShelved } = useNational()
+const { session } = useSession()
+const { accountBacked } = useInteractions()
 
 const productId = computed(() => String(route.params.id || ''))
 const product = computed(() => getProduct(productId.value))
@@ -86,6 +88,7 @@ const mood = computed(() => brandMood(product.value?.categoryPath || ''))
 const hasProcess = computed(() => {
   const id = product.value?.id
   if (!id) return false
+  if (liveChain.value?.timeline?.length) return true
   const producerIds = product.value?.producerIds || []
   return ((productionSeed.records || []) as { productId?: string; producerId?: string; reviewStatus?: string }[]).some(
     (record) =>
@@ -100,8 +103,41 @@ const originEmpty = computed(() => {
   if (originStatus.value === 'pending' || originChainError.value) return false
   return originSlots.value.length === 0
 })
+const { data: liveChain } = await useFetch(() => `/api/v2/public/products/${productId.value}/live`, {
+  watch: [productId],
+  key: () => `product-live-${productId.value}`
+})
+const hasLive = computed(
+  () =>
+    !!(
+      liveChain.value?.offerings?.length ||
+      liveChain.value?.producers?.length ||
+      liveChain.value?.timeline?.length
+    )
+)
 const chainGap = computed(
-  () => originEmpty.value && producerSlots.value.length === 0 && !hasProcess.value && originStatus.value !== 'pending'
+  () =>
+    originEmpty.value &&
+    producerSlots.value.length === 0 &&
+    !hasProcess.value &&
+    !hasLive.value &&
+    originStatus.value !== 'pending'
+)
+const shelved = computed(() => (product.value ? isShelved(product.value.id) : false))
+const redirectTo = computed(
+  () => editorial.value?.redirects?.find((item) => item.fromId === productId.value)?.toId || ''
+)
+
+watch(
+  productId,
+  (id) => {
+    if (!import.meta.client || !id || !session.value.user || !product.value) return
+    $fetch('/api/v2/me/history', {
+      method: 'POST',
+      body: { kind: 'product', id, title: product.value.name, href: `/wuchan/${id}` }
+    }).catch(() => {})
+  },
+  { immediate: true }
 )
 
 const relatedElsewhere = computed(() => (product.value ? relatedAcrossProvinces(product.value, 4) : []))
@@ -131,6 +167,11 @@ useHead({
     <p class="muted">没有这条物产。可以回到发现物产继续看。</p>
     <NuxtLink class="btn btn-outline" to="/wuchan">回到发现物产</NuxtLink>
   </div>
+  <div v-else-if="shelved" class="container page">
+    <h1>{{ product.name }}</h1>
+    <p>这条物产已从发现列表下架。</p>
+    <NuxtLink class="btn btn-outline" to="/wuchan">回到发现物产</NuxtLink>
+  </div>
   <div v-else class="container page">
     <nav class="crumb muted" aria-label="路径">
       <NuxtLink to="/wuchan">发现物产</NuxtLink>
@@ -154,7 +195,12 @@ useHead({
         <ShareButton :title="product.name" :href="`/wuchan/${product.id}`" />
       </div>
     </header>
-    <p class="local-note">收藏只保存在本机浏览器，不登录、不同步。</p>
+    <ProductLive :key="product.id" :product-id="product.id" :product-name="product.name" />
+    <p v-if="redirectTo" class="banner" role="note">
+      运营已将这条档案合并指向
+      <NuxtLink :to="`/wuchan/${redirectTo}`">另一条</NuxtLink>
+      。生产者自己的产品资料不会被自动搬走。
+    </p>
 
     <p v-if="product.sourceType === 'DEMO'" class="banner" role="note">
       这是编辑选录的样例。写到的地方是行政区参考，还没有核到具体产地，也不代表现在有货。
@@ -279,7 +325,7 @@ useHead({
           </div>
           <ProductionTimeline :product-id="product.id" :producer-ids="product.producerIds" hide-when-empty />
           <div
-            v-if="!chainGap && originStatus !== 'pending' && (producerSlots.length === 0 || !hasProcess)"
+            v-if="!chainGap && !hasLive && originStatus !== 'pending' && (producerSlots.length === 0 || !hasProcess)"
             class="chain-gap"
             role="status"
           >
@@ -396,9 +442,9 @@ h1 {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 0.9fr);
-  gap: 1.35rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
   align-items: start;
+  gap: 1.35rem;
 }
 
 .cover {

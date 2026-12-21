@@ -50,15 +50,42 @@ export function useNational() {
 
   const byId = new Map(allProducts.map((p) => [p.id, p]))
   const getProduct = (id: string) => byId.get(id)
+  const editorial = useState<{
+    shelf?: { productId: string; shelf: string; sortOrder?: number | null }[]
+    homepage?: { productId: string; sortOrder: number; enabled: boolean }[]
+    topics?: Record<string, { productId: string; sortOrder: number; enabled: boolean }[]>
+    aliases?: { productId: string; alias: string }[]
+    redirects?: { fromId: string; toId: string }[]
+    windows?: {
+      id: string
+      productId: string
+      regionAdcode?: string | null
+      regionName?: string | null
+      variety?: string | null
+      year?: number | null
+      months: number[]
+      note?: string | null
+      sourceNote?: string | null
+    }[]
+    related?: { productId: string; relatedId: string; sortOrder: number }[]
+  } | null>('v2-editorial', () => null)
+
+  const isShelved = (id: string) =>
+    (editorial.value?.shelf || []).some((row) => row.productId === id && (row.shelf === 'off' || row.shelf === 'archived'))
+  const aliasText = (id: string) =>
+    (editorial.value?.aliases || [])
+      .filter((row) => row.productId === id)
+      .map((row) => row.alias)
+      .join('')
   const isNationalSample = (p: SpecialtyProduct) => p.id.startsWith('cn-')
 
   const productsForProvince = (provinceAdcode: string) => {
     const code = exactAdcode(provinceAdcode)
-    return code ? allProducts.filter((p) => p.provinceAdcode === code) : []
+    return code ? allProducts.filter((p) => p.provinceAdcode === code && !isShelved(p.id)) : []
   }
 
   const provinceRows = PROVINCE_RECORDS.map((rec) => {
-    const count = allProducts.filter((p) => p.provinceAdcode === rec.adcode).length
+    const count = allProducts.filter((p) => p.provinceAdcode === rec.adcode && !isShelved(p.id)).length
     const kind: ProvinceKind = rec.adcode === LIAONING_ADCODE ? 'pilot' : count ? 'sample' : 'empty'
     return { ...rec, count, kind }
   })
@@ -73,9 +100,14 @@ export function useNational() {
 
   const productsForTerm = (term: SolarTermInstance) => {
     const months = termMonths(term)
-    return allProducts.filter(
-      (p) => p.seasonStatus !== 'unknown' && p.seasonMonths.some((m) => months.includes(m))
-    )
+    const windows = editorial.value?.windows || []
+    return allProducts.filter((p) => {
+      if (isShelved(p.id)) return false
+      const mine = windows.filter((window) => window.productId === p.id)
+      const regional = mine.some((window) => window.months?.some((month) => months.includes(month)))
+      const national = p.seasonStatus !== 'unknown' && p.seasonMonths.some((month) => months.includes(month))
+      return regional || national
+    })
   }
 
   const relatedAcrossProvinces = (product: SpecialtyProduct, limit = 6) => {
@@ -84,6 +116,7 @@ export function useNational() {
       .filter(
         (p) =>
           p.id !== product.id &&
+          !isShelved(p.id) &&
           p.categoryId === product.categoryId &&
           p.provinceAdcode !== product.provinceAdcode
       )
@@ -101,11 +134,12 @@ export function useNational() {
   }) => {
     const q = (input.q || '').trim()
     return allProducts.filter((p) => {
+      if (isShelved(p.id)) return false
       if (input.provinceAdcode && p.provinceAdcode !== input.provinceAdcode) return false
       if (input.rootCategoryId && rootCategoryOf(p.categoryId)?.id !== input.rootCategoryId) return false
       if (input.month && !inSeasonInMonth(p, input.month)) return false
       if (q) {
-        const hay = `${p.name}${p.provinceName}${p.cityName}${p.countyName || ''}${p.categoryPath}${p.variety || ''}`
+        const hay = `${p.name}${aliasText(p.id)}${p.provinceName}${p.cityName}${p.countyName || ''}${p.categoryPath}${p.variety || ''}`
         if (!hay.includes(q)) return false
       }
       return true
@@ -113,9 +147,15 @@ export function useNational() {
   }
 
   const getTopic = (slug: string) => topics.find((t) => t.slug === slug) || null
-  const topicProducts = (topic: Topic) =>
-    topic.productIds.map((id) => byId.get(id)).filter(Boolean) as SpecialtyProduct[]
-  const topicsForProduct = (productId: string) => topics.filter((t) => t.productIds.includes(productId))
+  const topicProducts = (topic: Topic) => {
+    const override = editorial.value?.topics?.[topic.slug]
+    const ids = override?.length
+      ? [...override].filter((item) => item.enabled).sort((a, b) => a.sortOrder - b.sortOrder).map((item) => item.productId)
+      : topic.productIds
+    return ids.map((id) => byId.get(id)).filter((item): item is SpecialtyProduct => !!item && !isShelved(item.id))
+  }
+  const topicsForProduct = (productId: string) =>
+    topics.filter((topic) => topicProducts(topic).some((item) => item.id === productId))
 
   const seasonSummary = (p: SpecialtyProduct) => seasonSummaryText(p.seasonMonths, p.seasonStatus)
 
@@ -141,6 +181,8 @@ export function useNational() {
     topicProducts,
     topicsForProduct,
     seasonSummary,
-    hasReadableArchive
+    hasReadableArchive,
+    editorial,
+    isShelved
   }
 }

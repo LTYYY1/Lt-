@@ -7,6 +7,14 @@ const route = useRoute()
 const raw = String(route.params.adcode || '')
 const code = exactAdcode(raw)
 const { getProvince, productsForProvince, topics, topicProducts, timeline } = useNational()
+const { cityRows, productsForCityAdcode } = useCatalog()
+const pilotCities = computed(() =>
+  cityRows.map((row) => ({
+    name: row.name,
+    adcode: row.adcode,
+    count: productsForCityAdcode(row.adcode).length
+  }))
+)
 
 const province = code ? getProvince(code) : null
 if (!province) {
@@ -94,9 +102,19 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
       <h2>继续深入辽宁</h2>
       <p class="soft">按城市、产地和生产者往下走，这是平台想为每个省份做到的样子。</p>
       <div class="pilot-links">
-        <NuxtLink class="btn btn-teal btn-sm" to="/#liaoning-pilot">十四城入口</NuxtLink>
+        <NuxtLink class="btn btn-teal btn-sm" to="#liaoning-cities">十四城入口</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/chandi/origin">产地档案</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/shengchanzhe">样例生产者</NuxtLink>
+      </div>
+    </section>
+
+    <section v-if="isPilot" id="liaoning-cities" class="group">
+      <h2>辽宁各市</h2>
+      <div class="path-row">
+        <NuxtLink v-for="city in pilotCities" :key="city.adcode" class="path card" :to="`/chandi/${city.adcode}`">
+          <span>{{ city.count }} 种</span>
+          <strong>{{ city.name }}</strong>
+        </NuxtLink>
       </div>
     </section>
 
@@ -261,6 +279,10 @@ h1 {
 
 .group {
   margin-top: 2.5rem;
+}
+
+#liaoning-cities {
+  scroll-margin-top: calc(var(--app-header-height) + 0.75rem);
 }
 
 .group h2 {

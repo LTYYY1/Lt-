@@ -33,7 +33,7 @@ useHead({ title: '按省份发现 · 中国物产' })
     <section v-if="without.length" class="block">
       <h2>暂未收录</h2>
       <p class="soft">
-        这些省份还没有收录物产。我们宁可空着，也不会为了完整而补写特产清单。
+        这些省份还没有收录物产。
       </p>
       <ul class="plain">
         <li v-for="r in without" :key="r.adcode">

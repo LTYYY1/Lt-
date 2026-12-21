@@ -8,7 +8,7 @@
       <div class="container foot">
         <div>
           <strong class="foot-brand">中国物产</strong>
-          <p class="foot-line">发现中国好物，走进真实产地。目前以编辑样例与辽宁试点为起点，资料仍在逐条补充与核实。</p>
+          <p class="foot-line">发现中国好物，走进真实产地。</p>
         </div>
         <nav class="foot-links" aria-label="页脚导航">
           <NuxtLink to="/laiyuan">信息如何标注</NuxtLink>
