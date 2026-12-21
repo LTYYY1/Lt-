@@ -113,6 +113,7 @@ const supplyForm = reactive({
   externalUrl: '',
   note: ''
 })
+const linkForm = reactive({ baseId: '', note: '' })
 const memberPhone = ref('')
 const memberRole = ref('submitter')
 const pickedBase = ref('')
@@ -222,15 +223,46 @@ watch(() => session.value.user?.id || '', (next, prev) => {
   }
 })
 watch([section, orgId], load)
+function clearItemForms() {
+  baseForm.name = ''
+  baseForm.summary = ''
+  baseForm.provinceName = ''
+  baseForm.cityName = ''
+  baseForm.countyName = ''
+  baseForm.longitude = ''
+  baseForm.latitude = ''
+  baseForm.coordinateSystem = ''
+  baseForm.locationPublic = false
+  baseForm.locationNote = ''
+  baseForm.isTest = false
+  offerForm.publicProductId = ''
+  offerForm.title = ''
+  offerForm.varietyNote = ''
+  offerForm.description = ''
+  offerForm.externalUrl = ''
+  offerForm.baseId = ''
+  offerForm.relationNote = ''
+  recordForm.offeringId = ''
+  recordForm.baseId = ''
+  recordForm.stage = 'growing'
+  recordForm.occurredOn = ''
+  recordForm.note = ''
+  supplyForm.offeringId = ''
+  supplyForm.baseId = ''
+  supplyForm.stockState = 'in_stock'
+  supplyForm.availableUntil = ''
+  supplyForm.publicContact = ''
+  supplyForm.externalUrl = ''
+  supplyForm.note = ''
+  linkForm.baseId = ''
+  linkForm.note = ''
+}
+
 watch(orgId, (next, prev) => {
   if (!prev || next === prev) return
   dash.value = null
   clearOrgForm()
-  offerForm.baseId = ''
-  recordForm.offeringId = ''
-  recordForm.baseId = ''
-  supplyForm.offeringId = ''
-  supplyForm.baseId = ''
+  clearItemForms()
   pickedBase.value = ''
   pickedRecord.value = ''
   pickedOffering.value = ''
@@ -366,6 +398,18 @@ async function saveOffering() {
 
 function submitOffering(id: string) {
   return run(() => $fetch(`/api/v2/producer/offerings/${id}/submit`, { method: 'POST' }), '产品资料已提交审核。')
+}
+
+function linkBase(offeringId: string) {
+  return run(async () => {
+    if (!linkForm.baseId || !linkForm.note.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
+    await $fetch(`/api/v2/producer/offerings/${offeringId}/bases`, {
+      method: 'POST',
+      body: { baseId: linkForm.baseId, note: linkForm.note }
+    })
+    linkForm.baseId = ''
+    linkForm.note = ''
+  }, '基地关系已保存。确认后才会公开。')
 }
 
 function submitRelation(id: string) {
@@ -633,14 +677,16 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <label><span>品种说明</span><input v-model="offerForm.varietyNote" /></label>
         <label><span>介绍</span><textarea v-model="offerForm.description" rows="4" /></label>
         <label><span>外部链接</span><input v-model="offerForm.externalUrl" placeholder="https://" /></label>
-        <label>
-          <span>关联基地</span>
-          <select v-model="offerForm.baseId">
-            <option value="">先不关联</option>
-            <option v-for="base in dash?.bases || []" :key="base.id" :value="base.id">{{ base.name }}</option>
-          </select>
-        </label>
-        <label><span>生产关系依据</span><textarea v-model="offerForm.relationNote" rows="2" placeholder="为什么这座基地生产这项物产" /></label>
+        <template v-if="!editingOffering">
+          <label>
+            <span>关联基地</span>
+            <select v-model="offerForm.baseId">
+              <option value="">先不关联</option>
+              <option v-for="base in dash?.bases || []" :key="base.id" :value="base.id">{{ base.name }}</option>
+            </select>
+          </label>
+          <label><span>生产关系依据</span><textarea v-model="offerForm.relationNote" rows="2" placeholder="为什么这座基地生产这项物产" /></label>
+        </template>
         <button class="btn btn-primary" type="submit">保存草稿</button>
         <button class="btn btn-ghost" type="button" @click="quick">快捷建立草稿</button>
       </form>
@@ -659,6 +705,17 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
           <button v-if="relation.status !== 'pending_review' && relation.status !== 'published'" type="button" class="btn btn-ghost btn-sm" @click="submitRelation(relation.id)">提交基地关系</button>
           <button v-if="!relation.released" type="button" class="btn btn-ghost btn-sm" @click="releaseRelation(relation.id)">解除关系</button>
         </div>
+        <form v-if="approved" class="stack" @submit.prevent="linkBase(item.id)">
+          <label>
+            <span>再关联一座基地</span>
+            <select v-model="linkForm.baseId">
+              <option value="">选择基地</option>
+              <option v-for="base in dash?.bases || []" :key="base.id" :value="base.id">{{ base.name }}</option>
+            </select>
+          </label>
+          <label><span>生产关系依据</span><textarea v-model="linkForm.note" rows="2" placeholder="为什么这座基地生产这项物产" /></label>
+          <button class="btn btn-ghost btn-sm" type="submit">保存基地关系</button>
+        </form>
       </article>
     </section>
 

@@ -110,12 +110,14 @@ defineExpose({ live, refresh })
       </header>
       <p>{{ item.description || '生产者还没有写更多介绍。' }}</p>
         <p v-if="item.varietyNote" class="muted">品种说明：{{ item.varietyNote }}</p>
+        <p v-if="item.publicContact" class="muted">公开联系方式：{{ item.publicContact }}</p>
         <p v-if="item.externalUrl">
-          <a :href="item.externalUrl" rel="noopener noreferrer" target="_blank">去经营者提供的页面看看</a>
+          <a :href="item.externalUrl" rel="noopener noreferrer" target="_blank">去外部页面购买或查看</a>
         </p>
       <p class="muted">
         <NuxtLink :to="`/zhuti/${item.orgId}`">{{ item.orgName }}</NuxtLink>
         · {{ item.actualProducer ? '实际生产者' : '经营主体，不是实际生产者' }}
+        · <NuxtLink :to="`/zhuti/${item.orgId}`">联系经营者</NuxtLink>
       </p>
       <ul v-if="item.bases.length">
         <li v-for="base in item.bases" :key="base.id">
@@ -165,14 +167,14 @@ defineExpose({ live, refresh })
         <p v-if="supply.note">{{ supply.note }}</p>
         <p v-if="supply.publicContact" class="muted">公开联系方式：{{ supply.publicContact }}</p>
         <p v-if="supply.externalUrl">
-          <a :href="supply.externalUrl" rel="noopener noreferrer" target="_blank">外部链接</a>
+          <a :href="supply.externalUrl" rel="noopener noreferrer" target="_blank">去外部页面购买或查看</a>
         </p>
         <p class="muted">{{ supply.verificationLabel }}。这里不接订单、不收款、不发货。</p>
       </article>
     </div>
 
     <div class="block">
-      <h3>留言或反馈</h3>
+      <h3>联系经营者或反馈</h3>
       <p v-if="!session.user" class="muted">
         <NuxtLink to="/denglu">登录</NuxtLink>
         之后可以给公开的主体留言，也可以反馈这条资料。留言只留在站内。

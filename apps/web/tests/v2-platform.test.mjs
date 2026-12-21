@@ -353,6 +353,27 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
     assert.equal(live.body.timeline.length, 1)
     assert.match(live.body.timeline[0].note, /测试记录/)
+    const publicOrg = await as(ctx.db, '', 'GET', `/public/orgs/${orgId}`, {})
+    assert.equal(publicOrg.body.timeline.length, 1)
+    let stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
+    assert.equal(stats.body.publishedRecords, 1)
+    await as(ctx.db, adminToken, 'POST', '/ops/review', {
+      entityType: 'base',
+      entityId: baseId,
+      decision: 'unpublish',
+      opinion: '测试下架基地，生产记录不应再出现在公开页。'
+    })
+    live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
+    assert.equal(live.body.timeline.length, 0)
+    const hiddenOrg = await as(ctx.db, '', 'GET', `/public/orgs/${orgId}`, {})
+    assert.equal(hiddenOrg.body.timeline.length, 0)
+    stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
+    assert.equal(stats.body.publishedRecords, 0)
+    await publish(ctx.db, adminToken, 'base', baseId)
+    live = await as(ctx.db, '', 'GET', `/public/products/ln-dd-donggang-strawberry/live`, {})
+    assert.equal(live.body.timeline.length, 1)
+    stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
+    assert.equal(stats.body.publishedRecords, 1)
 
     const supply = await as(ctx.db, tokenA, 'POST', '/producer/supplies', {
       orgId,
@@ -574,7 +595,7 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     assert.equal(editorial.body.homepage.length, 1)
     assert.equal(editorial.body.windows.length, 1)
 
-    const stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
+    stats = await as(ctx.db, adminToken, 'GET', '/ops/stats', {})
     assert.equal(stats.body.organizations >= 2, true)
     assert.equal(stats.body.publishedRecords, 1)
     assert.match(stats.body.note, /已经登记的业务/)

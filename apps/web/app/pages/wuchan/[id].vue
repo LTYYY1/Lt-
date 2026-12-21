@@ -88,6 +88,7 @@ const mood = computed(() => brandMood(product.value?.categoryPath || ''))
 const hasProcess = computed(() => {
   const id = product.value?.id
   if (!id) return false
+  if (liveChain.value?.timeline?.length) return true
   const producerIds = product.value?.producerIds || []
   return ((productionSeed.records || []) as { productId?: string; producerId?: string; reviewStatus?: string }[]).some(
     (record) =>

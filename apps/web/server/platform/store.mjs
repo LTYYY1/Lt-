@@ -145,17 +145,28 @@ function assertAdmin(user) {
 async function withLastOpinion(db, entityType, items) {
   const result = []
   for (const item of items) {
-    const row = await one(
-      db,
-      `select opinion from review_events
-       where entity_type = $1 and entity_id = $2 and action = 'reject' and opinion is not null and opinion <> ''
-       order by created_at desc limit 1`,
-      [entityType, item.id]
-    )
+    const showReject = item.status === 'rejected' || item.status === 'draft'
+    const row = showReject
+      ? await one(
+          db,
+          `select opinion from review_events
+           where entity_type = $1 and entity_id = $2 and action = 'reject' and opinion is not null and opinion <> ''
+           order by created_at desc limit 1`,
+          [entityType, item.id]
+        )
+      : null
     result.push({ ...item, opinion: row?.opinion || '' })
   }
   return result
 }
+
+const publicRecordFrom = `
+  from production_records r
+  join organizations o on o.id = r.org_id and o.status = 'published' and o.deleted_at is null
+  join bases b on b.id = r.base_id and b.status = 'published' and b.deleted_at is null
+  join producer_offerings f on f.id = r.offering_id and f.status = 'published' and f.deleted_at is null
+  where r.status = 'published' and r.deleted_at is null
+`
 
 async function membership(db, userId, orgId) {
   return one(db, 'select * from organization_members where user_id = $1 and org_id = $2', [userId, orgId])
@@ -667,6 +678,7 @@ export async function updateBase(db, user, id, input) {
   const current = await assertBaseAccess(db, user, id)
   const creator = await creatorOrgId(db, id)
   await assertMember(db, user, creator, ['owner', 'manager'])
+  const creatorOrg = await one(db, 'select is_test from organizations where id = $1', [creator])
   const coords = coordFields({ ...basePrivate(current), ...input }, { partial: true })
   if (coords.longitude != null && !textField(input.locationNote ?? current.location_note, '位置说明', 500)) {
     fail(400, '请说明这个位置是谁确认的')
@@ -695,7 +707,7 @@ export async function updateBase(db, user, id, input) {
         coords.locationPublic,
         textField(input.locationNote ?? current.location_note, '位置说明', 500),
         next,
-        input.isTest === undefined ? current.is_test : Boolean(input.isTest)
+        Boolean(creatorOrg?.is_test) || (input.isTest === undefined ? current.is_test : Boolean(input.isTest))
       ]
     )
     if (next !== current.status) {
@@ -1855,10 +1867,11 @@ export async function followFeed(db, user) {
   if (!user) fail(401, '请先登录')
   const records = await db.query(
     `select r.id, r.note, r.occurred_on, r.stage, r.updated_at, o.display_name, o.id as org_id
-     from production_records r
-     join organizations o on o.id = r.org_id
-     join user_saves s on s.entity_id = r.org_id and s.user_id = $1 and s.mode = 'follow' and s.kind = 'producer' and s.active
-     where r.status = 'published' and r.deleted_at is null
+     ${publicRecordFrom}
+       and exists (
+         select 1 from user_saves s
+         where s.entity_id = r.org_id and s.user_id = $1 and s.mode = 'follow' and s.kind = 'producer' and s.active
+       )
      order by r.updated_at desc limit 20`,
     [user.id]
   )
@@ -2207,7 +2220,7 @@ export async function platformStats(db, actor) {
     pendingFiles: await count(`select count(*)::int as n from platform_files where review_status = 'pending_review' and deleted_at is null`),
     publishedBases: await count(`select count(*)::int as n from bases where status = 'published' and deleted_at is null`),
     publishedOfferings: await count(`select count(*)::int as n from producer_offerings where status = 'published' and deleted_at is null`),
-    publishedRecords: await count(`select count(*)::int as n from production_records where status = 'published' and deleted_at is null`),
+    publishedRecords: await count(`select count(*)::int as n ${publicRecordFrom}`),
     inStockSupplies: await count(
       `select count(*)::int as n from supply_listings where status = 'published' and deleted_at is null and stock_state = 'in_stock' and (available_until is null or available_until >= current_date)`
     ),
@@ -2396,6 +2409,7 @@ export async function publicProductLive(db, productId) {
       externalUrl: offering.external_url,
       orgId: offering.organization_id,
       orgName: offering.display_name,
+      publicContact: offering.public_contact,
       actualProducer: isActualProducer(offering),
       testData: offering.is_test || offering.org_test,
       verificationLabel: VERIFICATION_LABELS[offering.verification_level],
@@ -2431,12 +2445,7 @@ export async function publicProductLive(db, productId) {
   }
   const timeline = await db.query(
     `select r.*, o.display_name, b.name as base_name
-     from production_records r
-     join organizations o on o.id = r.org_id
-     join bases b on b.id = r.base_id
-     join producer_offerings f on f.id = r.offering_id
-     where r.public_product_id = $1 and r.status = 'published' and r.deleted_at is null
-       and o.status = 'published' and b.status = 'published' and b.deleted_at is null and f.status = 'published'
+     ${publicRecordFrom} and r.public_product_id = $1
      order by r.occurred_on, r.created_at`,
     [productId]
   )
@@ -2497,7 +2506,7 @@ export async function publicOrg(db, id) {
     [id]
   )
   const timeline = await db.query(
-    `select * from production_records where org_id = $1 and status = 'published' and deleted_at is null order by occurred_on`,
+    `select r.* ${publicRecordFrom} and r.org_id = $1 order by r.occurred_on`,
     [id]
   )
   return {
@@ -2518,6 +2527,7 @@ export async function publicOrg(db, id) {
       description: offering.description,
       productId: offering.public_product_id,
       productName: catalog().get(offering.public_product_id)?.name || '',
+      externalUrl: offering.external_url,
       href: `/wuchan/${offering.public_product_id}`
     })),
     supplies: supplies.map((item) => supplyView(item)),
