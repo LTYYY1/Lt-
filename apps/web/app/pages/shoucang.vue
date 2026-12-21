@@ -9,6 +9,8 @@ const feed = ref<{ records: { id: string; orgName: string; stageLabel: string; n
 const displayName = ref('')
 const currentPassword = ref('')
 const password = ref('')
+const nextPhone = ref('')
+const phonePassword = ref('')
 const message = ref('')
 const reportReason = ref('其他')
 const reportDetail = ref('')
@@ -65,6 +67,22 @@ async function savePassword() {
     password.value = ''
     await refresh()
     message.value = '密码已更新。'
+  } catch (error) {
+    message.value = v2Error(error)
+  }
+}
+
+async function savePhone() {
+  message.value = ''
+  try {
+    await $fetch('/api/v2/auth/profile', {
+      method: 'PATCH',
+      body: { phone: nextPhone.value, currentPassword: phonePassword.value }
+    })
+    nextPhone.value = ''
+    phonePassword.value = ''
+    await refresh()
+    message.value = '登录手机号已更换。新号码还没有验证。'
   } catch (error) {
     message.value = v2Error(error)
   }
@@ -135,7 +153,7 @@ useHead({ title: '我的 · 中国物产' })
 
     <section v-if="session.user" class="card block">
       <h2>资料与安全</h2>
-      <p class="muted">手机号 {{ session.user.phone }}。{{ session.user.phoneVerified ? '已验证。' : '未验证。当前没有短信服务，不会假装已经发出验证码。' }}</p>
+      <p class="muted">手机号 {{ session.user.phone }}。{{ session.user.phoneVerified ? '已验证。' : '未验证。目前还不能用短信验证手机号。' }}</p>
       <button type="button" class="btn btn-ghost btn-sm" @click="askPhone">查看手机验证说明</button>
       <form class="stack" @submit.prevent="saveProfile">
         <label>
@@ -154,6 +172,17 @@ useHead({ title: '我的 · 中国物产' })
           <input v-model="password" type="password" required minlength="8" />
         </label>
         <button class="btn btn-ghost btn-sm" type="submit">修改密码</button>
+      </form>
+      <form class="stack" @submit.prevent="savePhone">
+        <label>
+          <span>新的登录手机号</span>
+          <input v-model="nextPhone" type="tel" inputmode="numeric" required />
+        </label>
+        <label>
+          <span>当前密码</span>
+          <input v-model="phonePassword" type="password" required />
+        </label>
+        <button class="btn btn-ghost btn-sm" type="submit">更换手机号</button>
       </form>
     </section>
 

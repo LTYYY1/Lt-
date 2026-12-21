@@ -63,6 +63,8 @@ const stages = [
 const message = ref('')
 const dash = ref<any>(null)
 const catalog = ref<{ id: string; name: string; provinceName: string; cityName: string }[]>([])
+const formOwnerId = useState('gongzuo-org-form-owner', () => '')
+const formOrgId = useState('gongzuo-org-form-org', () => '')
 const orgForm = useState('gongzuo-org-form', () => ({
   subjectType: 'family_farm',
   chainRoles: ['actual_producer'] as string[],
@@ -115,15 +117,21 @@ const memberPhone = ref('')
 const memberRole = ref('submitter')
 const pickedBase = ref('')
 const pickedRecord = ref('')
+const pickedOffering = ref('')
+const editingBase = ref('')
+const editingOffering = ref('')
+const editingRecord = ref('')
+const editingSupply = ref('')
+const history = ref<{ id: string; action: string; opinion: string; createdAt: string; toLabel: string }[]>([])
+const historyFor = ref('')
 
 const routeOrg = computed(() => (typeof route.query.org === 'string' ? route.query.org : ''))
 const orgId = computed(() => {
   const orgs = session.value.user?.orgs || []
   if (routeOrg.value && orgs.some((item) => item.id === routeOrg.value)) return routeOrg.value
-  return orgs[0]?.id || dash.value?.org?.id || ''
+  return orgs[0]?.id || ''
 })
 const approved = computed(() => dash.value?.org?.status === 'published')
-const formOrgId = ref('')
 let loadSeq = 0
 
 function clearOrgForm() {
@@ -168,8 +176,15 @@ async function load() {
   await refresh()
   if (seq !== loadSeq) return
   if (!session.value.user) {
+    clearOrgForm()
+    formOwnerId.value = ''
     await navigateTo('/denglu?next=/gongzuo/shouye')
     return
+  }
+  if (formOwnerId.value !== session.value.user.id) {
+    clearOrgForm()
+    formOwnerId.value = session.value.user.id
+    dash.value = null
   }
   if (!catalog.value.length) {
     catalog.value = (await $fetch<{ products: typeof catalog.value }>('/api/v2/catalog').catch(() => ({ products: [] }))).products
@@ -178,6 +193,7 @@ async function load() {
   const requestedOrg = orgId.value
   if (!requestedOrg) {
     dash.value = null
+    if (formOrgId.value) clearOrgForm()
     return
   }
   const nextDash = await $fetch(`/api/v2/producer/dashboard?orgId=${requestedOrg}`).catch(() => null)
@@ -187,7 +203,8 @@ async function load() {
     fillOrgForm(nextDash.org)
     return
   }
-  if (formOrgId.value === requestedOrg) {
+  const stillMember = (session.value.user.orgs || []).some((item) => item.id === requestedOrg)
+  if (stillMember && formOrgId.value === requestedOrg) {
     message.value = '这个主体的资料没有重新读出来，页面上仍是刚才的内容。'
     return
   }
@@ -198,7 +215,11 @@ async function load() {
 
 onMounted(load)
 watch(() => session.value.user?.id || '', (next, prev) => {
-  if (prev && next !== prev) clearOrgForm()
+  if (prev && next !== prev) {
+    clearOrgForm()
+    formOwnerId.value = next
+    dash.value = null
+  }
 })
 watch([section, orgId], load)
 watch(orgId, (next, prev) => {
@@ -220,8 +241,10 @@ async function run(task: () => Promise<unknown>, ok: string) {
     await task()
     await load()
     if (!message.value) message.value = ok
+    return true
   } catch (error) {
     message.value = v2Error(error)
+    return false
   }
 }
 
@@ -248,31 +271,74 @@ function submitOrg() {
   return run(() => $fetch(`/api/v2/producer/orgs/${orgId.value}/submit`, { method: 'POST' }), '已提交审核。')
 }
 
+function startBaseEdit(base: any) {
+  editingBase.value = base.id
+  baseForm.name = base.name || ''
+  baseForm.summary = base.summary || ''
+  baseForm.provinceName = base.provinceName || ''
+  baseForm.cityName = base.cityName || ''
+  baseForm.countyName = base.countyName || ''
+  baseForm.longitude = base.longitude == null ? '' : String(base.longitude)
+  baseForm.latitude = base.latitude == null ? '' : String(base.latitude)
+  baseForm.coordinateSystem = base.coordinateSystem || ''
+  baseForm.locationPublic = !!base.locationPublic
+  baseForm.locationNote = base.locationNote || ''
+  baseForm.isTest = !!base.isTest
+}
+
 function saveBase() {
+  const body = {
+    ...baseForm,
+    orgId: orgId.value,
+    longitude: baseForm.longitude || null,
+    latitude: baseForm.latitude || null,
+    coordinateSystem: baseForm.coordinateSystem || null
+  }
   return run(
     () =>
-      $fetch('/api/v2/producer/bases', {
-        method: 'POST',
-        body: {
-          ...baseForm,
-          orgId: orgId.value,
-          longitude: baseForm.longitude || null,
-          latitude: baseForm.latitude || null,
-          coordinateSystem: baseForm.coordinateSystem || null
-        }
-      }),
-    '基地草稿已保存。只写名称不会生成坐标。'
-  )
+      editingBase.value
+        ? $fetch(`/api/v2/producer/bases/${editingBase.value}`, { method: 'PATCH', body })
+        : $fetch('/api/v2/producer/bases', { method: 'POST', body }),
+    editingBase.value ? '基地资料已保存。如果之前已公开，需要重新提交审核。' : '基地草稿已保存。只写名称不会生成坐标。'
+  ).then(() => {
+    editingBase.value = ''
+  })
 }
 
 function submitBase(id: string) {
   return run(() => $fetch(`/api/v2/producer/bases/${id}/submit`, { method: 'POST' }), '基地已提交审核。')
 }
 
+function startOfferingEdit(item: any) {
+  editingOffering.value = item.id
+  offerForm.publicProductId = item.publicProductId || ''
+  offerForm.title = item.title || ''
+  offerForm.varietyNote = item.varietyNote || ''
+  offerForm.description = item.description || ''
+  offerForm.externalUrl = item.externalUrl || ''
+  offerForm.baseId = ''
+  offerForm.relationNote = ''
+}
+
 async function saveOffering() {
   await run(async () => {
-    if (offerForm.baseId && !offerForm.relationNote.trim()) {
+    if (!editingOffering.value && offerForm.baseId && !offerForm.relationNote.trim()) {
       throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
+    }
+    if (editingOffering.value) {
+      await $fetch(`/api/v2/producer/offerings/${editingOffering.value}`, {
+        method: 'PATCH',
+        body: { ...offerForm }
+      })
+      if (offerForm.baseId) {
+        if (!offerForm.relationNote.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
+        await $fetch(`/api/v2/producer/offerings/${editingOffering.value}/bases`, {
+          method: 'POST',
+          body: { baseId: offerForm.baseId, note: offerForm.relationNote }
+        })
+      }
+      editingOffering.value = ''
+      return
     }
     const created = await $fetch<{ id: string }>('/api/v2/producer/offerings', {
       method: 'POST',
@@ -300,26 +366,63 @@ function releaseRelation(id: string) {
   return run(() => $fetch(`/api/v2/producer/relations/${id}/release`, { method: 'POST' }), '这条生产关系已解除，公开页面不再显示。')
 }
 
+function startRecordEdit(item: any) {
+  editingRecord.value = item.id
+  recordForm.offeringId = item.offeringId || ''
+  recordForm.baseId = item.baseId || ''
+  recordForm.stage = item.stage || 'growing'
+  recordForm.occurredOn = item.occurredOn || ''
+  recordForm.note = item.note || ''
+}
+
 function saveRecord() {
   return run(
-    () => $fetch('/api/v2/producer/records', { method: 'POST', body: { ...recordForm, orgId: orgId.value } }),
-    '生产记录草稿已保存。'
-  )
+    () =>
+      editingRecord.value
+        ? $fetch(`/api/v2/producer/records/${editingRecord.value}`, { method: 'PATCH', body: { ...recordForm } })
+        : $fetch('/api/v2/producer/records', { method: 'POST', body: { ...recordForm, orgId: orgId.value } }),
+    editingRecord.value ? '生产记录已保存。如果之前已公开，需要重新提交审核。' : '生产记录草稿已保存。'
+  ).then(() => {
+    editingRecord.value = ''
+  })
 }
 
 function submitRecord(id: string) {
   return run(() => $fetch(`/api/v2/producer/records/${id}/submit`, { method: 'POST' }), '生产记录已提交审核。')
 }
 
+function startSupplyEdit(item: any) {
+  editingSupply.value = item.id
+  supplyForm.offeringId = item.offeringId || ''
+  supplyForm.baseId = item.baseId || ''
+  supplyForm.stockState = item.stockState || 'in_stock'
+  supplyForm.availableUntil = item.availableUntil || ''
+  supplyForm.publicContact = item.publicContact || ''
+  supplyForm.externalUrl = item.externalUrl || ''
+  supplyForm.note = item.note || ''
+}
+
 function saveSupply() {
+  const body = { ...supplyForm, orgId: orgId.value, baseId: supplyForm.baseId || null }
   return run(
     () =>
-      $fetch('/api/v2/producer/supplies', {
-        method: 'POST',
-        body: { ...supplyForm, orgId: orgId.value, baseId: supplyForm.baseId || null }
-      }),
-    '供应草稿已保存。'
-  )
+      editingSupply.value
+        ? $fetch(`/api/v2/producer/supplies/${editingSupply.value}`, { method: 'PATCH', body })
+        : $fetch('/api/v2/producer/supplies', { method: 'POST', body }),
+    editingSupply.value ? '供应资料已保存。如果之前已公开，需要重新提交审核。' : '供应草稿已保存。'
+  ).then(() => {
+    editingSupply.value = ''
+  })
+}
+
+async function showHistory(entityType: string, entityId: string) {
+  historyFor.value = entityId
+  history.value = (await $fetch<{ items: typeof history.value }>(`/api/v2/producer/events?entityType=${entityType}&entityId=${entityId}`)).items
+}
+
+async function markInquiryRead(id: string) {
+  await $fetch(`/api/v2/producer/inquiries/${id}/read`, { method: 'POST' })
+  await load()
 }
 
 function submitSupply(id: string) {
@@ -404,6 +507,7 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <h2>快捷入口</h2>
         <p class="muted">快捷发布只建立自己的产品草稿，不会跳过审核，也不会自动关联基地。</p>
         <NuxtLink class="btn btn-primary" to="/gongzuo/wuchan">去写产品资料</NuxtLink>
+        <NuxtLink class="btn btn-ghost" to="/shoucang">账号资料和安全设置</NuxtLink>
         <NuxtLink v-if="dash?.org?.status === 'published'" class="btn btn-ghost" :to="`/zhuti/${orgId}`">查看公开主页</NuxtLink>
       </article>
     </section>
@@ -458,7 +562,7 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
 
     <section v-else-if="section === 'jidi'">
       <form v-if="approved" class="card stack" @submit.prevent="saveBase">
-        <h2>新建基地</h2>
+        <h2>{{ editingBase ? '修改基地' : '新建基地' }}</h2>
         <p class="muted">位置要由你填写并说明是谁确认的。只写名字不会生成真实坐标。精确位置默认不公开。</p>
         <label><span>名称</span><input v-model="baseForm.name" required /></label>
         <label><span>简介</span><textarea v-model="baseForm.summary" rows="3" /></label>
@@ -473,14 +577,17 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         </label>
         <label class="check"><input v-model="baseForm.locationPublic" type="checkbox" /> 允许在地图上公开这个点</label>
         <label><span>位置是谁确认的</span><textarea v-model="baseForm.locationNote" rows="2" /></label>
-        <label class="check"><input v-model="baseForm.isTest" type="checkbox" /> 这是测试基地</label>
-        <button class="btn btn-primary" type="submit">保存草稿</button>
+        <label class="check"><input v-model="baseForm.isTest" type="checkbox" /> 公开时标明这是演示基地</label>
+        <button class="btn btn-primary" type="submit">{{ editingBase ? '保存修改' : '保存草稿' }}</button>
       </form>
       <article v-for="base in dash?.bases || []" :key="base.id" class="card block">
         <h3>{{ base.name }} · {{ base.statusLabel }}</h3>
         <p class="muted">{{ base.place || '还没有填写行政区' }} · {{ base.verificationLabel }}</p>
         <p v-if="base.locationNote">{{ base.locationNote }}</p>
         <p v-if="!base.longitude" class="muted">还没有坐标。不会按名称补一个点。</p>
+        <p v-if="base.opinion" class="muted">最近审核意见：{{ base.opinion }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" @click="startBaseEdit(base)">修改</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('base', base.id)">审核记录</button>
         <button v-if="approved && base.status !== 'pending_review' && base.status !== 'published'" type="button" class="btn btn-ghost btn-sm" @click="submitBase(base.id)">提交审核</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="pickedBase = base.id">上传图片或视频</button>
         <MediaPicker v-if="pickedBase === base.id" :org-id="orgId" entity-type="base" :entity-id="base.id" />
@@ -489,7 +596,7 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
 
     <section v-else-if="section === 'wuchan'">
       <form v-if="approved" class="card stack" @submit.prevent="saveOffering">
-        <h2>在公共档案下建立自己的产品</h2>
+        <h2>{{ editingOffering ? '修改自己的产品' : '在公共档案下建立自己的产品' }}</h2>
         <label>
           <span>选择已有物产档案</span>
           <select v-model="offerForm.publicProductId" required>
@@ -516,6 +623,11 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <h3>{{ item.title }} · {{ item.statusLabel }}</h3>
         <p class="muted">公共档案：{{ item.publicProductName }} · {{ item.verificationLabel }}</p>
         <p>{{ item.description }}</p>
+        <p v-if="item.opinion" class="muted">最近审核意见：{{ item.opinion }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" @click="startOfferingEdit(item)">修改</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('offering', item.id)">审核记录</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="pickedOffering = item.id">上传图片或视频</button>
+        <MediaPicker v-if="pickedOffering === item.id" :org-id="orgId" entity-type="offering" :entity-id="item.id" />
         <button v-if="item.status !== 'pending_review' && item.status !== 'published'" type="button" class="btn btn-ghost btn-sm" @click="submitOffering(item.id)">提交审核</button>
         <div v-for="relation in item.relations || []" :key="relation.id">
           <p class="muted">基地 {{ relation.baseName }} · {{ relation.statusLabel }} · {{ relation.note }}</p>
@@ -528,7 +640,7 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
     <section v-else-if="section === 'jilu'">
       <p v-if="dash?.org && !dash.org.actualProducer" class="banner">当前主体不是实际生产者，不能写生产过程。经销和品牌信息请写在产品资料或供应里。</p>
       <form v-else-if="approved" class="card stack" @submit.prevent="saveRecord">
-        <h2>记一笔生产过程</h2>
+        <h2>{{ editingRecord ? '修改这一笔生产过程' : '记一笔生产过程' }}</h2>
         <label>
           <span>产品</span>
           <select v-model="recordForm.offeringId" required>
@@ -556,6 +668,9 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
       <article v-for="item in dash?.records || []" :key="item.id" class="card block">
         <h3>{{ item.occurredOn }} · {{ item.stageLabel }} · {{ item.statusLabel }}</h3>
         <p>{{ item.note }}</p>
+        <p v-if="item.opinion" class="muted">最近审核意见：{{ item.opinion }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" @click="startRecordEdit(item)">修改</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('record', item.id)">审核记录</button>
         <button v-if="item.status !== 'pending_review' && item.status !== 'published'" type="button" class="btn btn-ghost btn-sm" @click="submitRecord(item.id)">提交审核</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="pickedRecord = item.id">上传这一笔的照片或视频</button>
         <MediaPicker v-if="pickedRecord === item.id" :org-id="orgId" entity-type="production_record" :entity-id="item.id" />
@@ -564,13 +679,20 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
 
     <section v-else-if="section === 'gongying'">
       <form v-if="approved" class="card stack" @submit.prevent="saveSupply">
-        <h2>发布供应</h2>
+        <h2>{{ editingSupply ? '修改供应' : '发布供应' }}</h2>
         <p class="muted">这里只说明有没有货和怎么联系。没有下单、付款和物流。</p>
         <label>
           <span>产品</span>
           <select v-model="supplyForm.offeringId" required>
             <option value="">请选择</option>
             <option v-for="item in dash?.offerings || []" :key="item.id" :value="item.id">{{ item.title }}</option>
+          </select>
+        </label>
+        <label>
+          <span>基地，可留空</span>
+          <select v-model="supplyForm.baseId">
+            <option value="">不指定基地</option>
+            <option v-for="base in dash?.bases || []" :key="base.id" :value="base.id">{{ base.name }}</option>
           </select>
         </label>
         <label>
@@ -590,6 +712,9 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <h3>{{ item.stockLabel }} · {{ item.statusLabel }}</h3>
         <p>{{ item.note }}</p>
         <p class="muted">截止日期 {{ item.availableUntil || '未设置' }}</p>
+        <p v-if="item.opinion" class="muted">最近审核意见：{{ item.opinion }}</p>
+        <button type="button" class="btn btn-ghost btn-sm" @click="startSupplyEdit(item)">修改</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('supply', item.id)">审核记录</button>
         <button v-if="item.status !== 'pending_review' && item.status !== 'published'" type="button" class="btn btn-ghost btn-sm" @click="submitSupply(item.id)">提交审核</button>
         <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="setStock(item.id, 'in_stock')">改为有货</button>
         <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="setStock(item.id, 'out_of_stock')">改为无货</button>
@@ -598,13 +723,22 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
 
     <section v-else class="card block">
       <h2>收到的咨询</h2>
-      <p class="muted">留言只在站内。没有短信，对方的手机不会另外收到通知。</p>
+      <p class="muted">留言只留在站内，对方登录工作台后可以看到。</p>
       <ul>
         <li v-for="item in dash?.inquiries || []" :key="item.id">
           <strong>{{ item.fromName }}</strong>：{{ item.message }}
+          <button v-if="!item.read" type="button" class="btn btn-ghost btn-sm" @click="markInquiryRead(item.id)">标为已读</button>
         </li>
       </ul>
       <p v-if="!dash?.inquiries?.length" class="muted">还没有留言。</p>
+      <p class="muted"><NuxtLink to="/shoucang">账号资料和密码在个人中心修改。</NuxtLink></p>
+    </section>
+    <section v-if="historyFor" class="card block">
+      <h2>审核记录</h2>
+      <ul>
+        <li v-for="item in history" :key="item.id">{{ String(item.createdAt).slice(0, 16).replace('T', ' ') }} · {{ item.toLabel || item.action }} · {{ item.opinion || '没有另写意见' }}</li>
+      </ul>
+      <p v-if="!history.length" class="muted">还没有审核记录。</p>
     </section>
   </div>
 </template>

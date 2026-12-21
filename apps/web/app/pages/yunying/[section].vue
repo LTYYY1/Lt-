@@ -9,10 +9,12 @@ const section = computed(() => String(route.params.section || 'shouye'))
 const links = [
   ['shouye', '待审'],
   ['zhuti', '主体'],
-  ['jidi', '基地'],
+  ['jidi', '基地和物产'],
   ['jilu', '记录'],
   ['gongying', '供应'],
   ['neirong', '内容'],
+  ['fankui', '反馈'],
+  ['zhanghao', '账号'],
   ['tongji', '统计']
 ]
 const message = ref('')
@@ -37,6 +39,15 @@ const seasonForm = reactive({
 const homepage = ref<{ productId: string; enabled: boolean }[]>([])
 const topicSlug = ref('apple-map')
 const topicIds = ref('')
+const offerings = ref<any[]>([])
+const relations = ref<any[]>([])
+const reports = ref<any[]>([])
+const staff = ref<any[]>([])
+const staffPhone = ref('')
+const staffRole = ref('operator')
+const history = ref<any[]>([])
+const historyFor = ref('')
+const isAdmin = computed(() => !!session.value.user?.roles.includes('admin'))
 const { topics } = useNational()
 
 const statLabels = [
@@ -71,7 +82,13 @@ async function load() {
   if (section.value === 'shouye') queue.value = await $fetch('/api/v2/ops/queue')
   if (section.value === 'tongji') stats.value = await $fetch('/api/v2/ops/stats')
   if (section.value === 'zhuti') rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/orgs')).items
-  if (section.value === 'jidi') rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/bases')).items
+  if (section.value === 'jidi') {
+    rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/bases')).items
+    offerings.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/offerings')).items
+    relations.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/relations')).items
+  }
+  if (section.value === 'fankui') reports.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/reports')).items
+  if (section.value === 'zhanghao' && isAdmin.value) staff.value = (await $fetch<{ items: any[] }>('/api/v2/ops/staff')).items
   if (section.value === 'jilu') rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/records')).items
   if (section.value === 'gongying') rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/supplies')).items
   if (section.value === 'neirong') {
@@ -80,7 +97,7 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => load().catch((error) => (message.value = v2Error(error))))
 watch(section, () => load().catch((error) => (message.value = v2Error(error))))
 
 async function review(entityType: string, entityId: string, decision: string) {
@@ -103,6 +120,34 @@ async function reviewFile(fileId: string, decision: string) {
   try {
     await $fetch(`/api/v2/ops/files/${fileId}/review`, { method: 'POST', body: { decision, opinion: opinion.value } })
     message.value = '文件审核已记录。没有依据时不会标成实地实拍。'
+    await load()
+  } catch (error) {
+    message.value = v2Error(error)
+  }
+}
+
+async function showHistory(entityType: string, entityId: string) {
+  historyFor.value = entityId
+  history.value = (await $fetch<{ items: any[] }>(`/api/v2/ops/events?entityType=${entityType}&entityId=${entityId}`)).items
+}
+
+async function closeReport(id: string) {
+  message.value = ''
+  try {
+    await $fetch(`/api/v2/ops/reports/${id}/close`, { method: 'POST' })
+    message.value = '这条反馈已标为处理完。'
+    await load()
+  } catch (error) {
+    message.value = v2Error(error)
+  }
+}
+
+async function changeStaff(phone: string, role: string, action: string) {
+  message.value = ''
+  try {
+    await $fetch('/api/v2/ops/staff', { method: 'POST', body: { phone, role, action } })
+    staffPhone.value = ''
+    message.value = action === 'revoke' ? '已取消这个运营身份。' : '已授权这个账号。'
     await load()
   } catch (error) {
     message.value = v2Error(error)
@@ -191,7 +236,7 @@ useHead({ title: '运营后台 · 中国物产' })
     <nav class="subnav">
       <NuxtLink v-for="link in links" :key="link[0]" :to="`/yunying/${link[0]}`" :class="{ on: section === link[0] }">{{ link[1] }}</NuxtLink>
     </nav>
-    <label v-if="section !== 'tongji' && section !== 'neirong'" class="opinion">
+    <label v-if="section !== 'tongji' && section !== 'neirong' && section !== 'zhanghao'" class="opinion">
       <span>审核意见</span>
       <textarea v-model="opinion" rows="2" />
     </label>
@@ -234,11 +279,11 @@ useHead({ title: '运营后台 · 中国物产' })
         <button type="button" class="btn btn-primary btn-sm" @click="reviewFile(item.id, 'approve')">通过</button>
         <button type="button" class="btn btn-ghost btn-sm" @click="reviewFile(item.id, 'reject')">退回</button>
       </article>
-      <p v-if="!queue.organizations.length && !queue.bases.length && !queue.offerings.length" class="muted">当前没有待审主体、基地或产品资料。</p>
+      <p v-if="!queue.organizations.length && !queue.bases.length && !queue.offerings.length && !queue.relations.length && !queue.records.length && !queue.supplies.length && !queue.files.length" class="muted">当前没有待审核的内容。</p>
     </section>
 
     <section v-else-if="section === 'tongji' && stats">
-      <h2>当前库里的数字</h2>
+      <h2>运营统计</h2>
       <p>{{ stats.note }}</p>
       <dl class="card stats">
         <template v-for="item in statLabels" :key="item[0]">
@@ -329,16 +374,84 @@ useHead({ title: '运营后台 · 中国物产' })
       </form>
     </section>
 
+    <section v-else-if="section === 'fankui'">
+      <h2>用户反馈</h2>
+      <article v-for="item in reports" :key="item.id" class="card row">
+        <div>
+          <strong>{{ item.reason }}</strong>
+          <p class="muted">{{ item.target_kind }} · {{ item.status === 'open' ? '未处理' : '已处理' }}</p>
+          <p v-if="item.detail">{{ item.detail }}</p>
+        </div>
+        <button v-if="item.status === 'open'" type="button" class="btn btn-primary btn-sm" @click="closeReport(item.id)">标为已处理</button>
+      </article>
+      <p v-if="!reports.length" class="muted">还没有反馈。</p>
+    </section>
+
+    <section v-else-if="section === 'zhanghao'">
+      <h2>运营账号</h2>
+      <p v-if="!isAdmin" class="muted">只有管理员可以增减运营账号。</p>
+      <template v-else>
+        <article v-for="item in staff" :key="`${item.id}-${item.role}`" class="card row">
+          <div>
+            <strong>{{ item.displayName }}</strong>
+            <p class="muted">{{ item.phone }} · {{ item.roleLabel }}</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" @click="changeStaff(item.phone, item.role, 'revoke')">取消这个身份</button>
+        </article>
+        <form class="card stack" @submit.prevent="changeStaff(staffPhone, staffRole, 'grant')">
+          <h3>增加运营账号</h3>
+          <p class="muted">对方需要先自己注册。管理员可以审核，也可以管理账号。运营人员可以审核，但不能管理账号。</p>
+          <input v-model="staffPhone" required placeholder="已注册的手机号" />
+          <select v-model="staffRole">
+            <option value="operator">运营人员</option>
+            <option value="admin">管理员</option>
+          </select>
+          <button class="btn btn-primary" type="submit">授权</button>
+        </form>
+      </template>
+    </section>
+
     <section v-else>
       <article v-for="item in rows" :key="item.id" class="card row">
         <div>
           <strong>{{ item.displayName || item.name || item.title || item.stageLabel || '记录' }}</strong>
           <p class="muted">{{ item.statusLabel }} · {{ item.verificationLabel || '' }}</p>
         </div>
+        <button type="button" class="btn btn-ghost btn-sm" @click="showHistory(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id)">审核记录</button>
         <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id, 'approve_publish')">通过并公开</button>
         <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id, 'unpublish')">下架</button>
         <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id, 'reject')">退回</button>
       </article>
+      <template v-if="section === 'jidi'">
+        <h2>产品资料</h2>
+        <article v-for="item in offerings" :key="item.id" class="card row">
+          <div>
+            <strong>{{ item.title }}</strong>
+            <p class="muted">{{ item.publicProductName }} · {{ item.statusLabel }}</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('offering', item.id)">审核记录</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review('offering', item.id, 'approve_publish')">通过并公开</button>
+          <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review('offering', item.id, 'unpublish')">下架</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review('offering', item.id, 'reject')">退回</button>
+        </article>
+        <h2>基地关系</h2>
+        <article v-for="item in relations" :key="item.id" class="card row">
+          <div>
+            <strong>{{ item.title }} · {{ item.baseName }}</strong>
+            <p class="muted">{{ item.note }} · {{ item.statusLabel }}</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('relation', item.id)">审核记录</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review('relation', item.id, 'approve_publish')">确认并公开</button>
+          <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review('relation', item.id, 'unpublish')">下架</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review('relation', item.id, 'reject')">退回</button>
+        </article>
+      </template>
+    </section>
+
+    <section v-if="historyFor" class="card stack">
+      <h2>审核记录</h2>
+      <p v-for="item in history" :key="item.id">{{ String(item.createdAt).slice(0, 16).replace('T', ' ') }} · {{ item.toLabel || item.action }} · {{ item.opinion || '没有另写意见' }}</p>
+      <p v-if="!history.length" class="muted">还没有审核记录。</p>
     </section>
   </div>
 </template>

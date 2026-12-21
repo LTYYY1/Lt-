@@ -137,6 +137,26 @@ export function assertStaff(user) {
   }
 }
 
+function assertAdmin(user) {
+  assertStaff(user)
+  if (!user.roles?.includes('admin')) fail(403, '只有管理员可以管理运营账号')
+}
+
+async function withLastOpinion(db, entityType, items) {
+  const result = []
+  for (const item of items) {
+    const row = await one(
+      db,
+      `select opinion from review_events
+       where entity_type = $1 and entity_id = $2 and opinion is not null and opinion <> ''
+       order by created_at desc limit 1`,
+      [entityType, item.id]
+    )
+    result.push({ ...item, opinion: row?.opinion || '' })
+  }
+  return result
+}
+
 async function membership(db, userId, orgId) {
   return one(db, 'select * from organization_members where user_id = $1 and org_id = $2', [userId, orgId])
 }
@@ -293,7 +313,7 @@ export async function requestPhoneChallenge(db, user) {
     sent: false,
     channel: 'none',
     phoneVerified: false,
-    message: '当前环境没有短信服务，验证码没有发出。手机号仍是未验证，不会显示成已验证。'
+    message: '目前还不能用短信验证手机号。这个号码仍显示为未验证。'
   }
 }
 
@@ -1754,7 +1774,7 @@ export async function createInquiry(db, user, input) {
     `insert into inquiries (id, from_user_id, org_id, offering_id, message) values ($1,$2,$3,$4,$5)`,
     [id, user.id, org.id, input.offeringId || null, message]
   )
-  return { id, message: '留言已留给对方。没有短信或邮件服务，不会另外发送到手机。' }
+  return { id, message: '留言已留给对方。对方登录后可以在工作台看到，不会发到手机。' }
 }
 
 export async function listMyInquiries(db, user) {
@@ -2170,7 +2190,7 @@ export async function platformStats(db, actor) {
       `select count(*)::int as n from supply_listings where status = 'published' and deleted_at is null and stock_state = 'in_stock' and (available_until is null or available_until >= current_date)`
     ),
     openReports: await count(`select count(*)::int as n from feedback_reports where status = 'open'`),
-    note: '这些数字来自当前数据库里的业务记录。样例目录里的物产不会被算成入驻生产者。'
+    note: '这些数字按平台里已经登记的业务来统计。目录里的样例物产不会算成已经入驻的生产者。'
   }
 }
 
@@ -2223,6 +2243,21 @@ export async function opsList(db, actor, kind) {
     const rows = await db.query(`select * from supply_listings where deleted_at is null order by updated_at desc limit 200`)
     return rows.map((row) => supplyView(row))
   }
+  if (kind === 'offerings') {
+    const rows = await db.query(`select * from producer_offerings where deleted_at is null order by updated_at desc limit 200`)
+    return rows.map((row) => offeringPrivate(row, catalog().get(row.public_product_id)))
+  }
+  if (kind === 'relations') {
+    const rows = await db.query(
+      `select r.*, b.name as base_name, o.title
+       from offering_base_relations r
+       join bases b on b.id = r.base_id
+       join producer_offerings o on o.id = r.offering_id
+       where r.released_at is null
+       order by r.updated_at desc limit 200`
+    )
+    return rows.map((row) => ({ ...relationView(row), title: row.title, baseName: row.base_name }))
+  }
   if (kind === 'files') {
     const rows = await db.query(`select * from platform_files where deleted_at is null order by created_at desc limit 200`)
     return rows.map((row) => fileView(row, { includeReview: true }))
@@ -2265,14 +2300,14 @@ export async function producerDashboard(db, user, orgId) {
   const soonText = soon.toISOString().slice(0, 10)
   return {
     org,
-    bases,
-    offerings,
-    records,
-    supplies,
+    bases: await withLastOpinion(db, 'base', bases),
+    offerings: await withLastOpinion(db, 'offering', offerings),
+    records: await withLastOpinion(db, 'record', records),
+    supplies: await withLastOpinion(db, 'supply', supplies),
     inquiries,
     reminders: {
       phoneUnverified: !user.phoneVerified,
-      phoneNote: user.phoneVerified ? '' : '手机号还没有验证。当前没有短信服务，系统没有发送验证码。',
+      phoneNote: user.phoneVerified ? '' : '手机号还没有验证。目前还不能用短信验证。',
       rejected: [
         ...tag(offerings, '产品资料'),
         ...tag(bases.filter((item) => item.status), '基地'),
@@ -2540,4 +2575,46 @@ export async function mapBases(db) {
 export async function hasAdmin(db) {
   const row = await one(db, `select user_id from platform_roles where role = 'admin' limit 1`)
   return Boolean(row)
+}
+
+export async function listStaff(db, actor) {
+  assertAdmin(actor)
+  const rows = await db.query(
+    `select u.id, u.phone, u.display_name, r.role
+     from platform_roles r join users u on u.id = r.user_id
+     where u.deleted_at is null
+     order by r.role, u.display_name`
+  )
+  return rows.map((row) => ({
+    id: row.id,
+    phone: row.phone,
+    displayName: row.display_name,
+    role: row.role,
+    roleLabel: row.role === 'admin' ? '管理员' : '运营人员'
+  }))
+}
+
+export async function setStaffRole(db, actor, input) {
+  assertAdmin(actor)
+  const phone = normalizePhone(input.phone)
+  const role = input.role === 'admin' ? 'admin' : input.role === 'operator' ? 'operator' : ''
+  if (!role) fail(400, '请选择管理员或运营人员')
+  const user = await one(db, 'select id, display_name from users where phone = $1 and deleted_at is null', [phone])
+  if (!user) fail(404, '这个手机号还没有注册')
+  if (input.action === 'revoke') {
+    if (user.id === actor.id && role === 'admin') fail(400, '不能取消自己的管理员身份')
+    if (role === 'admin') {
+      const admins = await one(db, `select count(*)::int as n from platform_roles where role = 'admin'`)
+      if (Number(admins?.n || 0) <= 1) fail(400, '至少要保留一位管理员')
+    }
+    await db.query('delete from platform_roles where user_id = $1 and role = $2', [user.id, role])
+    await addEvent(db, { entityType: 'staff', entityId: user.id, action: 'revoke', actorId: actor.id, opinion: role })
+    return { ok: true }
+  }
+  await db.query(
+    `insert into platform_roles (user_id, role) values ($1,$2) on conflict (user_id, role) do nothing`,
+    [user.id, role]
+  )
+  await addEvent(db, { entityType: 'staff', entityId: user.id, action: 'grant', actorId: actor.id, opinion: role })
+  return { id: user.id, displayName: user.display_name, role }
 }

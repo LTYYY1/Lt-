@@ -394,6 +394,38 @@ test('changing an offering catalog link keeps its production records', async () 
   }
 })
 
+test('only an administrator can grant an operator role', async () => {
+  const ctx = await tempDb()
+  try {
+    await withBootstrapEnv(async (token) => {
+      const admin = await as(ctx.db, 'POST', '/bootstrap-admin', {
+        phone: '13700005001',
+        password: 'test-pass-1',
+        displayName: '管理员'
+      }, { bootstrapToken: token })
+      const person = await as(ctx.db, 'POST', '/auth/register', {
+        phone: '13700005002',
+        password: 'test-pass-1',
+        displayName: '运营'
+      })
+      const granted = await as(ctx.db, 'POST', '/ops/staff', {
+        phone: '13700005002',
+        role: 'operator',
+        action: 'grant'
+      }, { token: admin.token })
+      assert.equal(granted.body.role, 'operator')
+      const staff = await as(ctx.db, 'GET', '/ops/staff', {}, { token: admin.token })
+      assert.equal(staff.body.items.some((item) => item.phone === '13700005002' && item.role === 'operator'), true)
+      await assert.rejects(
+        () => as(ctx.db, 'POST', '/ops/staff', { phone: '13700005001', role: 'operator', action: 'grant' }, { token: person.token }),
+        /管理员/
+      )
+    })
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('changing the login phone requires the current password', async () => {
   const ctx = await tempDb()
   try {

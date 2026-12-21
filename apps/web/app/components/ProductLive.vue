@@ -109,7 +109,10 @@ defineExpose({ live, refresh })
         <span class="tag">{{ item.verificationLabel }}</span>
       </header>
       <p>{{ item.description || '生产者还没有写更多介绍。' }}</p>
-      <p v-if="item.varietyNote" class="muted">品种说明：{{ item.varietyNote }}</p>
+        <p v-if="item.varietyNote" class="muted">品种说明：{{ item.varietyNote }}</p>
+        <p v-if="item.externalUrl">
+          <a :href="item.externalUrl" rel="noopener noreferrer" target="_blank">去经营者提供的页面看看</a>
+        </p>
       <p class="muted">
         <NuxtLink :to="`/zhuti/${item.orgId}`">{{ item.orgName }}</NuxtLink>
         · {{ item.actualProducer ? '实际生产者' : '经营主体，不是实际生产者' }}
@@ -172,7 +175,7 @@ defineExpose({ live, refresh })
       <h3>留言或反馈</h3>
       <p v-if="!session.user" class="muted">
         <NuxtLink to="/denglu">登录</NuxtLink>
-        之后可以给公开的主体留言，也可以反馈这条资料。留言只留在站内，不会发短信。
+        之后可以给公开的主体留言，也可以反馈这条资料。留言只留在站内。
       </p>
       <form v-else class="stack" @submit.prevent="sendInquiry(inquiryOrg, inquiryOffering)">
         <label v-if="live.offerings.length > 1">

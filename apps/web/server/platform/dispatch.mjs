@@ -34,6 +34,7 @@ import {
   linkOfferingBase,
   listBases,
   listEvents,
+  listStaff,
   listHistory,
   listMyInquiries,
   listOfferings,
@@ -67,6 +68,7 @@ import {
   setRelated,
   setSave,
   setShelf,
+  setStaffRole,
   setSupplyStock,
   setTopicItems,
   submitBase,
@@ -222,6 +224,8 @@ export async function dispatch(db, req) {
       return { body: await reviewFile(db, user, { ...body, fileId: idOf(parts, 2) }) }
     }
     if (method === 'GET' && path === '/ops/events') return { body: { items: await listEvents(db, user, query.entityType, query.entityId) } }
+    if (method === 'GET' && path === '/ops/staff') return { body: { items: await listStaff(db, user) } }
+    if (method === 'POST' && path === '/ops/staff') return { body: await setStaffRole(db, user, body) }
   }
 
   fail(404, '没有这个接口')
