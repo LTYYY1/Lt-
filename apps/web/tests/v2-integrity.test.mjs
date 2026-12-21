@@ -319,6 +319,94 @@ test('database foreign keys reject mismatched producer, offering and base rows',
   }
 })
 
+test('changing an offering catalog link keeps its production records', async () => {
+  const ctx = await tempDb()
+  try {
+    await withBootstrapEnv(async (token) => {
+      const admin = await as(ctx.db, 'POST', '/bootstrap-admin', {
+        phone: '13700003001',
+        password: 'test-pass-1',
+        displayName: '运营'
+      }, { bootstrapToken: token })
+      const producer = await as(ctx.db, 'POST', '/auth/register', {
+        phone: '13700003002',
+        password: 'test-pass-1',
+        displayName: '农户'
+      })
+      const org = await as(ctx.db, 'POST', '/producer/orgs', {
+        subjectType: 'family_farm',
+        chainRoles: ['actual_producer'],
+        legalName: '【测试】改挂',
+        displayName: '【测试】改挂',
+        intro: '用来核对改挂公共物产后，已有记录跟着走。',
+        isTest: true
+      }, { token: producer.token })
+      await as(ctx.db, 'POST', `/producer/orgs/${org.body.id}/submit`, {}, { token: producer.token })
+      await publish(ctx.db, admin.token, 'organization', org.body.id)
+      const base = await as(ctx.db, 'POST', '/producer/bases', {
+        orgId: org.body.id,
+        name: '【测试】改挂基地',
+        isTest: true
+      }, { token: producer.token })
+      const offering = await as(ctx.db, 'POST', '/producer/offerings', {
+        orgId: org.body.id,
+        publicProductId: 'ln-dd-donggang-strawberry',
+        title: '【测试】先挂草莓'
+      }, { token: producer.token })
+      const record = await as(ctx.db, 'POST', '/producer/records', {
+        orgId: org.body.id,
+        baseId: base.body.id,
+        offeringId: offering.body.id,
+        stage: 'growing',
+        occurredOn: '2026-05-01',
+        note: '改挂前的记录。'
+      }, { token: producer.token })
+      const updated = await as(ctx.db, 'PATCH', `/producer/offerings/${offering.body.id}`, {
+        publicProductId: 'ln-pj-rice'
+      }, { token: producer.token })
+      assert.equal(updated.body.publicProductId, 'ln-pj-rice')
+      const row = await ctx.db.query('select public_product_id from production_records where id = $1', [record.body.id])
+      assert.equal(row[0].public_product_id, 'ln-pj-rice')
+      const moved = await as(ctx.db, 'POST', '/ops/move-offering', {
+        offeringId: offering.body.id,
+        publicProductId: 'ln-dd-donggang-strawberry',
+        note: '运营改挂回草莓，记录要跟着走。'
+      }, { token: admin.token })
+      assert.equal(moved.body.publicProductId, 'ln-dd-donggang-strawberry')
+      const afterMove = await ctx.db.query('select public_product_id from production_records where id = $1', [record.body.id])
+      assert.equal(afterMove[0].public_product_id, 'ln-dd-donggang-strawberry')
+      await assert.rejects(
+        () => ctx.db.query('update producer_offerings set public_product_id = $2 where id = $1', [offering.body.id, 'ln-pj-rice']),
+        /fk_record_offering_product|foreign key/i
+      )
+    })
+  } finally {
+    await ctx.close()
+  }
+})
+
+test('changing the login phone requires the current password', async () => {
+  const ctx = await tempDb()
+  try {
+    const user = await as(ctx.db, 'POST', '/auth/register', {
+      phone: '13700004001',
+      password: 'test-pass-1',
+      displayName: '读者'
+    })
+    await assert.rejects(
+      () => as(ctx.db, 'PATCH', '/auth/profile', { phone: '13700004002' }, { token: user.token }),
+      /当前密码/
+    )
+    const changed = await as(ctx.db, 'PATCH', '/auth/profile', {
+      phone: '13700004002',
+      currentPassword: 'test-pass-1'
+    }, { token: user.token })
+    assert.equal(changed.body.user.phone, '13700004002')
+  } finally {
+    await ctx.close()
+  }
+})
+
 test('phone still photos that use an ftyp box stay images', () => {
   const heic = Buffer.concat([
     Buffer.from([0x00, 0x00, 0x00, 0x14]),

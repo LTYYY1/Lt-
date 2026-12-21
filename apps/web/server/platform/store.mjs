@@ -915,13 +915,15 @@ export async function updateOffering(db, user, id, input) {
   const current = await offeringRowFor(db, user, id)
   const product = input.publicProductId ? requireProduct(input.publicProductId) : catalog().get(current.public_product_id)
   const next = statusAfterEdit(current.status)
+  const nextProductId = product?.id || current.public_product_id
   await tx(db, async (tdb) => {
+    await tdb.query('set constraints fk_record_offering_product deferred')
     await tdb.query(
       `update producer_offerings set public_product_id=$2, title=$3, variety_note=$4, description=$5,
         process_note=$6, external_url=$7, status=$8, updated_at=now() where id=$1`,
       [
         id,
-        product?.id || current.public_product_id,
+        nextProductId,
         textField(input.title ?? current.title, '自己的产品名称', 80, true),
         textField(input.varietyNote ?? current.variety_note, '品种说明', 300),
         textField(input.description ?? current.description, '产品介绍', 4000),
@@ -929,6 +931,11 @@ export async function updateOffering(db, user, id, input) {
         input.externalUrl !== undefined ? cleanHttpUrl(input.externalUrl) : current.external_url,
         next
       ]
+    )
+    await tdb.query(
+      `update production_records set public_product_id = $2, updated_at = now()
+       where offering_id = $1 and org_id = $3`,
+      [id, nextProductId, current.org_id]
     )
     if (next !== current.status) {
       await addEvent(tdb, {
@@ -1947,9 +1954,15 @@ export async function moveOfferingProduct(db, actor, input) {
   if (!row) fail(404, '没有这条产品资料')
   const next = statusAfterEdit(row.status)
   await tx(db, async (tdb) => {
+    await tdb.query('set constraints fk_record_offering_product deferred')
     await tdb.query(
       `update producer_offerings set public_product_id=$2, status=$3, updated_at=now() where id=$1`,
       [row.id, input.publicProductId, next]
+    )
+    await tdb.query(
+      `update production_records set public_product_id = $2, updated_at = now()
+       where offering_id = $1 and org_id = $3`,
+      [row.id, input.publicProductId, row.org_id]
     )
     await addEvent(tdb, { entityType: 'offering', entityId: row.id, action: 'move', from: row.status, to: next, actorId: actor.id, opinion: note })
   })
