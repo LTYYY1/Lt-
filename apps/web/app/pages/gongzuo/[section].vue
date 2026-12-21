@@ -233,6 +233,12 @@ watch(orgId, (next, prev) => {
   supplyForm.baseId = ''
   pickedBase.value = ''
   pickedRecord.value = ''
+  pickedOffering.value = ''
+  editingBase.value = ''
+  editingOffering.value = ''
+  editingRecord.value = ''
+  editingSupply.value = ''
+  historyFor.value = ''
 })
 
 async function run(task: () => Promise<unknown>, ok: string) {
@@ -300,8 +306,20 @@ function saveBase() {
         ? $fetch(`/api/v2/producer/bases/${editingBase.value}`, { method: 'PATCH', body })
         : $fetch('/api/v2/producer/bases', { method: 'POST', body }),
     editingBase.value ? '基地资料已保存。如果之前已公开，需要重新提交审核。' : '基地草稿已保存。只写名称不会生成坐标。'
-  ).then(() => {
+  ).then((ok) => {
+    if (!ok) return
     editingBase.value = ''
+    baseForm.name = ''
+    baseForm.summary = ''
+    baseForm.provinceName = ''
+    baseForm.cityName = ''
+    baseForm.countyName = ''
+    baseForm.longitude = ''
+    baseForm.latitude = ''
+    baseForm.coordinateSystem = ''
+    baseForm.locationPublic = false
+    baseForm.locationNote = ''
+    baseForm.isTest = false
   })
 }
 
@@ -330,13 +348,6 @@ async function saveOffering() {
         method: 'PATCH',
         body: { ...offerForm }
       })
-      if (offerForm.baseId) {
-        if (!offerForm.relationNote.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
-        await $fetch(`/api/v2/producer/offerings/${editingOffering.value}/bases`, {
-          method: 'POST',
-          body: { baseId: offerForm.baseId, note: offerForm.relationNote }
-        })
-      }
       editingOffering.value = ''
       return
     }
@@ -382,8 +393,14 @@ function saveRecord() {
         ? $fetch(`/api/v2/producer/records/${editingRecord.value}`, { method: 'PATCH', body: { ...recordForm } })
         : $fetch('/api/v2/producer/records', { method: 'POST', body: { ...recordForm, orgId: orgId.value } }),
     editingRecord.value ? '生产记录已保存。如果之前已公开，需要重新提交审核。' : '生产记录草稿已保存。'
-  ).then(() => {
+  ).then((ok) => {
+    if (!ok) return
     editingRecord.value = ''
+    recordForm.offeringId = ''
+    recordForm.baseId = ''
+    recordForm.stage = 'growing'
+    recordForm.occurredOn = ''
+    recordForm.note = ''
   })
 }
 
@@ -410,8 +427,16 @@ function saveSupply() {
         ? $fetch(`/api/v2/producer/supplies/${editingSupply.value}`, { method: 'PATCH', body })
         : $fetch('/api/v2/producer/supplies', { method: 'POST', body }),
     editingSupply.value ? '供应资料已保存。如果之前已公开，需要重新提交审核。' : '供应草稿已保存。'
-  ).then(() => {
+  ).then((ok) => {
+    if (!ok) return
     editingSupply.value = ''
+    supplyForm.offeringId = ''
+    supplyForm.baseId = ''
+    supplyForm.stockState = 'in_stock'
+    supplyForm.availableUntil = ''
+    supplyForm.publicContact = ''
+    supplyForm.externalUrl = ''
+    supplyForm.note = ''
   })
 }
 

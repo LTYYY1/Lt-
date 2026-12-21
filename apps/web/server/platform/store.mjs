@@ -148,7 +148,7 @@ async function withLastOpinion(db, entityType, items) {
     const row = await one(
       db,
       `select opinion from review_events
-       where entity_type = $1 and entity_id = $2 and opinion is not null and opinion <> ''
+       where entity_type = $1 and entity_id = $2 and action = 'reject' and opinion is not null and opinion <> ''
        order by created_at desc limit 1`,
       [entityType, item.id]
     )
@@ -676,7 +676,7 @@ export async function updateBase(db, user, id, input) {
     await tdb.query(
       `update bases set name=$2, summary=$3, intro=$4, province_adcode=$5, city_adcode=$6, county_adcode=$7,
         province_name=$8, city_name=$9, county_name=$10, location_label=$11, longitude=$12, latitude=$13,
-        coordinate_system=$14, location_public=$15, location_note=$16, status=$17, updated_at=now() where id=$1`,
+        coordinate_system=$14, location_public=$15, location_note=$16, status=$17, is_test=$18, updated_at=now() where id=$1`,
       [
         id,
         textField(input.name ?? current.name, '基地名称', 80, true),
@@ -694,7 +694,8 @@ export async function updateBase(db, user, id, input) {
         coords.coordinateSystem,
         coords.locationPublic,
         textField(input.locationNote ?? current.location_note, '位置说明', 500),
-        next
+        next,
+        input.isTest === undefined ? current.is_test : Boolean(input.isTest)
       ]
     )
     if (next !== current.status) {
@@ -1174,14 +1175,20 @@ export async function getRecord(db, user, id) {
 
 export async function updateRecord(db, user, id, input) {
   const current = await recordFor(db, user, id)
+  const offeringId = input.offeringId || current.offering_id
+  const baseId = input.baseId || current.base_id
+  const offering = await offeringRowFor(db, user, offeringId)
+  if (offering.org_id !== current.org_id) fail(404, '没有找到你能操作的这项资料')
+  await assertBaseAccess(db, user, baseId)
+  await assertOrgOwnsBase(db, current.org_id, baseId)
   const stage = input.stage || current.stage
   if (!STAGES.includes(stage)) fail(400, '请选择生产环节')
   const occurred = input.occurredOn || dayString(current.occurred_on)
   const next = statusAfterEdit(current.status)
   await tx(db, async (tdb) => {
     await tdb.query(
-      `update production_records set stage=$2, occurred_on=$3, note=$4, status=$5, updated_at=now() where id=$1`,
-      [id, stage, occurred, textField(input.note ?? current.note, '记录', 4000), next]
+      `update production_records set offering_id=$2, base_id=$3, public_product_id=$4, stage=$5, occurred_on=$6, note=$7, status=$8, updated_at=now() where id=$1`,
+      [id, offering.id, baseId, offering.public_product_id, stage, occurred, textField(input.note ?? current.note, '记录', 4000), next]
     )
     if (next !== current.status) {
       await addEvent(tdb, { entityType: 'record', entityId: id, action: 'edit', from: current.status, to: next, actorId: user.id })
@@ -1298,13 +1305,28 @@ export async function getSupply(db, user, id) {
 
 export async function updateSupply(db, user, id, input) {
   const current = await supplyFor(db, user, id)
+  const offeringId = input.offeringId || current.offering_id
+  const offering = await offeringRowFor(db, user, offeringId)
+  if (offering.org_id !== current.org_id) fail(404, '没有找到你能操作的这项资料')
+  const baseId = input.baseId === undefined ? current.base_id : input.baseId || null
+  if (baseId) {
+    await assertBaseAccess(db, user, baseId)
+    await assertOrgOwnsBase(db, current.org_id, baseId)
+  }
+  const stock = input.stockState || current.stock_state
+  if (stock !== 'in_stock' && stock !== 'out_of_stock') fail(400, '请选择有货或无货')
   const next = statusAfterEdit(current.status)
   await tx(db, async (tdb) => {
     await tdb.query(
-      `update supply_listings set quantity_note=$2, public_contact=$3, external_url=$4, note=$5, status=$6, updated_at=now()
+      `update supply_listings set offering_id=$2, base_id=$3, stock_state=$4, available_until=$5,
+        quantity_note=$6, public_contact=$7, external_url=$8, note=$9, status=$10, updated_at=now()
        where id=$1`,
       [
         id,
+        offering.id,
+        baseId,
+        stock,
+        input.availableUntil !== undefined ? dateOrNull(input.availableUntil) : current.available_until,
         textField(input.quantityNote ?? current.quantity_note, '数量说明', 200),
         textField(input.publicContact ?? current.public_contact, '公开联系方式', 80),
         input.externalUrl !== undefined ? cleanHttpUrl(input.externalUrl) : current.external_url,
