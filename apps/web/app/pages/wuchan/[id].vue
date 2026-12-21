@@ -413,7 +413,7 @@ useHead({
         </section>
       </aside>
     </div>
-    <ProductLive :product-id="product.id" :product-name="product.name" />
+    <ProductLive :key="product.id" :product-id="product.id" :product-name="product.name" />
   </div>
 </template>
 

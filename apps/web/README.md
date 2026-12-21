@@ -45,7 +45,7 @@ pnpm dev
 
 ## V2 · 账号、生产者工作台、运营后台
 
-说明：[`docs/v2-platform.md`](./docs/v2-platform.md)。迁移：`migrations/003_v2_platform.sql`。
+说明：[`docs/v2-platform.md`](./docs/v2-platform.md)。迁移：`migrations/003_v2_platform.sql`、`004_v2_integrity.sql`、`005_offering_product_retarget.sql`。
 
 本地没有 `DATABASE_URL` 时，业务表在 `.data/pglite`，新上传的图片和视频在 `.data/media`，不写入数据库大字段。这不是生产库。没有短信服务，手机号不会被标成已验证。
 

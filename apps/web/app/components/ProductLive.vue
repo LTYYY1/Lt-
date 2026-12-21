@@ -22,11 +22,19 @@ function propsLiveFirst(data) {
 }
 
 watch(
-  () => live.value?.offerings,
-  (items) => {
-    if (!inquiryTarget.value && items?.length) inquiryTarget.value = items[0].id
+  () => [props.productId, live.value?.offerings] as const,
+  ([, items]) => {
+    const ids = (items || []).map((item) => item.id)
+    if (!ids.includes(inquiryTarget.value)) inquiryTarget.value = ids[0] || ''
   },
   { immediate: true }
+)
+watch(
+  () => props.productId,
+  () => {
+    inquiry.value = ''
+    message.value = ''
+  }
 )
 const reportReason = ref('资料不符')
 const reportDetail = ref('')

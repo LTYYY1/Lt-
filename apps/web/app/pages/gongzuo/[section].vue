@@ -157,7 +157,17 @@ async function load() {
 }
 
 onMounted(load)
-watch(section, load)
+watch([section, orgId], load)
+watch(orgId, (next, prev) => {
+  if (!prev || next === prev) return
+  offerForm.baseId = ''
+  recordForm.offeringId = ''
+  recordForm.baseId = ''
+  supplyForm.offeringId = ''
+  supplyForm.baseId = ''
+  pickedBase.value = ''
+  pickedRecord.value = ''
+})
 
 async function run(task: () => Promise<unknown>, ok: string) {
   message.value = ''
@@ -211,12 +221,14 @@ function submitBase(id: string) {
 
 async function saveOffering() {
   await run(async () => {
+    if (offerForm.baseId && !offerForm.relationNote.trim()) {
+      throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
+    }
     const created = await $fetch<{ id: string }>('/api/v2/producer/offerings', {
       method: 'POST',
       body: { ...offerForm, orgId: orgId.value }
     })
     if (offerForm.baseId) {
-      if (!offerForm.relationNote.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
       await $fetch(`/api/v2/producer/offerings/${created.id}/bases`, {
         method: 'POST',
         body: { baseId: offerForm.baseId, note: offerForm.relationNote }
@@ -300,7 +312,12 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
     <p class="eyebrow">生产者工作台</p>
     <h1>{{ titles[section] || '工作台' }}</h1>
     <nav class="subnav" aria-label="工作台">
-      <NuxtLink v-for="link in links" :key="link[0]" :to="`/gongzuo/${link[0]}`" :class="{ on: section === link[0] }">
+      <NuxtLink
+        v-for="link in links"
+        :key="link[0]"
+        :to="{ path: `/gongzuo/${link[0]}`, query: orgId ? { org: orgId } : {} }"
+        :class="{ on: section === link[0] }"
+      >
         {{ link[1] }}
       </NuxtLink>
     </nav>
