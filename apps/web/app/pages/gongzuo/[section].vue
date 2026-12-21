@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { v2Error, useSession } from '../../composables/useSession'
 
-definePageMeta({ layout: 'workbench' })
+definePageMeta({ layout: 'workbench', key: 'gongzuo' })
 
 const route = useRoute()
 const { session, refresh } = useSession()
@@ -63,7 +63,7 @@ const stages = [
 const message = ref('')
 const dash = ref<any>(null)
 const catalog = ref<{ id: string; name: string; provinceName: string; cityName: string }[]>([])
-const orgForm = reactive({
+const orgForm = useState('gongzuo-org-form', () => ({
   subjectType: 'family_farm',
   chainRoles: ['actual_producer'] as string[],
   legalName: '',
@@ -78,7 +78,7 @@ const orgForm = reactive({
   privatePhone: '',
   publicContact: '',
   isTest: false
-})
+}))
 const baseForm = reactive({
   name: '',
   summary: '',
@@ -127,44 +127,43 @@ const formOrgId = ref('')
 let loadSeq = 0
 
 function clearOrgForm() {
-  orgForm.subjectType = 'family_farm'
-  orgForm.chainRoles = ['actual_producer']
-  orgForm.legalName = ''
-  orgForm.displayName = ''
-  orgForm.intro = ''
-  orgForm.provinceName = ''
-  orgForm.cityName = ''
-  orgForm.countyName = ''
-  orgForm.provinceAdcode = ''
-  orgForm.cityAdcode = ''
-  orgForm.countyAdcode = ''
-  orgForm.privatePhone = ''
-  orgForm.publicContact = ''
-  orgForm.isTest = false
+  orgForm.value.subjectType = 'family_farm'
+  orgForm.value.chainRoles = ['actual_producer']
+  orgForm.value.legalName = ''
+  orgForm.value.displayName = ''
+  orgForm.value.intro = ''
+  orgForm.value.provinceName = ''
+  orgForm.value.cityName = ''
+  orgForm.value.countyName = ''
+  orgForm.value.provinceAdcode = ''
+  orgForm.value.cityAdcode = ''
+  orgForm.value.countyAdcode = ''
+  orgForm.value.privatePhone = ''
+  orgForm.value.publicContact = ''
+  orgForm.value.isTest = false
   formOrgId.value = ''
 }
 
 function fillOrgForm(org: any) {
-  orgForm.subjectType = org.subjectType
-  orgForm.chainRoles = [...(org.chainRoles || [])]
-  orgForm.legalName = org.legalName || ''
-  orgForm.displayName = org.displayName || ''
-  orgForm.intro = org.intro || ''
-  orgForm.provinceName = org.provinceName || ''
-  orgForm.cityName = org.cityName || ''
-  orgForm.countyName = org.countyName || ''
-  orgForm.provinceAdcode = org.provinceAdcode || ''
-  orgForm.cityAdcode = org.cityAdcode || ''
-  orgForm.countyAdcode = org.countyAdcode || ''
-  orgForm.privatePhone = org.privatePhone || ''
-  orgForm.publicContact = org.publicContact || ''
-  orgForm.isTest = !!org.isTest
+  orgForm.value.subjectType = org.subjectType
+  orgForm.value.chainRoles = [...(org.chainRoles || [])]
+  orgForm.value.legalName = org.legalName || ''
+  orgForm.value.displayName = org.displayName || ''
+  orgForm.value.intro = org.intro || ''
+  orgForm.value.provinceName = org.provinceName || ''
+  orgForm.value.cityName = org.cityName || ''
+  orgForm.value.countyName = org.countyName || ''
+  orgForm.value.provinceAdcode = org.provinceAdcode || ''
+  orgForm.value.cityAdcode = org.cityAdcode || ''
+  orgForm.value.countyAdcode = org.countyAdcode || ''
+  orgForm.value.privatePhone = org.privatePhone || ''
+  orgForm.value.publicContact = org.publicContact || ''
+  orgForm.value.isTest = !!org.isTest
   formOrgId.value = org.id
 }
 
 async function load() {
   const seq = ++loadSeq
-  const requestedOrg = orgId.value
   message.value = ''
   await refresh()
   if (seq !== loadSeq) return
@@ -176,22 +175,31 @@ async function load() {
     catalog.value = (await $fetch<{ products: typeof catalog.value }>('/api/v2/catalog').catch(() => ({ products: [] }))).products
     if (seq !== loadSeq) return
   }
+  const requestedOrg = orgId.value
   if (!requestedOrg) {
     dash.value = null
-    clearOrgForm()
     return
   }
   const nextDash = await $fetch(`/api/v2/producer/dashboard?orgId=${requestedOrg}`).catch(() => null)
   if (seq !== loadSeq || orgId.value !== requestedOrg) return
-  dash.value = nextDash
-  if (nextDash?.org?.id === requestedOrg) fillOrgForm(nextDash.org)
-  else {
-    clearOrgForm()
-    message.value = '这个主体的资料没有读出来，请重新选择后再改。'
+  if (nextDash?.org?.id === requestedOrg) {
+    dash.value = nextDash
+    fillOrgForm(nextDash.org)
+    return
   }
+  if (formOrgId.value === requestedOrg) {
+    message.value = '这个主体的资料没有重新读出来，页面上仍是刚才的内容。'
+    return
+  }
+  dash.value = null
+  clearOrgForm()
+  message.value = '这个主体的资料没有读出来，请重新选择后再改。'
 }
 
 onMounted(load)
+watch(() => session.value.user?.id || '', (next, prev) => {
+  if (prev && next !== prev) clearOrgForm()
+})
 watch([section, orgId], load)
 watch(orgId, (next, prev) => {
   if (!prev || next === prev) return
@@ -210,26 +218,29 @@ async function run(task: () => Promise<unknown>, ok: string) {
   message.value = ''
   try {
     await task()
-    message.value = ok
     await load()
+    if (!message.value) message.value = ok
   } catch (error) {
     message.value = v2Error(error)
   }
 }
 
 function toggleRole(role: string) {
-  orgForm.chainRoles = orgForm.chainRoles.includes(role)
-    ? orgForm.chainRoles.filter((item) => item !== role)
-    : [...orgForm.chainRoles, role]
+  orgForm.value.chainRoles = orgForm.value.chainRoles.includes(role)
+    ? orgForm.value.chainRoles.filter((item) => item !== role)
+    : [...orgForm.value.chainRoles, role]
 }
 
 function saveOrg() {
-  const body = { ...orgForm }
+  const body = { ...orgForm.value, chainRoles: [...orgForm.value.chainRoles] }
   return run(async () => {
     if (orgId.value) {
       if (formOrgId.value !== orgId.value) throw new Error('当前主体的资料还没读出来，不能保存。')
       await $fetch(`/api/v2/producer/orgs/${orgId.value}`, { method: 'PATCH', body })
-    } else await $fetch('/api/v2/producer/orgs', { method: 'POST', body })
+    } else {
+      await $fetch('/api/v2/producer/orgs', { method: 'POST', body })
+      clearOrgForm()
+    }
   }, orgId.value ? '主体资料已保存。如果之前已公开，需要重新提交审核。' : '主体草稿已建立。')
 }
 
