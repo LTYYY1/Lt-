@@ -113,7 +113,12 @@ const supplyForm = reactive({
   externalUrl: '',
   note: ''
 })
-const linkForm = reactive({ baseId: '', note: '' })
+const linkForms = reactive<Record<string, { baseId: string; note: string }>>({})
+
+function linkDraft(offeringId: string) {
+  if (!linkForms[offeringId]) linkForms[offeringId] = { baseId: '', note: '' }
+  return linkForms[offeringId]
+}
 const memberPhone = ref('')
 const memberRole = ref('submitter')
 const pickedBase = ref('')
@@ -254,8 +259,7 @@ function clearItemForms() {
   supplyForm.publicContact = ''
   supplyForm.externalUrl = ''
   supplyForm.note = ''
-  linkForm.baseId = ''
-  linkForm.note = ''
+  for (const key of Object.keys(linkForms)) delete linkForms[key]
 }
 
 watch(orgId, (next, prev) => {
@@ -401,14 +405,15 @@ function submitOffering(id: string) {
 }
 
 function linkBase(offeringId: string) {
+  const draft = linkDraft(offeringId)
   return run(async () => {
-    if (!linkForm.baseId || !linkForm.note.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
+    if (!draft.baseId || !draft.note.trim()) throw new Error('选了基地，就要写明为什么这座基地生产这项物产。')
     await $fetch(`/api/v2/producer/offerings/${offeringId}/bases`, {
       method: 'POST',
-      body: { baseId: linkForm.baseId, note: linkForm.note }
+      body: { baseId: draft.baseId, note: draft.note }
     })
-    linkForm.baseId = ''
-    linkForm.note = ''
+    draft.baseId = ''
+    draft.note = ''
   }, '基地关系已保存。确认后才会公开。')
 }
 
@@ -708,12 +713,12 @@ useHead({ title: () => `${titles[section.value] || '工作台'} · 中国物产`
         <form v-if="approved" class="stack" @submit.prevent="linkBase(item.id)">
           <label>
             <span>再关联一座基地</span>
-            <select v-model="linkForm.baseId">
+            <select v-model="linkDraft(item.id).baseId">
               <option value="">选择基地</option>
               <option v-for="base in dash?.bases || []" :key="base.id" :value="base.id">{{ base.name }}</option>
             </select>
           </label>
-          <label><span>生产关系依据</span><textarea v-model="linkForm.note" rows="2" placeholder="为什么这座基地生产这项物产" /></label>
+          <label><span>生产关系依据</span><textarea v-model="linkDraft(item.id).note" rows="2" placeholder="为什么这座基地生产这项物产" /></label>
           <button class="btn btn-ghost btn-sm" type="submit">保存基地关系</button>
         </form>
       </article>
