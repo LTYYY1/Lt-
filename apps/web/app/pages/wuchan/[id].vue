@@ -365,7 +365,6 @@ useHead({
         <section class="panel card">
           <h3>资料说明</h3>
           <p class="source-line">
-            <span class="tag tag-sample">{{ SOURCE_TYPE_CONSUMER_LABELS[product.sourceType] }}</span>
             <span class="muted">{{ product.sourceNote || '来源说明待补充。' }}</span>
           </p>
           <ul v-if="product.sources.length" class="list sources">

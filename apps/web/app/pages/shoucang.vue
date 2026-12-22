@@ -82,7 +82,7 @@ async function savePhone() {
     nextPhone.value = ''
     phonePassword.value = ''
     await refresh()
-    message.value = '登录手机号已更换。新号码还没有验证。'
+    message.value = '登录手机号已更换。当前没有短信服务，新号码同样不能验证。'
   } catch (error) {
     message.value = v2Error(error)
   }
@@ -134,7 +134,7 @@ useHead({ title: '我的 · 中国物产' })
     <h1>个人中心</h1>
     <p v-if="session.user" class="soft lead">
       {{ session.user.displayName }}，收藏、关注和浏览记录记在这个账号里。
-      <template v-if="!session.user.phoneVerified">手机号还没有验证。</template>
+      <template v-if="!session.user.phoneVerified">当前没有接入短信，手机号还不能验证，不影响登录。</template>
     </p>
     <p v-else class="soft lead">
       登录之后，收藏和关注会记在账号里，换一台设备也能看到。还没登录时，它们只留在这台浏览器。
@@ -153,8 +153,11 @@ useHead({ title: '我的 · 中国物产' })
 
     <section v-if="session.user" class="card block">
       <h2>资料与安全</h2>
-      <p class="muted">手机号 {{ session.user.phone }}。{{ session.user.phoneVerified ? '已验证。' : '还没有验证。' }}</p>
-      <button type="button" class="btn btn-ghost btn-sm" @click="askPhone">查看手机验证说明</button>
+      <p class="muted">
+        手机号 {{ session.user.phone }}。
+        {{ session.user.phoneVerified ? '已验证。' : '还没有验证。平台没有接入短信，不会把未验证号码标成已验证。' }}
+      </p>
+      <button type="button" class="btn btn-ghost btn-sm" @click="askPhone">查看为什么还不能验证</button>
       <form class="stack" @submit.prevent="saveProfile">
         <label>
           <span>称呼</span>

@@ -1,4 +1,8 @@
+import { amapScriptUrl, mapFallbackMessage } from '../services/map/amapFallback.mjs'
+
 export type AmapLoadState = 'idle' | 'loading' | 'ready' | 'missing-key' | 'error'
+
+const AMAP_LOAD_TIMEOUT_MS = 12000
 
 declare global {
   interface Window {
@@ -47,8 +51,7 @@ export function useAmapLoader() {
 
     if (!key) {
       state.value = 'missing-key'
-      errorMessage.value =
-        '未配置高德地图 Key。请在本地 `.env` 设置 `AMAP_WEB_KEY` 或 `NUXT_PUBLIC_AMAP_KEY`（见 `.env.example`），重启 `pnpm run dev`。Cursor 发布请绑定密钥 `AMAP_WEB_KEY`。'
+      errorMessage.value = mapFallbackMessage('missing-key')
       return null
     }
 
@@ -57,45 +60,53 @@ export function useAmapLoader() {
       return window.AMap
     }
 
-    if (window.__amapLoaderPromise) {
-      try {
-        const AMap = await window.__amapLoaderPromise
-        state.value = 'ready'
-        return AMap
-      } catch (err) {
-        state.value = 'error'
-        errorMessage.value = err instanceof Error ? err.message : '高德地图脚本加载失败'
-        return null
-      }
+    if (!window.__amapLoaderPromise) {
+      window.__amapLoaderPromise = loadAmapScript(key, mapConfig.amapSecurityCode)
     }
-
-    if (mapConfig.amapSecurityCode) {
-      window._AMapSecurityConfig = { securityJsCode: mapConfig.amapSecurityCode }
-    }
-
-    window.__amapLoaderPromise = new Promise((resolve, reject) => {
-      const script = document.createElement('script')
-      script.async = true
-      script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}`
-      script.onload = () => {
-        if (window.AMap) resolve(window.AMap)
-        else reject(new Error('AMap 全局对象未就绪'))
-      }
-      script.onerror = () => reject(new Error('无法加载 webapi.amap.com 脚本（网络或 Key 无效）'))
-      document.head.appendChild(script)
-    })
 
     try {
       const AMap = await window.__amapLoaderPromise
       state.value = 'ready'
       return AMap
-    } catch (err) {
+    } catch {
       state.value = 'error'
-      errorMessage.value = err instanceof Error ? err.message : '高德地图脚本加载失败'
+      errorMessage.value = mapFallbackMessage('error')
       window.__amapLoaderPromise = undefined
       return null
     }
   }
 
   return { state, errorMessage, resolvedKey, loadAmap }
+}
+
+function loadAmapScript(key: string, securityCode: string) {
+  if (securityCode) {
+    window._AMapSecurityConfig = { securityJsCode: securityCode }
+  }
+  const callbackName = `__zwfAmap_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+  return new Promise<any>((resolve, reject) => {
+    let settled = false
+    const timer = window.setTimeout(() => finish(new Error('timeout')), AMAP_LOAD_TIMEOUT_MS)
+    function finish(err?: Error, value?: any) {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      try {
+        delete window[callbackName as keyof Window]
+      } catch {
+        /* ignore */
+      }
+      if (err) reject(err)
+      else resolve(value)
+    }
+    ;(window as Window & Record<string, unknown>)[callbackName] = () => {
+      if (window.AMap) finish(undefined, window.AMap)
+      else finish(new Error('not-ready'))
+    }
+    const script = document.createElement('script')
+    script.async = true
+    script.src = amapScriptUrl(key, callbackName)
+    script.onerror = () => finish(new Error('network'))
+    document.head.appendChild(script)
+  })
 }

@@ -113,8 +113,7 @@ export async function fetchOfficialDistrict(opts: {
     return {
       ok: false,
       code: 'missing-service-key',
-      message:
-        '缺少 Web 服务 Key（AMAP_WEB_SERVICE_KEY）。底图 JS Key 不能代替区划查询；请在 Cursor Secrets 或本地 gitignored `.env` 配置。'
+      message: '还没有配置地图区划服务，暂时不能按边界放大到市、县。'
     }
   }
 

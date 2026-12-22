@@ -80,7 +80,7 @@ const searchGroups = computed(() => {
     { label: '生产者', items: data.producers || [] },
     { label: '经营主体', items: data.businesses || [] },
     { label: '专题', items: data.topics || [] }
-  ]
+  ].filter((group) => group.items.length)
 })
 
 useHead({ title: '发现物产 · 中国物产' })
