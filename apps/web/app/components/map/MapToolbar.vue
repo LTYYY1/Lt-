@@ -114,4 +114,11 @@ const localQuery = computed({
   padding: 0.45rem 0.95rem;
   font-size: 0.88rem;
 }
+@media(max-width:650px){
+  .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .search,.search input{min-width:0}
+  .filters{grid-row:2;grid-column:1/-1;flex-wrap:nowrap;overflow-x:auto}
+  .chip{flex:none;padding:6px 10px;min-height:40px}
+  .btn-sm{padding:6px 12px}
+}
 </style>

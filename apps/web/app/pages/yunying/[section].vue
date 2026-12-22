@@ -7,21 +7,37 @@ const route = useRoute()
 const { session, refresh } = useSession()
 const section = computed(() => String(route.params.section || 'shouye'))
 const links = [
-  ['shouye', '待审'],
+  ['shouye', '审核中心'],
+  ['dangan','物产档案'],
   ['zhuti', '主体'],
   ['jidi', '基地和物产'],
   ['jilu', '记录'],
   ['gongying', '供应'],
-  ['neirong', '内容'],
+  ['neirong', '首页与专题'],
   ['fankui', '反馈'],
   ['zhanghao', '账号'],
-  ['tongji', '统计']
+  ['tongji', '运营概览']
 ]
 const message = ref('')
 const queue = ref<any>(null)
 const stats = ref<any>(null)
 const rows = ref<any[]>([])
-const opinion = ref('请补充依据后再提交。')
+const opinion = ref('')
+const categories = { organizations:'入驻', bases:'基地', offerings:'产品', relations:'生产关系', regionLinks:'产区关联', records:'日记', supplies:'供应', files:'影像' }
+const category = ref('')
+const keyword = ref('')
+const total = computed(() => Object.keys(categories).reduce((n,k) => n + (queue.value?.[k]?.length || 0), 0))
+const filtered = computed(() => Object.fromEntries(Object.keys(categories).map(k => [k,
+  category.value && category.value !== k ? [] : (queue.value?.[k] || []).filter((r:any) =>
+    [r.display_name,r.source_name,r.intro,r.summary,r.description,r.name,r.title,r.base_name,r.region_name,r.orgName,r.offeringTitle,r.baseName,r.note,r.caption,r.stageLabel,r.occurredOn].join(' ').toLowerCase().includes(keyword.value.trim().toLowerCase()))
+])))
+const resultCount = computed(() => Object.values(filtered.value).reduce((n,a) => n+a.length,0))
+const panel = ref<HTMLDialogElement>()
+const sending = ref(false)
+const issue = ref('')
+const action = reactive({ entityType:'',entityId:'',decision:'',title:'' })
+const needsReason = computed(() => ['verify','reject','unpublish'].includes(action.decision))
+const verb = computed(() => action.decision === 'verify' ? '确认核验依据' : action.decision === 'reject' ? '退回' : action.decision === 'unpublish' ? '下架' : action.decision === 'approve' ? '通过影像审核' : '通过并公开')
 const catalog = ref<{ id: string; name: string }[]>([])
 const shelfForm = reactive({ productId: '', shelf: 'off', note: '' })
 const aliasForm = reactive({ productId: '', alias: '' })
@@ -50,6 +66,8 @@ const historyFor = ref('')
 const isAdmin = computed(() => !!session.value.user?.roles.includes('admin'))
 const { topics } = useNational()
 
+const kindNames:Record<string,string>={catalog:'物产档案',organization:'入驻',base:'基地',offering:'产品',record:'生产日记',relation:'基地关系',supply:'供应',file:'影像'}
+const actionNames:Record<string,string>={create:'新增',edit:'修改',draft:'草稿',pending_review:'提交审核',published:'公开',unpublished:'下架',rejected:'退回',approved:'审核通过'}
 const statLabels = [
   ['users', '注册用户'],
   ['organizations', '主体'],
@@ -80,7 +98,7 @@ async function load() {
     catalog.value = (await $fetch<{ products: { id: string; name: string }[] }>('/api/v2/catalog')).products
   }
   if (section.value === 'shouye') queue.value = await $fetch('/api/v2/ops/queue')
-  if (section.value === 'tongji') stats.value = await $fetch('/api/v2/ops/stats')
+  if (section.value === 'tongji' || section.value === 'shouye') stats.value = await $fetch('/api/v2/ops/stats')
   if (section.value === 'zhuti') rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/orgs')).items
   if (section.value === 'jidi') {
     rows.value = (await $fetch<{ items: any[] }>('/api/v2/ops/list/bases')).items
@@ -100,30 +118,26 @@ async function load() {
 onMounted(() => load().catch((error) => (message.value = v2Error(error))))
 watch(section, () => load().catch((error) => (message.value = v2Error(error))))
 
-async function review(entityType: string, entityId: string, decision: string) {
-  if (decision === 'unpublish' && !window.confirm('下架后，消费者页面不再把它当作公开内容。确定下架？')) return
-  message.value = ''
-  try {
-    await $fetch('/api/v2/ops/review', {
-      method: 'POST',
-      body: { entityType, entityId, decision, opinion: opinion.value }
-    })
-    message.value = decision === 'reject' ? '已退回，并留下意见。' : decision === 'unpublish' ? '已下架。' : '已处理。审核通过不等于实地核验。'
-    await load()
-  } catch (error) {
-    message.value = v2Error(error)
-  }
+function review(entityType:string, item:any, decision:string) {
+  Object.assign(action,{entityType,entityId:item.id,decision,title:
+    [item.orgName || item.source_name, item.display_name || item.displayName || item.title || item.name || item.offeringTitle || item.caption || item.region_name, item.base_name, item.occurredOn].filter(Boolean).join(' · ') || item.note || item.id})
+  opinion.value = issue.value = ''
+  panel.value?.showModal()
 }
-
-async function reviewFile(fileId: string, decision: string) {
-  message.value = ''
+async function confirmReview() {
+  if (sending.value || (needsReason.value && !opinion.value.trim())) return
+  const {entityType,entityId,decision} = action
+  sending.value = true
   try {
-    await $fetch(`/api/v2/ops/files/${fileId}/review`, { method: 'POST', body: { decision, opinion: opinion.value } })
-    message.value = '文件审核已记录。没有依据时不会标成实地实拍。'
-    await load()
-  } catch (error) {
-    message.value = v2Error(error)
-  }
+    const file = entityType === 'file'
+    await $fetch(file ? '/api/v2/ops/files/'+entityId+'/review' : decision==='verify'?'/api/v2/ops/field-verify':'/api/v2/ops/review', {
+      method:'POST', body:{...(file ? {} : {entityType,entityId}),decision,opinion:opinion.value.trim()}
+    })
+    panel.value?.close()
+    message.value = action.title + ' · 已' + verb.value
+    await load().catch(() => { message.value += '。列表刷新失败，请重新加载。' })
+  } catch(error) { issue.value = v2Error(error) }
+  finally { sending.value = false }
 }
 
 async function showHistory(entityType: string, entityId: string) {
@@ -231,40 +245,67 @@ useHead({ title: '运营后台 · 中国物产' })
 
 <template>
   <div class="container page">
-    <p class="eyebrow">运营后台</p>
-    <h1>内容与审核</h1>
+    <header class="cover"><p>中国物产　/　运营中心</p><h1>{{ section==='shouye' ? '待审事项' : links.find(l=>l[0]===section)?.[1] }}</h1></header>
     <nav class="subnav">
       <NuxtLink v-for="link in links" :key="link[0]" :to="`/yunying/${link[0]}`" :class="{ on: section === link[0] }">{{ link[1] }}</NuxtLink>
     </nav>
-    <label v-if="section !== 'tongji' && section !== 'neirong' && section !== 'zhanghao'" class="opinion">
-      <span>审核意见</span>
-      <textarea v-model="opinion" rows="2" />
-    </label>
+    <dialog ref="panel" aria-labelledby="confirm-title" @cancel="sending && $event.preventDefault()">
+      <form class="stack" @submit.prevent="confirmReview">
+        <h2 id="confirm-title">{{ verb }}</h2><strong>{{ action.title }}</strong>
+        <p>{{action.decision==='verify'?'仅在已核实材料或完成走访后确认。请注明依据、时间和核验范围。': needsReason ? '请写明原因和需要修改的地方。' : '请核对资料。审核通过不代表平台已实地核验。' }}</p>
+        <label>{{ needsReason ? '处理原因（必填）' : '审核备注（选填）' }}<textarea v-model="opinion" rows="4" :required="needsReason" /></label>
+        <p v-if="issue" role="alert">{{ issue }}</p>
+        <div><button type="button" class="btn btn-ghost" :disabled="sending" @click="panel?.close()">取消</button>
+        <button class="btn btn-primary" :disabled="sending || (needsReason && !opinion.trim())">确认{{ verb }}</button></div>
+      </form>
+    </dialog>
     <p v-if="message" class="note" role="status">{{ message }}</p>
 
-    <section v-if="section === 'shouye' && queue">
-      <h2>待审核</h2>
-      <article v-for="item in queue.organizations" :key="item.id" class="card row">
-        <strong>{{ item.display_name }}</strong>
-        <button type="button" class="btn btn-primary btn-sm" @click="review('organization', item.id, 'approve_publish')">通过并公开</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="review('organization', item.id, 'reject')">退回</button>
+    <div class="overview" v-if="stats && ['shouye','tongji'].includes(section)">
+      <div><small>近七日新增用户</small><b>{{stats.newUsers}}</b></div>
+      <div><small>近七日登录访客</small><b>{{stats.readers}}</b></div>
+      <div><small>公开日记</small><b>{{stats.publishedRecords}}</b></div>
+      <div><small>公开基地</small><b>{{stats.publishedBases}}</b></div>
+    </div>
+    <CatalogStudio v-if="section==='dangan' && catalog.length"/>
+    <section v-else-if="section === 'shouye' && queue"  class="inbox">
+      <div class="filters">
+        <button :aria-pressed="!category" @click="category=''">全部 {{ total }}</button>
+        <button v-for="(name,k) in categories" :key="k" :aria-pressed="category===k" @click="category=k">{{ name }} {{ queue[k]?.length || 0 }}</button>
+        <input type="search" v-model="keyword" placeholder="搜索名称、日期或说明" aria-label="搜索待审事项">
+      </div>
+      <article v-for="item in filtered.regionLinks" :key="item.id" class="card row">
+        <strong>产区关联 · {{ item.base_name }} · {{ item.region_name }}　{{ item.note }}</strong>
+        <button class="btn btn-primary btn-sm" @click="review('region_link',item,'approve_publish')">通过并公开</button>
+        <button class="btn btn-ghost btn-sm" @click="review('region_link',item,'reject')">退回</button>
       </article>
-      <article v-for="item in queue.bases" :key="item.id" class="card row">
-        <span>基地 {{ item.name }}</span>
-        <button type="button" class="btn btn-primary btn-sm" @click="review('base', item.id, 'approve_publish')">通过并公开</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="review('base', item.id, 'reject')">退回</button>
+      <article v-for="item in filtered.organizations" :key="item.id" class="card row">
+        <div><strong>入驻 · {{ item.display_name }}</strong> <small v-if="item.is_test" class="tag tag-sample">演示</small>
+          <p class="muted">{{ [item.province_name,item.city_name,item.county_name,item.variety_note].filter(Boolean).join(' · ') }}</p>
+          <p>{{ item.intro }}</p></div>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('organization', item, 'approve_publish')">通过并公开</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('organization', item, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.offerings" :key="item.id" class="card row">
-        <span>产品资料 {{ item.title }}</span>
-        <button type="button" class="btn btn-primary btn-sm" @click="review('offering', item.id, 'approve_publish')">通过并公开</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="review('offering', item.id, 'reject')">退回</button>
+      <article v-for="item in filtered.bases" :key="item.id" class="card row">
+        <div><strong>基地 · {{ item.name }}</strong> <small v-if="item.is_test" class="tag tag-sample">演示</small>
+          <p class="muted">{{ [item.province_name,item.city_name,item.county_name,item.variety_note].filter(Boolean).join(' · ') }}</p>
+          <p>{{ item.summary }}</p></div>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('base', item, 'approve_publish')">通过并公开</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('base', item, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.relations" :key="item.id" class="card row">
-        <span>生产关系 {{ item.note }}</span>
-        <button type="button" class="btn btn-primary btn-sm" @click="review('relation', item.id, 'approve_publish')">确认并公开</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="review('relation', item.id, 'reject')">退回</button>
+      <article v-for="item in filtered.offerings" :key="item.id" class="card row">
+        <div><strong>产品 · {{ item.title }}</strong> <small v-if="item.is_test" class="tag tag-sample">演示</small>
+          <p class="muted">{{ [item.province_name,item.city_name,item.county_name,item.variety_note].filter(Boolean).join(' · ') }}</p>
+          <p>{{ item.description }}</p></div>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('offering', item, 'approve_publish')">通过并公开</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('offering', item, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.records" :key="item.id" class="card block">
+      <article v-for="item in filtered.relations" :key="item.id" class="card row">
+        <span>{{ item.title }} · {{ item.base_name }}　{{ item.note }}</span>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('relation', item, 'approve_publish')">确认并公开</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('relation', item, 'reject')">退回</button>
+      </article>
+      <article v-for="item in filtered.records" :key="item.id" class="card block">
         <strong>{{ item.orgName }} · {{ item.offeringTitle }}</strong>
         <p class="muted">{{ item.baseName }} · {{ item.stageLabel }} · {{ item.occurredOn }}</p>
         <p>{{ item.note }}</p>
@@ -275,25 +316,38 @@ useHead({ title: '运营后台 · 中国物产' })
           </template>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('record', item.id)">审核记录</button>
-        <button type="button" class="btn btn-primary btn-sm" @click="review('record', item.id, 'approve_publish')">通过并公开</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="review('record', item.id, 'reject')">退回</button>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('record', item, 'approve_publish')">通过并公开</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('record', item, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.supplies" :key="item.id" class="card block">
+      <article v-for="item in filtered.supplies" :key="item.id" class="card block">
         <strong>{{ item.orgName }} · {{ item.offeringTitle }}</strong>
         <p class="muted">{{ item.baseName || '未写基地' }} · {{ item.stockLabel }}</p>
         <p>{{ item.note }}</p>
-        <button type="button" class="btn btn-primary btn-sm" @click="review('supply', item.id, 'approve_publish')">通过并公开</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="review('supply', item.id, 'reject')">退回</button>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('supply', item, 'approve_publish')">通过并公开</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('supply', item, 'reject')">退回</button>
       </article>
-      <article v-for="item in queue.files" :key="item.id" class="card row">
-        <span>{{ item.media_type === 'video' ? '视频' : '图片' }} {{ item.caption || '' }}</span>
-        <button type="button" class="btn btn-primary btn-sm" @click="reviewFile(item.id, 'approve')">通过</button>
-        <button type="button" class="btn btn-ghost btn-sm" @click="reviewFile(item.id, 'reject')">退回</button>
+      <article v-for="item in filtered.files" :key="item.id" class="card row media-review">
+        <div class="files">
+          <img v-if="item.media_type==='image'" :src="'/api/v2/files/'+item.id" loading="lazy" :alt="item.caption || '待审照片'">
+          <video v-else controls preload="metadata" :src="'/api/v2/files/'+item.id" />
+        </div>
+        <div><strong>{{ item.source_name }} {{ item.is_test ? ' · 演示' : '' }}</strong>
+          <p>{{ item.media_type === 'video' ? '视频' : '图片' }} · {{ item.caption || '无说明' }}</p>
+          <small class="muted">上传于 {{ new Date(item.created_at).toLocaleDateString('zh-CN') }}</small></div>
+        <button type="button" class="btn btn-primary btn-sm" @click="review('file', item, 'approve')">通过</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="review('file', item, 'reject')">退回</button>
       </article>
-      <p v-if="!queue.organizations.length && !queue.bases.length && !queue.offerings.length && !queue.relations.length && !queue.records.length && !queue.supplies.length && !queue.files.length" class="muted">当前没有待审核的内容。</p>
+      <p v-if="!resultCount" class="card">{{ !total ? '所有待审事项已处理完毕。' : '当前筛选下没有待审事项。' }}
+        <button v-if="total" class="btn btn-ghost" @click="category = keyword = ''">查看全部</button></p>
     </section>
 
     <section v-else-if="section === 'tongji' && stats">
+      <h2>近七日热门物产</h2>
+      <p v-if="!stats.popular?.length" class="muted">暂无登录用户浏览记录。</p>
+      <article class="rank" v-for="p in stats.popular" :key="p.entity_id">
+        <strong>{{catalog.find(c=>c.id===p.entity_id)?.name||'物产档案'}}</strong>
+        <meter :value="p.visits" :max="stats.popular[0].visits"/> {{p.visits}} 次
+      </article>
       <h2>运营统计</h2>
       <p>{{ stats.note }}</p>
       <dl class="card stats">
@@ -302,10 +356,14 @@ useHead({ title: '运营后台 · 中国物产' })
           <dd>{{ stats[item[0]] }}</dd>
         </template>
       </dl>
+      <h2>最近操作</h2>
+      <div v-for="e in stats.recent" :key="e.id" class="card">
+        {{new Date(e.created_at).toLocaleString('zh-CN')}}　{{kindNames[e.entity_type]||'资料'}} · {{actionNames[e.to_status]||actionNames[e.action]||'更新'}}
+      </div>
     </section>
 
     <section v-else-if="section === 'neirong'" class="stack">
-      <h2>首页、上下架、别名、专题和月份</h2>
+      <h2>内容与推荐</h2>
       <form class="card stack" @submit.prevent="saveShelf">
         <h3>上下架</h3>
         <select v-model="shelfForm.productId" required>
@@ -362,7 +420,7 @@ useHead({ title: '运营后台 · 中国物产' })
           <option v-for="item in catalog" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
         <input v-model="seasonForm.regionName" placeholder="地区名称" />
-        <input v-model="seasonForm.regionAdcode" placeholder="六位地区编码，可留空" />
+
         <input v-model="seasonForm.variety" placeholder="品种" />
         <input v-model="seasonForm.year" placeholder="年份，可留空" />
         <div class="months">
@@ -383,6 +441,7 @@ useHead({ title: '运营后台 · 中国物产' })
         <textarea v-model="topicIds" rows="3" placeholder="物产编号，用空格或逗号分开。留空再保存会清空运营排序，恢复原来的专题。" />
         <button class="btn btn-primary" type="submit">保存专题</button>
       </form>
+      <StoryEditor />
     </section>
 
     <section v-else-if="section === 'fankui'">
@@ -429,9 +488,10 @@ useHead({ title: '运营后台 · 中国物产' })
           <p class="muted">{{ item.statusLabel }} · {{ item.verificationLabel || '' }}</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" @click="showHistory(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id)">审核记录</button>
-        <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id, 'approve_publish')">通过并公开</button>
-        <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id, 'unpublish')">下架</button>
-        <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item.id, 'reject')">退回</button>
+        <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item, 'approve_publish')">通过并公开</button>
+        <button v-if="item.status==='published' && !item.isTest && ['zhuti','jidi'].includes(section)" class="btn btn-ghost" @click="review(section==='zhuti'?'organization':'base',item,'verify')">登记核验依据</button>
+        <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item, 'unpublish')">下架</button>
+        <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review(section === 'zhuti' ? 'organization' : section === 'jidi' ? 'base' : section === 'jilu' ? 'record' : 'supply', item, 'reject')">退回</button>
       </article>
       <template v-if="section === 'jidi'">
         <h2>产品资料</h2>
@@ -441,9 +501,9 @@ useHead({ title: '运营后台 · 中国物产' })
             <p class="muted">{{ item.publicProductName }} · {{ item.statusLabel }}</p>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('offering', item.id)">审核记录</button>
-          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review('offering', item.id, 'approve_publish')">通过并公开</button>
-          <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review('offering', item.id, 'unpublish')">下架</button>
-          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review('offering', item.id, 'reject')">退回</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review('offering', item, 'approve_publish')">通过并公开</button>
+          <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review('offering', item, 'unpublish')">下架</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review('offering', item, 'reject')">退回</button>
         </article>
         <h2>基地关系</h2>
         <article v-for="item in relations" :key="item.id" class="card row">
@@ -452,9 +512,9 @@ useHead({ title: '运营后台 · 中国物产' })
             <p class="muted">{{ item.note }} · {{ item.statusLabel }}</p>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" @click="showHistory('relation', item.id)">审核记录</button>
-          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review('relation', item.id, 'approve_publish')">确认并公开</button>
-          <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review('relation', item.id, 'unpublish')">下架</button>
-          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review('relation', item.id, 'reject')">退回</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-primary btn-sm" @click="review('relation', item, 'approve_publish')">确认并公开</button>
+          <button v-if="item.status === 'published'" type="button" class="btn btn-ghost btn-sm" @click="review('relation', item, 'unpublish')">下架</button>
+          <button v-if="item.status === 'pending_review'" type="button" class="btn btn-ghost btn-sm" @click="review('relation', item, 'reject')">退回</button>
         </article>
       </template>
     </section>
@@ -484,4 +544,27 @@ textarea, input, select { width: 100%; padding: 0.55rem 0.65rem; border: 1px sol
 .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .months { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; }
 .months label { display: flex; gap: 0.25rem; align-items: center; }
+
+.cover{background:linear-gradient(90deg,#113d33 0%,#143d3260 80%),url(/brand/brand-harvest.jpg) center 48%/cover;border-radius:18px;padding:28px 5%;color:white}
+.cover h1,.cover p{color:inherit;margin:0}.cover p{font-size:13px;letter-spacing:.16em;margin-bottom:8px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;background:#eeeade;padding:14px;border-radius:14px;margin:20px 0}
+.filters button{border:0;border-radius:8px;background:transparent;padding:9px;color:#30483e;cursor:pointer}
+.filters [aria-pressed=true]{background:#184e3b;color:white}
+.filters input{flex:1 1 200px;min-width:0}
+dialog{width:min(92vw,440px);border:none;border-radius:20px;padding:26px;color:#183c32;overflow-wrap:anywhere}
+dialog::backdrop{background:#112c26a6}dialog .stack{gap:16px}dialog button{margin-right:8px}
+.card{overflow-wrap:anywhere}.card>*{min-width:0}
+
+.inbox .card{padding:clamp(14px,2vw,26px);gap:16px}
+.inbox .card p{margin:.45em 0;white-space:pre-wrap}
+.inbox .row strong{font-size:18px}
+.inbox .btn{min-height:42px;padding-inline:22px}
+@media(min-width:860px){
+  .inbox .row{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+  .inbox .media-review{grid-template-columns:32% minmax(0,1fr) auto auto}
+  .inbox .files{display:flex;flex-wrap:wrap}
+  .inbox .files :is(img,video){max-width:100%}
+}
+.overview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}.overview div{border-radius:16px;padding:20px;background:#fffef9;border:1px solid #dce5d6}.overview b{font:600 34px Georgia;display:block;color:#18503e;margin-top:6px}.rank{display:grid;grid-template-columns:1fr 2fr auto;gap:14px;align-items:center;padding:12px}.rank meter{width:100%}
+@media(max-width:680px){.overview{grid-template-columns:repeat(2,1fr)}}
 </style>

@@ -47,6 +47,7 @@ import {
   mapBases,
   markFieldVerified,
   markInquiryRead,
+  replyInquiry,
   mergeProducts,
   moveOfferingProduct,
   opsList,
@@ -58,6 +59,8 @@ import {
   publicOrg,
   publicProductLive,
   publicRecentRecords,
+  publicJournals,
+  withEdits, saveCatalogEdits, publishStory,
   quickDraft,
   registerUser,
   releaseRelation,
@@ -96,6 +99,9 @@ function idOf(parts, index) {
 }
 
 export async function dispatch(db, req) {
+  return withEdits(db,()=>dispatchRequest(db,req))
+}
+async function dispatchRequest(db, req) {
   const method = String(req.method || 'GET').toUpperCase()
   const path = String(req.path || '/')
   const parts = path.split('/').filter(Boolean)
@@ -146,6 +152,7 @@ export async function dispatch(db, req) {
     return { body: base }
   }
   if (method === 'GET' && path === '/public/map-bases') return { body: await mapBases(db) }
+  if (method === 'GET' && path === '/public/journals') return { body: await publicJournals(db,query) }
   if (method === 'GET' && path === '/public/recent-records') return { body: await publicRecentRecords(db) }
 
   if (parts[0] === 'me') {
@@ -200,6 +207,7 @@ export async function dispatch(db, req) {
     if (method === 'POST' && parts[1] === 'supplies' && parts[3] === 'submit') return { body: await submitSupply(db, user, idOf(parts, 2)) }
     if (method === 'POST' && parts[1] === 'supplies' && parts[3] === 'stock') return { body: await setSupplyStock(db, user, idOf(parts, 2), body) }
     if (method === 'GET' && path === '/producer/inquiries') return { body: { items: await listOrgInquiries(db, user, query.orgId) } }
+    if (method === 'POST' && parts[1] === 'inquiries' && parts[3] === 'reply') return { body: await replyInquiry(db, user, idOf(parts, 2), body) }
     if (method === 'POST' && parts[1] === 'inquiries' && parts[3] === 'read') return { body: await markInquiryRead(db, user, idOf(parts, 2)) }
     if (method === 'POST' && path === '/producer/quick') return { body: await quickDraft(db, user, body) }
     if (method === 'GET' && path === '/producer/events') return { body: { items: await listEvents(db, user, query.entityType, query.entityId) } }
@@ -207,6 +215,8 @@ export async function dispatch(db, req) {
 
   if (parts[0] === 'ops') {
     assertStaff(user)
+    if (method === 'POST' && path === '/ops/story') return { body: await publishStory(db,user,body) }
+    if (method === 'POST' && path === '/ops/catalog-edits') return { body: await saveCatalogEdits(db,user,body) }
     if (method === 'GET' && path === '/ops/stats') return { body: await platformStats(db, user) }
     if (method === 'GET' && path === '/ops/queue') return { body: await opsQueue(db, user) }
     if (method === 'POST' && path === '/ops/review') return { body: await reviewEntity(db, user, body) }

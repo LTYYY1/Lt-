@@ -31,7 +31,7 @@ const emit = defineEmits<{
   goCountry: []
 }>()
 
-const modeText = computed(() => (props.modeLabel.toUpperCase().includes('DEMO') ? '样例数据' : props.modeLabel))
+const modeText = computed(() => (props.modeLabel.toUpperCase().includes('DEMO') ? '地区导览' : '地区导览'))
 const title = computed(() => props.selection?.name || '从地图开始发现')
 
 const levelHint = computed(() => {
@@ -91,25 +91,25 @@ const isCountyEmpty = computed(
       </p>
       <p class="note muted">底图与行政区划由高德提供。搜索与品类筛选目前只作用于辽宁的深度样例。</p>
       <NuxtLink class="btn btn-teal" to="/shengfen">按省份发现</NuxtLink>
-      <button type="button" class="btn btn-outline" @click="emit('enterPilot')">看辽宁深度样例</button>
+      <button type="button" class="btn btn-outline" @click="emit('enterPilot')">看辽宁风物</button>
     </template>
 
     <template v-else-if="selection.coverage === 'pilot'">
       <p class="tag-row">
-        <span class="tag tag-pilot">辽宁深度样例</span>
-        <span class="tag tag-demo">样例目录</span>
+        <span class="tag tag-pilot">辽宁风物</span>
+        <span class="tag tag-demo">地方目录</span>
         <span class="tag">{{ levelLabel }}</span>
         <span v-if="categoryId !== 'all'" class="tag">筛选：{{ categoryId }}</span>
       </p>
       <p class="soft">
         <template v-if="selection.level === 'province'">
-          先选这一处地方，再看特色物产，再进入产区与样例生产者——试点目录草稿，非正式全国统计。
+          从当地物产出发，继续探索产区与生产者。
         </template>
         <template v-else-if="selection.level === 'city'">
           市级入口：可继续点选区县。物产概览仅含本市目录草稿，非正式入驻数据。
         </template>
         <template v-else-if="selection.level === 'county'">
-          区县视图：物产概览严格按当前区县匹配；不以所属城市条目顶替。目录为样例草稿，非已核验入驻。
+          这里仅展示本区县已收录的物产。
         </template>
         <template v-else>
           继续从物产库 / 产区页走向真实生产者，不展示虚构产量。
@@ -131,17 +131,17 @@ const isCountyEmpty = computed(
           </li>
         </ul>
         <p v-if="catalogMatchCount != null && catalogMatchCount > overviewProducts.length" class="note muted">
-          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（样例草稿）。
+          另有 {{ catalogMatchCount - overviewProducts.length }} 条见物产库（物产）。
         </p>
       </div>
       <div v-else-if="isCountyEmpty" class="soft empty" role="status">
-        <strong>该区县样例目录暂无条目</strong>
+        <strong>该区县地方目录暂无条目</strong>
         <span>
-          当前行政区（{{ selection.name }}）没有匹配的试点草稿物产。不会用所属城市的物产列表顶替。
+          {{ selection.name }} 暂时没有收录物产。
         </span>
       </div>
       <p v-else-if="catalogMatchCount === 0" class="soft empty">
-        当前筛选下暂无匹配样例草稿条目。
+        当前筛选下暂无匹配物产条目。
       </p>
 
       <div class="overview">

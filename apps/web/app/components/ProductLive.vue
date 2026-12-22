@@ -14,7 +14,7 @@ const inquiryTarget = ref('')
 const inquiryOffering = computed(() => inquiryTarget.value || propsLiveFirst(live.value))
 const inquiryOrg = computed(() => {
   const offering = (live.value?.offerings || []).find((item) => item.id === inquiryOffering.value)
-  return offering?.orgId || ''
+  return offering?.orgId?.startsWith('org_show_')?'':offering?.orgId || ''
 })
 
 function propsLiveFirst(data) {
@@ -212,7 +212,7 @@ defineExpose({ live, refresh })
           </select>
         </label>
         <label>
-          <span>给对方留言</span>
+          <span>{{inquiryOrg?'给对方留言':'示范农场不接受实际咨询'}}</span>
           <textarea v-model="inquiry" rows="3" required placeholder="想了解供应或生产情况" />
         </label>
         <button class="btn btn-primary" type="submit" :disabled="!inquiryOrg">发送留言</button>

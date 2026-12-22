@@ -9,11 +9,13 @@ useHead({ title: () => (data.value ? `${data.value.name} · 基地 · 中国物�
 <template>
   <div v-if="error || !data" class="container page">
     <h1>这座基地还不能公开查看</h1>
+
     <p class="muted">没通过审核、已下架或已解除的内容不会出现在这里。</p>
   </div>
   <div v-else class="container page">
     <p class="eyebrow">具体基地</p>
     <h1>{{ data.name }}</h1>
+    <NuxtLink v-if="data?.id" class="btn btn-primary" :to="{path:'/riji',query:{base:data.id}}">基地生产日记 →</NuxtLink>
     <p v-if="data.testData" class="tag tag-sample">演示资料，不是已核验的真实基地</p>
     <p class="muted">{{ data.place }} · {{ data.verificationLabel }}</p>
     <p>{{ data.intro || data.summary || '介绍还不多。' }}</p>

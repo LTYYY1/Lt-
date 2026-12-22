@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import termNotes from '../data/termNotes.json'
+import { coverPhotos } from '../utils/coverPhotos'
 import { FIRST_BATCH_IDS, hasReadableArchive } from '../utils/featuredArchives'
 
 const {
@@ -12,10 +14,9 @@ const {
   editorial,
   isShelved
 } = useNational()
-const { cityRows, productsForCityAdcode, producers, meta } = useCatalog()
-const { items: saved, loaded: savedLoaded, storageOk: savedStorageOk, ensureLoaded } = useInteractions()
-
+const { producers } = useCatalog()
 const term = computed(() => timeline.current)
+const todayNote=computed(()=>({...termNotes[term.value.name as keyof typeof termNotes],...stories.value[term.value.name]}))
 const inSeason = computed(() => productsForTerm(timeline.current))
 
 const readable = computed(() =>
@@ -31,18 +32,17 @@ const inSeasonReadable = computed(() => {
   const ids = new Set(inSeason.value.map((item) => item.id))
   return readable.value.filter((item) => ids.has(item.id))
 })
-const heroPhotos: Record<string, string> = {
-  'ln-dd-donggang-strawberry': '/brand/brand-strawberry.jpg',
-  'cn-ganzhou-navel-orange': '/brand/brand-orange.jpg',
-  'cn-jinhua-ham': '/brand/brand-ham.jpg'
-}
+const slide = ref(0)
+import {slides} from '../utils/homeScenes'
+const stories=computed(()=>(editorial.value as any)?.stories||{})
+const scene = computed(()=>({...slides[slide.value],...stories.value["slide"+slide.value]}))
 const heroPicks = computed(() => (inSeasonReadable.value.length ? inSeasonReadable.value : readable.value).slice(0, 3))
 const weekPicks = computed(() => {
   const features = (editorial.value?.homepage || []).filter((item) => item.enabled)
   if (features.length) {
     return features
       .map((item) => getProduct(item.productId))
-      .filter((item): item is NonNullable<typeof item> => !!item && !isShelved(item.id))
+      .filter((item): item is NonNullable<typeof item> => !!item && !isShelved(item.id) && !heroPicks.value.some(p=>p.id===item.id))
   }
   const shown = new Set(heroPicks.value.map((item) => item.id))
   return readable.value.filter((item) => !shown.has(item.id))
@@ -66,120 +66,74 @@ const topicCards = computed(() =>
     .sort((a, b) => b.readableCount - a.readableCount || b.count - a.count)
 )
 
-const ricePair = computed(() =>
-  ['cn-wuchang-rice', 'ln-pj-rice']
-    .map((id) => getProduct(id))
-    .filter((item): item is NonNullable<typeof item> => !!item && hasReadableArchive(item))
-)
-
-const cities = computed(() =>
-  cityRows.map((row) => ({
-    name: row.name,
-    adcode: row.adcode,
-    count: productsForCityAdcode(row.adcode).length
-  }))
-)
 const producerSample = computed(() => producers.slice(0, 3))
-const myFavorites = computed(() => saved.value.filter((i) => i.mode === 'favorite').slice(0, 6))
-const searchText = ref('')
-const { data: recentRecords } = await useFetch<{ items: { id: string; occurredOn: string; stageLabel: string; note: string; orgName: string; href: string; testData?: boolean }[] }>(
-  '/api/v2/public/recent-records',
-  { default: () => ({ items: [] }) }
-)
-
-function goSearch() {
-  const q = searchText.value.trim()
-  return navigateTo({ path: '/wuchan', query: q ? { q } : {} })
-}
-
-function scrollToPilot() {
-  return navigateTo('/shengfen/210000')
-}
-
-onMounted(ensureLoaded)
-
-useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
+useHead({ title: '中国物产 · 一方水土，一方好物' })
 </script>
 
 <template>
   <div>
-    <section class="hero">
-      <img class="hero-photo" src="/brand/brand-sky-field.jpg" alt="" />
-      <div class="hero-scrim"></div>
-      <div class="container hero-grid">
-        <div class="hero-copy anim-rise">
-          <p class="eyebrow">{{ timeline.current.year }} 年 · {{ term.name }}时节</p>
-          <h1>今天，中国哪里有好物？</h1>
-          <p class="hero-lead">顺着节气、地图和专题，找到正在成熟或上市的地方物产。</p>
-          <form class="hero-search" @submit.prevent="goSearch">
-            <label class="visually-hidden" for="home-search">搜索物产、地方或生产者</label>
-            <input id="home-search" v-model="searchText" type="search" placeholder="搜索物产、地方或生产者" />
-            <button class="btn btn-primary" type="submit">搜索</button>
-          </form>
-          <div class="hero-actions">
-            <NuxtLink class="btn btn-primary" to="/jieqi">看{{ term.name }}时令</NuxtLink>
-            <NuxtLink class="btn btn-ghost" to="/ditu">打开物产地图</NuxtLink>
-            <NuxtLink class="btn btn-ghost" to="/zhuanti">看专题</NuxtLink>
-          </div>
-          <p class="hero-fact">
-            收录 {{ allProducts.length }} 种物产，分布在 {{ provinceCountWithSamples }} 个省份，其中 {{ readableCount }} 条可以读下去。
-          </p>
-          <p class="hero-credit">画面是品牌氛围，不是某一处产地的实拍。</p>
+
+    <section class="vista">
+      <img :src="'/brand/brand-'+scene.photo+'.jpg'" alt="" fetchpriority="high">
+      <div class="container panorama">
+        <div aria-live="polite">
+          <span class="caption">——　{{ scene.label }}　卷{{ ['一','二','三'][slide] }}</span>
+          <h1>{{ scene.title[0] }}<br>{{ scene.title[1] }}</h1>
+          <p>{{ scene.copy }}</p>
+          <NuxtLink class="action" :to="scene.to">{{ scene.action }}　　 →</NuxtLink>
+          <NuxtLink to="/riji" class="read-diary">翻看生产日记 ↗</NuxtLink>
         </div>
-        <div class="hero-ring anim-fade">
-          <SolarTermRing
-            :terms="timeline.yearTerms"
-            :current-name="term.name"
-            :current-date="term.date"
-            :next-name="timeline.next.name"
-            :days-to-next="timeline.daysToNext"
-            linked
-            size="compact"
-          />
-        </div>
-        <div class="hero-picks">
-          <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" brief :brand-photo="heroPhotos[item.id]" />
+        <div class="dial">
+          <SolarTermRing :terms="timeline.yearTerms" :current-name="term.name" :current-date="term.date"
+            :next-name="timeline.next.name" :days-to-next="timeline.daysToNext" linked />
+          <NuxtLink to="/jieqi" :aria-label="term.name+'时令'" class="dial-link"/>
         </div>
       </div>
+      <div class="container controls">
+        <button aria-label="上一幅" @click="slide=(slide+2)%3">←</button>
+        0{{ slide+1 }}　/　03
+        <button aria-label="下一幅" @click="slide=(slide+1)%3">→</button>
+        <span>{{ scene.label }} · 示意图</span>
+      </div>
     </section>
-
+    <SeasonJournal compact />
     <section class="section container">
-      <div class="section-head-row">
-        <div>
-          <p class="eyebrow">此刻时令</p>
-          <h2>{{ term.name }}前后</h2>
-          <p class="lead">这个节气里已经能读的物产有 {{ inSeasonReadable.length }} 条。月份是时令参考，不是手里有货。</p>
-        </div>
-        <NuxtLink class="btn btn-outline" to="/jieqi">全年二十四节气</NuxtLink>
+      <div class="row-title">
+        <h2>{{ inSeasonReadable.length ? term.name+'正当时' : '物产精选' }}</h2>
+        <NuxtLink to="/jieqi">全年二十四节气　↗</NuxtLink>
       </div>
-      <div v-if="inSeasonReadable.length" class="grid-products">
-        <ProductCard v-for="item in inSeasonReadable.slice(0, 3)" :key="item.id" :product="item" />
+      <div class="features">
+        <ProductCard v-for="item in heroPicks" :key="item.id" :product="item" brief :brand-photo="coverPhotos[item.id]" />
       </div>
     </section>
 
+    <NuxtLink to="/jieqi#meal" class="container dining">
+      <span>节气餐桌　 /　 {{ term.name }}</span>
+      <strong>{{ todayNote.dish }}</strong>
+      <p>{{ todayNote.meal }}</p><b>↗</b>
+    </NuxtLink>
     <section id="china-map" class="section container">
-      <div class="section-head-row">
-        <div>
-          <p class="eyebrow">地图探索</p>
-          <h2>探索中国物产</h2>
-          <p class="lead">点选省份查看当地物产。有更细资料的地方可以继续往市、县看。</p>
+      <div class="province-story">
+        <div class="river"><span>地方志　 /　 第一卷</span><h2>辽宁风物志</h2>
+          <p>沿黄海寻一口鲜，进山林拾一捧榛子，回到辽河边，等一碗新米饭。</p>
+          <NuxtLink to="/liaoning">读十四座城　 →</NuxtLink>
+          <NuxtLink to="/ditu#nation">全国地图　 ↗</NuxtLink>
         </div>
-        <NuxtLink class="btn btn-outline" to="/ditu">打开物产地图</NuxtLink>
+        <div class="coast"><small>风景示意图</small></div>
       </div>
-      <ChinaMap @enter-pilot="scrollToPilot" />
     </section>
 
     <section class="section container">
       <div class="section-head-row">
         <div>
-          <p class="eyebrow">时令精选</p>
-          <h2>这几条已经可以读</h2>
-          <p class="lead">写了具体特点和来源。月份是认识时令的参考，不是手里有货。</p>
+          <p class="eyebrow">风物选读</p>
+          <h2>从南到北的地方风味</h2>
+          <p class="lead">从品种、产地和时令，读懂一方风土。</p>
         </div>
         <NuxtLink class="btn btn-outline" to="/wuchan">全部物产</NuxtLink>
       </div>
       <div v-if="weekPicks.length" class="grid-products">
-        <ProductCard v-for="item in weekPicks" :key="item.id" :product="item" />
+        <ProductCard v-for="item in weekPicks.slice(0, 4)" :key="item.id" :product="item" />
       </div>
       <p v-else class="empty-block muted">这一栏暂时没有更多已写好的档案。</p>
     </section>
@@ -188,15 +142,8 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
       <div class="section-head-row">
         <div>
           <p class="eyebrow">生产者</p>
-          <h2>每一种物产背后，都有生产它的人</h2>
-          <p class="lead">这里是已经公开的生产者和产地入口。样例资料会单独标明。</p>
-          <ul v-if="recentRecords?.items?.length" class="recent-records">
-            <li v-for="item in recentRecords.items" :key="item.id">
-              <NuxtLink :to="item.href">{{ item.occurredOn }} · {{ item.stageLabel }} · {{ item.orgName }}</NuxtLink>
-              <span v-if="item.testData" class="tag tag-sample">演示资料</span>
-              <p class="muted">{{ item.note }}</p>
-            </li>
-          </ul>
+          <h2>在地的人</h2>
+          <p class="lead">从种植、采收到加工，认识物产背后的人。样例档案单独标注。</p>
         </div>
         <NuxtLink class="btn btn-outline" to="/shengchanzhe">全部生产者</NuxtLink>
       </div>
@@ -213,13 +160,13 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
       <div class="section-head-row">
         <div>
           <p class="eyebrow">专题</p>
-          <h2>换一个角度认识物产</h2>
-          <p class="lead">能读的档案会写在专题卡片上。</p>
+          <h2>风味专题</h2>
+          <p class="lead"></p>
         </div>
         <NuxtLink class="btn btn-outline" to="/zhuanti">全部专题</NuxtLink>
       </div>
       <div class="topic-grid">
-        <NuxtLink v-for="t in topicCards.slice(0, 4)" :key="t.slug" :to="`/zhuanti/${t.slug}`" class="topic card">
+        <NuxtLink v-for="t in topicCards.filter(t=>t.readableCount).slice(0, 4)" :key="t.slug" :to="`/zhuanti/${t.slug}`" class="topic card">
           <h3>{{ t.title }}</h3>
           <p>{{ t.subtitle }}</p>
           <span class="topic-meta">
@@ -233,189 +180,46 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
 </template>
 
 <style scoped>
-.hero {
-  position: relative;
-  overflow: hidden;
-  padding: calc(var(--app-header-height) + 0.45rem) 0 0.65rem;
-  border-bottom: none;
+.vista{position:relative;isolation:isolate;color:white;padding:80px 0 24px}
+.vista>img,.vista:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.vista:before{content:'';z-index:-1;background:linear-gradient(90deg,#0b261eca,transparent 70%),linear-gradient(#142d3c91,transparent 52%,#10230e97)}
+.panorama,.controls,.row-title{display:flex;justify-content:space-between;align-items:center}
+.panorama{height:clamp(470px,38vw,600px);position:relative}
+.caption{color:#ffe2ab;letter-spacing:3px}
+h1{font:600 clamp(56px,6vw,92px)/1.18 STKaiti,KaiTi,var(--font-serif);margin:18px 0;letter-spacing:.06em;color:white}
+.vista p{font-size:17px;letter-spacing:2px}
+.action{display:inline-block;padding:13px 25px;background:#fffdf2;color:#163729;border-radius:32px;margin-top:12px}
+.dial{width:min(35vw,430px);margin-right:4vw;position:relative;filter:drop-shadow(0 1px 3px #162817)}
+.dial :deep(svg>circle:nth-child(2)){fill:#0b241e40}
+.dial :deep(text){fill:white;font-size:15px}
+.dial :deep(.c-name){font-size:44px}
+.dial :deep(.lab.cur){fill:#ffdd91}
+.dial :deep(a circle){fill:#fff}
+.dial :deep(a circle[r="11"]){fill:#ffb443}
+.dial-link{position:absolute;inset:25%;border-radius:100%}
+.controls{justify-content:start;gap:12px;font-size:13px}
+.controls button{width:40px;height:40px;border:1px solid #fff9;border-radius:50%;background:#10281626;color:white;cursor:pointer}
+.controls button:hover{background:#ffffff48}
+.controls span,.banner small{margin-left:auto}
+.section{padding:42px 0 0}.section-last{padding-bottom:48px}
+.row-title{margin-bottom:20px}.row-title h2,.banner h2{font-size:clamp(24px,3vw,34px);margin:0}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.banner{display:block;color:white;background:linear-gradient(90deg,#12362df2,#092b2522),url(/brand/brand-water.jpg) center/cover;padding:38px;border-radius:12px}
+.banner h2{margin:10px 0;color:white}.banner small{float:right}
+@media(max-width:760px){
+.vista{padding:64px 0 18px}.panorama{height:462px;align-items:start;padding-top:40px}
+h1{font-size:46px}.vista p,.caption{font-size:14px;letter-spacing:0}
+.action{padding:10px 18px;margin-top:4px;font-size:14px}
+.dial{position:absolute;right:0;bottom:0;width:160px;margin:0}
+.dial :deep(g text),.dial :deep(.c-next),.dial :deep(.c-date){display:none}
+.dial :deep(g:nth-of-type(6n+4) text),.dial :deep(.c-kicker){display:block;font-size:26px}
+.dial :deep(.c-name){font-size:58px;transform:translateY(18px)}
+.dial-link{inset:0}.controls{font-size:11px;gap:8px}.controls button{width:34px;height:34px}
+.section{padding-top:25px}.features{grid-template-columns:1fr 1fr;gap:12px}
+.features :deep(.body){padding:10px}.features :deep(.excerpt){display:none}
+.features :deep(article:last-child:nth-child(odd)){grid-column:1/-1}
+.row-title a{font-size:12px}.banner{padding:20px}
 }
-
-.hero-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 42%;
-}
-
-.hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(247, 252, 248, 0.82) 0%, rgba(247, 252, 248, 0.42) 48%, rgba(12, 40, 28, 0.12) 100%);
-}
-
-.hero-grid {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-search {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0.9rem 0 0.7rem;
-  max-width: 32rem;
-}
-
-.hero-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: #fff;
-}
-
-.recent-records {
-  margin: 0.8rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.55rem;
-}
-
-.hero-credit {
-  margin: 0.45rem 0 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-}
-
-.hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.75fr);
-  grid-template-areas:
-    'copy ring'
-    'picks picks';
-  gap: 0.85rem 1.75rem;
-  align-items: center;
-  padding-bottom: 0.85rem;
-}
-
-.hero-copy {
-  grid-area: copy;
-}
-
-.hero-ring {
-  grid-area: ring;
-}
-
-@media (min-width: 900px) {
-  .hero-ring :deep(.ring) {
-    max-width: 16rem;
-  }
-}
-
-.hero-picks {
-  grid-area: picks;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.9rem;
-}
-
-.hero h1 {
-  font-size: clamp(2rem, 4vw, 2.7rem);
-  margin-bottom: 0.55rem;
-  letter-spacing: 0.02em;
-}
-
-.hero-lead {
-  margin: 0 0 0.55rem;
-  max-width: 34rem;
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--ink-soft);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-}
-
-.hero-fact {
-  margin: 0.85rem 0 0;
-  font-size: 0.85rem;
-  color: var(--ink-muted);
-  max-width: 32rem;
-}
-
-.hero-ring {
-  display: flex;
-  justify-content: center;
-}
-
-.section {
-  padding: var(--space-section) 0 0;
-  scroll-margin-top: 5rem;
-}
-
-.section-last {
-  padding-bottom: 1rem;
-}
-
-.empty-block {
-  margin: 0;
-  padding: 1.25rem 1.15rem;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--bg-elevated);
-}
-
-.empty-block a {
-  color: var(--teal);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.compare {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  gap: 0.85rem;
-}
-
-.compare-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 1rem 1.05rem;
-  height: 100%;
-  transition: border-color 0.15s ease;
-}
-
-.compare-card:hover {
-  border-color: var(--teal);
-}
-
-.compare-place {
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  color: var(--season);
-}
-
-.compare-card strong {
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-}
-
-.compare-sub {
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-}
-
 .topic-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
@@ -517,34 +321,17 @@ useHead({ title: '中国物产 · 今天，中国哪里有好物？' })
   font-size: 0.9rem;
 }
 
-.fav-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-@media (max-width: 860px) {
-  .hero {
-    padding-top: calc(var(--app-header-height) + 1.35rem);
-  }
-
-  .hero h1 {
-    font-size: clamp(1.85rem, 8vw, 2.35rem);
-  }
-
-  .hero-grid {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      'copy'
-      'picks'
-      'ring';
-  }
-
-  .hero-picks {
-    grid-template-columns: 1fr;
-  }
-}
+.province-story{display:grid;grid-template-columns:43% 57%;background:#183e35;color:#fcf8eb}
+.river{padding:clamp(32px,4vw,70px)}.river span{font-size:13px;color:#efd39e;letter-spacing:4px}
+.river h2{font:600 clamp(36px,4vw,65px) STKaiti,KaiTi,var(--font-serif);margin:20px 0}
+.river p{line-height:2;margin-bottom:28px;color:#e5ece3}
+.river a{display:inline-block;margin:0 24px 8px 0;border-bottom:1px solid #f8e9c5;padding-bottom:5px;font-size:14px}
+.coast{background:url(/brand/brand-water.jpg) center/cover;position:relative}
+.coast small{position:absolute;bottom:10px;right:12px;background:#0b211f9c;padding:3px 6px}
+@media(max-width:760px){.province-story{grid-template-columns:1fr}.coast{grid-row:1;height:185px}.river{padding:22px}.river h2{margin:10px 0}.river p{font-size:14px;margin:8px 0 15px}}
+.dining{margin-top:26px;display:grid;align-items:center;grid-template-columns:auto 1fr 1.8fr auto;gap:26px;background:#f1ead9;padding:28px 3%}
+.dining strong{font:600 clamp(19px,1.65vw,28px) var(--font-serif)}.dining span,.dining b{color:#934224;letter-spacing:.08em}
+.dining p{margin:0;line-height:1.9;color:#534f43}.dining b{font-size:26px}
+@media(max-width:820px){.dining{grid-template-columns:1fr auto;gap:10px;padding:20px}.dining strong,.dining p{grid-column:1/-1}.dining b{grid-row:1;grid-column:2}.dining p,.dining span{font-size:14px}}
+.read-diary{display:inline-block;color:white;margin-left:18px;font-weight:600;border-bottom:1px solid #fff9;padding-bottom:4px;font-size:15px}
 </style>

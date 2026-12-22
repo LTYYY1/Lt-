@@ -51,9 +51,10 @@ test('map fallback explains a missing key and the script URL uses the official c
   const missing = mapFallbackMessage('missing-key')
   const failed = mapFallbackMessage('error')
   const district = districtFallbackMessage('missing-service-key')
-  assert.match(missing, /还没有配置高德地图密钥/)
+  assert.match(missing, /请选择省份|选择省份/)
+  assert.doesNotMatch(missing,/密钥|配置/)
   assert.match(failed, /没有加载成功/)
-  assert.match(district, /还没有配置地图区划服务/)
+  assert.match(district, /市县边界/)
   for (const text of [missing, failed, district]) {
     assert.equal(text.includes(secret), false)
     assert.equal(/AMAP_|securityJsCode|webapi\.amap\.com/.test(text), false)

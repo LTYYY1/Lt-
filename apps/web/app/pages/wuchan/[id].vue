@@ -7,7 +7,9 @@ import {
 import { seasonDiscoverText, seasonSummaryText } from '../../utils/seasonText'
 import { productIntroText, regionFactLabel, noOriginRecordText, REGION_LEGEND } from '../../utils/productRegion'
 import { hasReadableArchive, readingParagraphs } from '../../utils/featuredArchives'
-import { brandMood } from '../../utils/brandMood'
+import registry from '../../data/registry.json'
+import { coverPhotos, coverIntros } from '../../utils/coverPhotos'
+import readings from '../../data/originReadings.json'
 import productionSeed from '../../data/production-records-seed.json'
 import { termWindowOfInstance } from '../../utils/solarTerms'
 import { visibleOriginChain } from '../../../server/origin/scope.mjs'
@@ -24,6 +26,8 @@ const { accountBacked } = useInteractions()
 
 const productId = computed(() => String(route.params.id || ''))
 const product = computed(() => getProduct(productId.value))
+const reading=computed(()=>readings[productId.value as keyof typeof readings])
+const edit = computed(()=> (product.value as any)?.url ? product.value as any : null)
 const hasPilotRecord = computed(() => !!getPilotProduct(productId.value))
 
 const { data: originChain, error: originChainError, status: originStatus } = await useFetch(
@@ -79,12 +83,8 @@ const productDetailBody = computed(() => {
 })
 
 const readable = computed(() => (product.value ? hasReadableArchive(product.value) : false))
+const registryNo=computed(()=>registry[productId.value as keyof typeof registry])
 const portrait = computed(() => readingParagraphs(product.value?.reading?.portrait))
-const imageCaption = computed(
-  () => product.value?.reading?.imageNote || '还没有可以使用的图片。未授权的新闻图片不会放上来，也不会被说成产地实拍。'
-)
-const mood = computed(() => brandMood(product.value?.categoryPath || ''))
-
 const hasProcess = computed(() => {
   const id = product.value?.id
   if (!id) return false
@@ -179,7 +179,8 @@ useHead({
       <NuxtLink :to="`/shengfen/${product.provinceAdcode}`">{{ product.provinceName }}</NuxtLink>
     </nav>
 
-    <header class="head">
+    <div class="spread">
+      <header class="head">
       <div>
         <p class="eyebrow">{{ product.provinceName }} · {{ placeLabel }}</p>
         <h1>{{ product.name }}</h1>
@@ -190,11 +191,43 @@ useHead({
           <span v-if="product.recordStatus !== 'draft'" class="tag">{{ statusText }}</span>
         </div>
       </div>
+      <p v-if="edit || coverIntros[product.id] || (readable && product.summary)" class="opening">{{ edit?.summary || coverIntros[product.id] || product.summary }}</p>
       <div class="actions">
         <SaveButton mode="favorite" kind="product" :id="product.id" :label="product.name" :href="`/wuchan/${product.id}`" variant="text" />
         <ShareButton :title="product.name" :href="`/wuchan/${product.id}`" />
       </div>
     </header>
+      <figure v-if="fieldCover" class="cover card">
+          <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" />
+          <figcaption class="muted">
+            {{ fieldCover.caption || '产地影像' }}
+            <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
+            · {{ SOURCE_TYPE_LABELS[fieldCover.sourceType] || '媒体来源待补' }}
+          </figcaption>
+        </figure>
+        <figure v-else-if="edit?.photo || coverPhotos[product.id]" class="cover editorial">
+        <img :src="edit?.photo || coverPhotos[product.id]" :alt="product.name+'示意图'">
+        <figcaption>{{ (edit?.photo || coverPhotos[product.id]).includes('groundnut') ? '植物图谱' : '品类示意图' }} <NuxtLink v-if="(edit?.photo || coverPhotos[product.id]).startsWith('/photographs/')" to="/yingxiang">· 署名 ↗</NuxtLink></figcaption>
+      </figure>
+      <ProductPlate :product-id="product.id" v-else :category-path="product.categoryPath" large />
+    </div>
+    <NuxtLink v-if="product.provinceAdcode==='210000'" class="region-link" :to="{path:'/liaoning',query:{city:product.cityAdcode}}">辽宁风物志　 /　 继续探索{{ product.cityName }}　↗</NuxtLink>
+    <SeasonJournal compact :product="product.id" :key="product.id+'-journal'" />
+    <section class="panel card" v-if="edit?.why">
+      <h2>为什么这里的好吃？</h2><p>{{edit.why}}</p><a :href="edit.url" target="_blank" rel="noopener noreferrer">查看依据 ↗</a>
+    </section>
+    <section v-else-if="reading" class="panel card tasting">
+      <small>为什么这里的好吃？</small><h2>{{reading.question}}</h2>
+      <p>{{reading.answer}}</p>
+      <details><summary>阅读资料 · {{reading.links.length}} 篇</summary>
+        <a v-for="link in reading.links" :key="link.url" :href="link.url" target="_blank" rel="noopener noreferrer">{{link.publisher}} · {{link.title}} ↗</a>
+      </details>
+    </section>
+    <section v-if="product.seasonMonths?.length"  class="panel card">
+      <h2>上市日历</h2>
+      <div class="calendar"><span v-for="m in 12" :key="m" :class="{ripe:product.seasonMonths.includes(m)}">{{m}}月</span></div>
+      <small>深色月份为参考产季，实际供应请看农场最新消息。</small>
+    </section>
     <ProductLive :key="product.id" :product-id="product.id" :product-name="product.name" />
     <p v-if="redirectTo" class="banner" role="note">
       运营已将这条档案合并指向
@@ -203,29 +236,16 @@ useHead({
     </p>
 
     <p v-if="product.sourceType === 'DEMO'" class="banner" role="note">
-      这是编辑选录的样例。写到的地方是行政区参考，还没有核到具体产地，也不代表现在有货。
+      编辑样例 · 地区仅供参考，具体产地与供应情况待核实。
     </p>
     <p v-else-if="product.sourceType === 'PUBLIC_SOURCE'" class="banner" role="note">
-      依据公开资料整理，平台还没有核验产地。资料里的范围不是这里的产地档案，也不代表现在有货。
+      公开资料整理 · 产地尚未核验，时令仅供参考，实际供应以生产者信息为准。
     </p>
 
     <div class="layout">
       <div class="main">
-        <figure v-if="fieldCover" class="cover card">
-          <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" />
-          <figcaption class="muted">
-            {{ fieldCover.caption || '产地影像' }}
-            <template v-if="fieldCover.attribution"> · {{ fieldCover.attribution }}</template>
-            · {{ SOURCE_TYPE_LABELS[fieldCover.sourceType] || '媒体来源待补' }}
-          </figcaption>
-        </figure>
-        <figure v-else class="cover card">
-          <img class="mood" :src="mood.src" alt="" />
-          <figcaption class="muted">品牌氛围 · {{ mood.note }} {{ imageCaption }}</figcaption>
-        </figure>
-
         <section class="panel card">
-          <h2>关于这项物产</h2>
+          <h2>认识{{ product.name }}</h2>
           <template v-if="portrait.length">
             <p v-for="(para, index) in portrait" :key="index" class="detail">{{ para }}</p>
           </template>
@@ -287,7 +307,7 @@ useHead({
         </section>
 
         <section class="panel card chain-section" id="origins">
-          <h2>往真实产地走</h2>
+          <h2>探访产地</h2>
           <p class="section-lead muted">产地是否存在、基地归哪一片、物产是不是在那里生产，要分别有依据。城市目录和行政区都不会自动变成产地。</p>
           <p v-if="hasPilotRecord && originStatus === 'pending'" class="muted" role="status">正在读取产地关联…</p>
           <p v-else-if="hasPilotRecord && originChainError" class="muted" role="alert">产地关联暂时读不出来。</p>
@@ -346,13 +366,33 @@ useHead({
 
         <section v-if="relatedElsewhere.length" class="more">
           <h2>其他省份的同类物产</h2>
+          <details class="compare">
+            <summary>对照各地产季与品类</summary>
+            <article v-for="p in [product,...relatedElsewhere]" :key="p.id">
+              <NuxtLink :to="'/wuchan/'+p.id">{{p.name}} ↗</NuxtLink>
+              <p>{{p.provinceName}} · {{p.categoryPath}} · {{p.variety||'品种待确认'}}</p>
+              <p>{{seasonSummaryText(p.seasonMonths,p.seasonStatus)}}</p>
+              <p>{{coverIntros[p.id] || p.summary}}</p>
+            </article>
+          </details>
           <div class="grid-products">
-            <ProductCard v-for="p in relatedElsewhere" :key="p.id" :product="p" dense />
+            <ProductCard v-for="p in relatedElsewhere"  :key="p.id" :product="p" dense />
           </div>
         </section>
       </div>
 
       <aside class="side">
+        <section v-if="registryNo" class="panel card">
+          <p class="eyebrow">地名与出处　 /　 {{ product.cityName }}</p>
+          <h3>辽宁省农产品区域公用品牌名单</h3>
+          <p>第 {{ registryNo }} 项　{{ product.name }} · {{ product.cityName }}</p>
+          <a href="https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml" target="_blank" rel="noopener noreferrer">辽宁省农业农村厅 · 2026 年 2 月 6 日 ↗</a>
+          <p class="note muted">名录对应到市级地区，具体基地、经营主体和供应情况需另行核实。</p>
+        </section>
+        <section v-else-if="product.provinceAdcode==='210000'" class="panel card">
+          <h3>产地线索待核实</h3><p>本次查阅的省级区域公用品牌名单未见“{{ product.name }}”同名条目。其他资料见下方来源。</p>
+        </section>
+
         <section v-if="topics.length" class="panel card">
           <h3>所在专题</h3>
           <ul class="chips">
@@ -386,10 +426,7 @@ useHead({
                 <dt>发布状态</dt>
                 <dd><RecordStatusBadge :status="product.recordStatus" /></dd>
               </div>
-              <div>
-                <dt>数据模式</dt>
-                <dd><DataModeBadge :mode="product.dataMode" /></dd>
-              </div>
+
               <div>
                 <dt>行政区划代码</dt>
                 <dd class="muted">
@@ -397,7 +434,7 @@ useHead({
                 </dd>
               </div>
             </dl>
-            <p class="note muted">来源、发布状态、数据模式分开标注：样例来源不等于已发布，也不等于已核验生产数据。</p>
+            <p class="note muted">演示资料仅供阅读，实际生产情况请查看农场近期发布的日记。</p>
           </details>
         </section>
 
@@ -749,4 +786,24 @@ h1 {
   margin: 0 0 0.85rem;
   font-size: 0.86rem;
 }
+.spread{display:grid;grid-template-columns:45% 55%;align-items:center;background:#f2ecdc;border-radius:16px;overflow:hidden;margin:12px 0 18px}
+.spread .head{padding:clamp(22px,3vw,54px);display:block;margin:0}
+.spread h1{font-size:clamp(36px,4.4vw,70px);letter-spacing:.04em;margin:15px 0 20px}
+.head .eyebrow{color:#943d25;font-size:14px}.head .actions{margin-top:22px}
+.opening{color:#514e3f;line-height:1.9;margin-top:22px}
+.spread figure{margin:0;position:relative;align-self:stretch;border:none;border-radius:0}
+.spread figure img{height:100%;width:100%;position:absolute;object-fit:cover;max-height:none}
+.spread figcaption{position:absolute;bottom:10px;right:10px;padding:4px 10px;background:#fffcf0ed;color:#3b4c37;font-size:12px;border-radius:5px;max-width:95%}
+.layout .panel{padding:clamp(20px,2.4vw,38px);border-color:#e7e5d9;box-shadow:none}
+.main .panel h2{font-size:25px;border-left:4px solid #aa4929;padding-left:14px;margin-bottom:20px}
+.main .detail{font-size:17px;line-height:2;color:#344138;max-width:45em}
+.main .subhead{font-size:20px;color:#8d3e21;margin-top:28px}
+@media(max-width:760px){.spread{grid-template-columns:1fr}.spread figure,.spread :deep(.plate){grid-row:1;height:224px}.spread .head{padding:18px}.spread h1{margin:8px 0}.opening{font-size:14px;margin:12px 0}.head .actions{margin-top:12px}.main .detail{font-size:16px}}
+.region-link{display:inline-block;color:#1f5a45;font-size:14px;padding:6px 0 14px}
+.spread .opening{font-size:clamp(16px,1.3vw,20px);line-height:1.9}
+.spread figure img[src*="groundnut"]{object-fit:contain;background:#f8f3db}
+.calendar{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:16px 0}.calendar span{text-align:center;padding:12px 0;border-radius:8px;background:#eeefe6}.calendar .ripe{background:#245a40;color:white}
+@media(max-width:740px){.calendar{grid-template-columns:repeat(6,1fr)}}
+.tasting{background:#f4efde;border:0;padding:clamp(24px,4vw,54px)}.tasting small{color:#a94524;letter-spacing:.14em}.tasting h2{font-size:clamp(23px,2.5vw,34px);margin:14px 0}.tasting p{font:18px/2 var(--font-serif);max-width:44em}.tasting a{display:block;padding:8px 0}.tasting summary{cursor:pointer;color:#39644b}
+.compare{background:#fffef8;padding:20px;margin:16px 0;border-radius:12px}.compare summary{cursor:pointer}.compare article{border-top:1px solid #d9dfcf;padding:12px 0}.compare a{font-weight:bold;color:#25553d}
 </style>

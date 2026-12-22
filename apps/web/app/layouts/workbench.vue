@@ -18,10 +18,10 @@ onMounted(() => {
   <div class="page-shell bench">
     <header class="top">
       <div class="container bar">
-        <NuxtLink to="/gongzuo/shouye" class="brand">中国物产 · 工作台</NuxtLink>
+        <NuxtLink to="/gongzuo/shouye" class="brand"><img width="34" src="/brand/mark.svg" alt="">生产者工作台</NuxtLink>
         <nav class="links" aria-label="工作台出口">
-          <NuxtLink to="/">返回发现</NuxtLink>
-          <NuxtLink to="/shoucang">个人中心</NuxtLink>
+          <NuxtLink to="/">发现</NuxtLink>
+          <NuxtLink to="/shoucang">我的</NuxtLink>
           <button v-if="session.user" type="button" @click="logout">退出</button>
           <NuxtLink v-else to="/denglu?next=/gongzuo/shouye">登录</NuxtLink>
         </nav>
@@ -68,4 +68,8 @@ button {
 .bench :deep(.page) {
   padding-top: 1.25rem;
 }
+.brand{display:flex;gap:9px;align-items:center;font-size:18px}
+.top{background:#fffdf6}.bar{min-height:66px}
+.links>*{padding:10px 0}
+@media(max-width:560px){.links{font-size:14px;gap:12px}.brand{font-size:16px;gap:6px}.brand img{width:27px}}
 </style>

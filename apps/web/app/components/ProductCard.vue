@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { SOURCE_TYPE_CONSUMER_LABELS, type SpecialtyProduct } from '../types/specialtyProduct'
+import { coverPhotos, coverIntros } from '../utils/coverPhotos'
 import { seasonDiscoverText } from '../utils/seasonText'
 import { hasReadableArchive } from '../utils/featuredArchives'
 
 const props = defineProps<{ product: SpecialtyProduct; dense?: boolean; brief?: boolean; brandPhoto?: string }>()
+const customPhoto=computed(()=>(props.product as any).photo)
 const { productFieldCover } = useCatalog()
 const fieldCover = computed(() => productFieldCover(props.product.id))
 const season = computed(() => seasonDiscoverText(props.product.seasonMonths, props.product.seasonStatus))
@@ -14,9 +16,9 @@ const place = computed(() => {
 })
 const category = computed(() => props.product.categoryPath.replace(/·/g, ' / '))
 const excerpt = computed(() => {
-  const text = (props.product.summary || '').trim()
-  if (!readable.value || !text || text === '资料待补') return ''
-  return text.length > 72 ? `${text.slice(0, 72)}…` : text
+  const text = (coverIntros[props.product.id] || props.product.summary || '').trim()
+  if ((!readable.value && !coverIntros[props.product.id]) || !text || text === '资料待补') return ''
+  return text
 })
 </script>
 
@@ -26,14 +28,14 @@ const excerpt = computed(() => {
       <img :src="fieldCover.mediaUrl" :alt="fieldCover.caption || `${product.name}产地影像`" loading="lazy" />
       <span class="photo-tag">产地实拍</span>
     </div>
-    <div v-else-if="brandPhoto" class="media brand-photo">
-      <img :src="brandPhoto" alt="" />
-      <span class="photo-tag">品牌氛围</span>
+    <div v-else-if="customPhoto || brandPhoto || coverPhotos[product.id]" class="media brand-photo">
+      <img loading="lazy" :src="customPhoto || brandPhoto || coverPhotos[product.id]" alt="" />
+      <span class="photo-tag">{{ coverPhotos[product.id]?.includes('groundnut') ? '植物图谱' : '品类示意图' }}</span>
     </div>
-    <ProductPlate v-else :category-path="product.categoryPath" />
+    <ProductPlate :product-id="product.id" v-else :category-path="product.categoryPath" />
     <div class="body">
       <div class="top">
-        <p class="place">{{ place }}</p>
+        <p class="place"><span>{{ place }}</span><span class="short-place">{{ product.cityName || product.provinceName }}</span></p>
         <SaveButton mode="favorite" kind="product" :id="product.id" :label="product.name" :href="`/wuchan/${product.id}`" />
       </div>
       <h3>
@@ -199,9 +201,7 @@ h3 {
   font-size: 1.02rem;
 }
 
-.brief :deep(.plate) {
-  height: 3.35rem;
-}
+.brief :deep(.plate) {aspect-ratio:16/9;height:auto}
 
 .brief .cat {
   display: none;
@@ -223,4 +223,19 @@ h3 {
 .brief .foot {
   padding-top: 0.25rem;
 }
+.product-card .media{aspect-ratio:16/9;overflow:hidden}
+.product-card .media img{height:100%;width:100%;object-fit:cover;transition:transform .4s}
+.product-card:hover .media img{transform:scale(1.035)}
+.product-card h3{font-size:1.38rem;letter-spacing:.04em}
+.short-place{display:none}
+@media(max-width:600px){.place span:first-child{display:none}.place .short-place{display:inline}.product-card h3{font-size:1.1rem}}
+.product-card.card{border:0;background:transparent;box-shadow:none;border-radius:0}
+.product-card .media,.product-card :deep(.plate){border-radius:10px;border:none;aspect-ratio:1.56}
+.product-card .body{padding:14px 1px 22px;gap:4px;border-bottom:1px solid #dddcd1}
+.product-card .place{letter-spacing:.08em;color:#53675b}
+.product-card h3{font-size:clamp(21px,1.7vw,28px);margin:0}
+.product-card .excerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#556157;line-height:1.8;margin:4px 0;font-size:14px}
+.product-card .cat{display:none}.product-card .foot{margin-top:auto}.product-card .photo-tag{background:#1d291dbd;color:#fff;font-size:11px}
+.product-card .season{font-size:13px;color:#96512f}
+@media(max-width:660px){.product-card h3{font-size:19px}.product-card .body{padding:8px 0 12px}.product-card .media,.product-card :deep(.plate){aspect-ratio:1.22}.product-card .photo-tag{bottom:6px;left:6px}.product-card .excerpt{font-size:13px}}
 </style>

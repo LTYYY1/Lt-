@@ -23,7 +23,7 @@ function preview(month: number) {
       <p class="eyebrow">按时间发现</p>
       <h1>物产日历</h1>
       <p class="soft lead">
-        这是辽宁试点留下的物产日历，按公历月份列出试点目录里的产季参考。它不是全国二十四节气。节气页在
+        按月份了解辽宁物产的参考产季。也可以浏览
         <NuxtLink to="/jieqi">节气时令</NuxtLink>
         。当前中国标准时间是 {{ currentMonth }} 月。格子里的名字多数仍是目录草稿，不能当成当月有货。
         如果某条物产另外有辽宁地区、品种或年份的月份，会标在对应格子下面，不拿全国月份代替。

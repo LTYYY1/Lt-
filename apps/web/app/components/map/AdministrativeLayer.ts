@@ -107,7 +107,7 @@ function pointInBoundaries(point: [number, number], rings: [number, number][][])
 /**
  * Multi-level administrative explorer using AMap DistrictLayer for display
  * (Country / Province). Fit / boundary geometry comes from server Web Service
- * payloads — never AMap.DistrictSearch / restapi from the browser.
+ * payloads or the local demo SDK fallback.
  *
  * country → DistrictLayer.Country depth 1
  * province → DistrictLayer.Province depth 1 (cities)

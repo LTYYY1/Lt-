@@ -1,90 +1,61 @@
 <script setup lang="ts">
-import { brandKind } from '../utils/brandMood'
-
-const props = defineProps<{
-  categoryPath?: string
-  large?: boolean
-}>()
-
-const kind = computed(() => brandKind(props.categoryPath || ''))
-
-const sky = computed(() => {
-  if (kind.value === 'water') return '#8fd4f2'
-  if (kind.value === 'craft') return '#f6d7a8'
-  if (kind.value === 'grain') return '#f3e2b0'
-  return '#7ec8ea'
-})
-
-const field = computed(() => {
-  if (kind.value === 'water') return '#2f7598'
-  if (kind.value === 'craft') return '#c4a15a'
-  if (kind.value === 'grain') return '#d7b15a'
-  return '#3d9a4a'
+const props=defineProps<{categoryPath?:string;large?:boolean;productId?:string}>()
+const drawing = computed(()=>({
+  'ln-sy-xinnong-hanfu-apple':'apple',
+  'ln-dl-apple':'apple',
+  'ln-dl-nectarine':'nectarine',
+  'ln-dl-wafangdian-guoguang-apple':'apple',
+  'ln-dl-sea-cucumber':'seacucumber',
+  'ln-dl-wafangdian-sea-cucumber':'seacucumber',
+  'ln-as-xiuyan-huazimo':'nameko',
+  'ln-pj-puffer':'puffer',
+  'ln-cy-lingyuan-lily':'lily',
+  'ln-cy-kazuo-vinegar':'vinegar',
+  'ln-yk-gaizhou-apple':'apple',
+  'ln-yk-gaizhou-peach':'peach',
+  'ln-yk-jellyfish':'jelly',
+  'ln-tl-changtu-black-pig':'pig',
+  'ln-fx-zhangwu-black-bean':'blacksoy',
+  'ln-pj-rice':'rice',
+  'cn-wuchang-rice':'rice',
+  'ln-as-nanguo-pear':'pear',
+  'ln-bx-huanren-icewine':'icegrape'
+} as Record<string,string>)[props.productId || ''])
+const tone=computed(()=>{
+  const c=props.categoryPath || ''
+  if(/水产|鱼|海鲜/.test(c)) return 'sea'
+  if(/粮|谷|米|豆/.test(c)) return 'gold'
+  if(/果|莓/.test(c)) return 'peach'
+  if(/加工|酒|肉/.test(c)) return 'clay'
+  return 'jade'
 })
 </script>
-
 <template>
-  <div class="plate" :class="{ large }" aria-hidden="true">
-    <svg class="scene" viewBox="0 0 360 96" preserveAspectRatio="xMidYMid slice">
-      <rect width="360" height="64" :fill="sky" />
-      <circle cx="292" cy="26" r="14" fill="#ffe7a3" />
-      <circle cx="292" cy="26" r="26" fill="rgba(255,220,120,0.28)" />
-      <path d="M0 58c40 10 70-8 120 0s80 16 120 0 70-12 120 4v34H0z" :fill="field" />
-      <path d="M0 78c50-8 90 6 150-2s90 8 210 0v18H0z" fill="rgba(0,0,0,0.08)" />
-      <g v-if="kind === 'berry'">
-        <circle cx="78" cy="62" r="11" fill="#e24b4b" />
-        <circle cx="98" cy="56" r="11" fill="#d63c48" />
-        <circle cx="90" cy="74" r="11" fill="#c73640" />
-        <path d="M90 46c8-12 18-10 16 2" fill="#1f7a3a" />
-      </g>
-      <g v-else-if="kind === 'fruit'">
-        <circle cx="88" cy="64" r="16" fill="#f0a202" />
-        <path d="M88 46c10-14 22-10 16 4" fill="#1f7a3a" />
-      </g>
-      <g v-else-if="kind === 'veg'">
-        <path d="M62 82c10-28 14-28 22 0" fill="#2f8a45" />
-        <path d="M96 82c10-34 16-34 22 0" fill="#1f7a3a" />
-        <path d="M40 84h120" stroke="#6b4a32" stroke-width="6" />
-      </g>
-      <g v-else-if="kind === 'grain'">
-        <path d="M70 82c4-30 8-30 12 0M92 82c4-36 8-36 12 0M114 82c4-26 8-26 12 0" stroke="#f4d36a" stroke-width="4" fill="none" />
-      </g>
-      <g v-else-if="kind === 'tea'">
-        <path d="M64 82c20-32 42-32 56 0-20-10-38-10-56 0z" fill="#1f7a3a" />
-        <path d="M118 76c18-20 32-16 38 6-14-4-26-4-38-6z" fill="#2f8a45" />
-      </g>
-      <g v-else-if="kind === 'water'">
-        <path d="M36 60c18-12 28-12 46 0s28 12 46 0 28-12 46 0 28 12 46 0 28-12 46 0v28H36z" fill="#3c8eb4" />
-      </g>
-      <g v-else-if="kind === 'craft'">
-        <rect x="74" y="44" width="30" height="34" rx="4" fill="#a8642c" />
-        <path d="M74 48h30c0-10-30-10-30 0z" fill="#8a5224" />
-        <circle cx="132" cy="66" r="12" fill="#e24b4b" />
-        <circle cx="156" cy="70" r="10" fill="#f0a202" />
-      </g>
-      <g v-else>
-        <path d="M40 80c18-22 32-22 46 0 14-16 30-16 42 0" fill="#2f8a45" />
-      </g>
+  <div v-if="drawing" class="plate art" :class="{large}">
+    <img :src="'/brand/'+drawing+'.svg'" alt="">
+    <small>物产插画</small>
+  </div>
+  <div v-else class="plate" :class="[tone,{large}]" aria-hidden="true">
+    <svg viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor">
+      <circle cx="284" cy="73" r="37" fill="var(--sun)" stroke="none"/>
+      <path v-for="i in 28" :key="i" :transform="'translate(0 '+(i*2.7)+')'" d="M-5 80 Q42 47 108 95 T230 118 T340 96 T412 77" opacity=".34" stroke-width=".8"/>
+      <path d="M-5 170Q95 103 193 147T405 116V235H-5Z" fill="var(--paper)" stroke="none"/>
+      <path v-for="i in 24" :key="'r'+i" :transform="'translate(0 '+(i*4.5)+')'" d="M-5 170Q95 103 193 147T405 116" opacity=".65"/>
+      <path d="M55 46q7 0 11 7q4-8 12-9m4 21q6-2 10 5q3-6 10-7" stroke-width="1.7"/>
     </svg>
+    <span>{{ categoryPath?.split('·')[0] }}</span>
   </div>
 </template>
-
 <style scoped>
-.plate {
-  position: relative;
-  height: 4.5rem;
-  overflow: hidden;
-}
-
-.large {
-  height: 6.5rem;
-}
-
-.scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+.plate{--paper:#dce7d7;--sun:#e39954;color:#386654;position:relative;background:var(--paper);aspect-ratio:16/9;overflow:hidden}
+.sea{--paper:#d4e6eb;color:#30637a;--sun:#ebac72}
+.gold{--paper:#f4e8ca;color:#886335;--sun:#e9a23c}
+.peach{--paper:#f3e0cd;color:#955333;--sun:#df7552}
+.clay{--paper:#e9ded6;color:#745149;--sun:#cf7b54}
+svg{position:absolute;width:100%;height:100%}
+span{position:absolute;top:12%;left:44%;font:600 clamp(14px,1.3vw,22px) var(--font-serif);writing-mode:vertical-rl;letter-spacing:4px}
+.large{aspect-ratio:auto;align-self:stretch;min-height:220px}
+.large span{font-size:26px}
+.art img{width:100%;height:100%;position:absolute;object-fit:cover}
+.art small{position:absolute;bottom:9px;left:10px;font-size:12px;padding:2px 8px;color:#384437;background:#fffcf1e6;border-radius:4px}
 </style>

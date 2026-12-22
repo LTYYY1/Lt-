@@ -630,6 +630,14 @@ test('eight business flows, isolation, and lifecycle stay on explicit records', 
     assert.match(inquiry.body.message, /不会发到手机/)
     const incoming = await as(ctx.db, tokenA, 'GET', `/producer/inquiries?orgId=${orgId}`, {})
     assert.equal(incoming.body.items.length, 1)
+    const replyPath = `/producer/inquiries/${inquiry.body.id}/reply`
+    await assert.rejects(() => as(ctx.db, producerB.token, 'POST', replyPath, {reply:'其他主体'}), /没有找到/)
+    await as(ctx.db, tokenA, 'POST', replyPath, {reply:'这周采收。'})
+    await assert.rejects(() => as(ctx.db, tokenA, 'POST', replyPath, {reply:'重复'}), /已回复/)
+    const mine = await as(ctx.db, tokenC, 'GET', '/me/inquiries', {})
+    assert.equal(mine.body.items[0].reply, '这周采收。')
+    assert.equal(mine.body.items[0].read, true)
+    assert.equal((await as(ctx.db, producerB.token, 'GET', '/me/inquiries', {})).body.items.length, 0)
     await assert.rejects(
       () => as(ctx.db, producerB.token, 'GET', `/producer/inquiries?orgId=${orgId}`, {}),
       /没有找到/

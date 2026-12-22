@@ -55,15 +55,15 @@ if (!known) {
   throw createError({ statusCode: 404, statusMessage: '市级目录不存在' })
 }
 
-useHead({ title: `${cityName || resolvedAdcode}目录 · 中国物产 · 辽宁试点` })
+useHead({ title: `${cityName || resolvedAdcode}目录 · 中国物产 · 辽宁风物` })
 </script>
 
 <template>
   <div class="container page">
-    <p class="eyebrow">市级物产目录 · 辽宁试点样例 · 区划 {{ resolvedAdcode }}</p>
+    <p class="eyebrow">市级物产目录 · 辽宁风物</p>
     <h1>{{ cityName || resolvedAdcode }}</h1>
     <p class="soft lead">
-      这里按行政区整理了 {{ cityName || '本市' }} 的试点样例物产（{{ list.length }} 条），方便从城市走进物产。
+      这里按行政区整理了 {{ cityName || '本市' }} 的特色物产（{{ list.length }} 条），方便从城市走进物产。
       它<strong>不是</strong>真实产地页；田间故事与生产者介绍，要看各条物产是否已经建立关联。
     </p>
     <div class="grid-products">

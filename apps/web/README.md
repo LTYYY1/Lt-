@@ -100,7 +100,7 @@ Never on `runtimeConfig.public`, never in `/api/map-config`, never in district J
 ### District drill
 
 Client `MapDataService.fetchDistrict` → `GET /api/map/district` → official district API.  
-`AdministrativeLayer` fits with returned boundaries; **no** browser `AMap.DistrictSearch` / `restapi.amap.com`.
+`AdministrativeLayer` fits with returned boundaries; production uses only the server proxy. On localhost or 127.0.0.1 in DEMO mode, a missing Web Service key enables a fallback through the official JS SDK DistrictSearch plugin. The Web Service key always stays on the server.
 
 ### Run check (no secrets in output logs)
 
