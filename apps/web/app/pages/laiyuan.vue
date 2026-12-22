@@ -20,8 +20,8 @@ const bySourceType = computed(() =>
     <p class="eyebrow">我们如何标注信息</p>
     <h1>来源说明</h1>
     <p class="soft lead">
-      中国物产发现平台先把辽宁试点目录摊开给你看。媒体报道里的荣誉不等于官方认证；名录或地标状态不等于某位生产者正在出货；
-      季节参考也不等于可售库存。来源、发布状态、数据模式会分开写清楚，避免把样例说成已核验。
+      物产档案记录一个地方的风味。名录与地理标志说明物产的地区背景，
+      实际收获和供应情况，请以生产者近期发布的信息为准。
     </p>
 
     <section class="panel card">
@@ -50,7 +50,7 @@ const bySourceType = computed(() =>
         {{ meta.primaryCatalogSource?.publisher }}
         <span v-if="meta.primaryCatalogSource?.date"> · {{ meta.primaryCatalogSource.date }}</span>
       </p>
-      <p class="soft">{{ meta.alignmentNote }}</p>
+
     </section>
 
     <section class="panel card">
@@ -100,7 +100,7 @@ const bySourceType = computed(() =>
     <section class="panel card">
       <h2>生产者样例声明</h2>
       <p class="soft">{{ producerMeta.warning }}</p>
-      <p class="muted">版本 {{ producerMeta.version }} · {{ producerMeta.totalProducers }} 条样例</p>
+      <p class="muted">示范农场、认证样式和生长故事均为虚构，影像用于说明生产过程。</p>
     </section>
   </div>
 </template>

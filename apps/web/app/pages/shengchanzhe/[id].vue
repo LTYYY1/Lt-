@@ -30,55 +30,52 @@ if (!producer.value) {
   throw createError({ statusCode: 404, statusMessage: '生产者不存在' })
 }
 
-useHead({ title: `${producer.value.name} · 中国物产 · 辽宁试点` })
+useHead({ title: `${producer.value.name} · 中国物产 · 辽宁风物` })
 </script>
 
 <template>
   <div v-if="producer" class="container page">
-    <p class="eyebrow">生产者样例 · 公开线索整理</p>
-    <h1>{{ producer.name }}</h1>
+    <NuxtLink class="back" to="/shengchanzhe">←　生产者名录</NuxtLink>
+    <div class="grower">
+      <small>田园示意图</small>
+      <span>{{ producer.uiLabel }}　 /　 {{ producer.orgType }}</span>
+      <h1>{{ producer.name }}</h1>
+      <p>{{ producer.location.text }}</p>
+    </div>
     <div class="page-actions">
       <SaveButton mode="follow" kind="producer" :id="producer.id" :label="producer.name" :href="`/shengchanzhe/${producer.id}`" variant="text" />
       <SaveButton mode="favorite" kind="producer" :id="producer.id" :label="producer.name" :href="`/shengchanzhe/${producer.id}`" variant="text" />
       <ShareButton :title="producer.name" :href="`/shengchanzhe/${producer.id}`" />
     </div>
-    <p class="local-note page-actions-note">关注与收藏只保存在本机浏览器，不登录、不同步；这不会通知生产者。</p>
-    <div class="tags">
-      <span class="tag" :class="producer.sampleKind === 'editorial_fiction' ? 'tag-fiction' : 'tag-sample'">
-        {{ producer.uiLabel }}
-      </span>
-      <span class="tag">{{ producer.orgType }}</span>
-    </div>
-
+    <p class="local-note">样例档案，尚未核验入驻。关注与收藏不会通知对方。</p>
+    <NuxtLink class="local-story" to="/liaoning"><span>延伸阅读　 /　 辽宁风物志</span>沿海岸、山林与田野，读十四座城　↗</NuxtLink>
     <div class="layout">
       <div class="main">
-        <section class="video card">
-          <h2>视频介绍</h2>
-          <template v-if="producer.videoUrl">
-            <video :src="producer.videoUrl" controls playsinline />
-          </template>
-          <p v-else class="soft">
-            {{ producer.videoNote || '暂无公开演示视频。有授权素材后会在此补充，不伪造实拍。' }}
-          </p>
-        </section>
-
         <section class="panel card">
-          <h2>他们是谁</h2>
+          <h2>生产者故事</h2>
           <p class="soft">{{ producer.shortStory }}</p>
           <p class="muted note">整理依据：{{ producer.storySource }}</p>
         </section>
+        <section v-if="producer.videoUrl" class="video card">
+          <h2>视频介绍</h2>
+          <video :src="producer.videoUrl" controls playsinline />
+        </section>
+        <section class="journal card">
+          <h2>生产日记</h2>
+          <p>这份样例档案暂无已核验的生产记录。</p>
+          <NuxtLink to="/chandi/origin">浏览产地档案　→</NuxtLink>
+        </section>
       </div>
-
       <aside>
         <section class="panel card">
-          <h3>在哪里</h3>
+          <h3>所在地区</h3>
           <p>{{ producer.location.text }}</p>
           <p class="muted small">
             {{ producer.location.precisionNote }}
             · {{ precisionLabel }}
           </p>
           <p class="muted small">
-            位置仅供发现参考，不会根据地点文案自动跳转市级目录。同城物产请从物产页进入。
+            位置仅供参考，未定位到具体地块。
           </p>
         </section>
 
@@ -226,4 +223,11 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+.back{font-size:14px;color:#516756}
+.page-actions{margin-top:16px}.local-note{font-size:13px;color:#637163;margin:10px 0 24px}
+.panel,.journal{padding:clamp(20px,2.4vw,36px);box-shadow:none}
+.main h2{font-size:24px;border-left:4px solid #aa4929;padding-left:14px}
+.main .soft{line-height:2;font-size:17px}
+.journal{background:#e8efe2;margin-bottom:16px}.journal a{color:#215b44;font-weight:600}
+.local-story{display:flex;justify-content:space-between;flex-wrap:wrap;border-block:1px solid #d9d5c7;margin:18px 0 28px;padding:16px 0;color:#275541;font-size:15px}.local-story span{color:#934a2a}
 </style>

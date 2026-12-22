@@ -8,16 +8,10 @@ function relatedProducts(producerId: string) {
 
 <template>
   <div class="container page">
-    <p class="eyebrow">样例与公开线索</p>
-    <h1>生产者</h1>
-    <p class="soft lead">
-      从物产走到真实生产者，是后面的一步。下面这些仍是样例或公开线索，会标明「样例」，不代表已经入驻、通过核验或可以购买。
-    </p>
-    <section class="card path">
-      <h2>这一段还没有真实记录</h2>
-      <p class="soft">
-        产地档案、生产者和生产过程是三条分开的入口。现在能看的产地只有演示样例。生产过程要等真实生产者用手机提交并通过审核，页面不会提前写成生产日记。
-      </p>
+    <div class="grower"><small>田园示意图</small><span>中国物产　 /　 人与土地</span><h1>生产者名录</h1>
+      <p>以下为公开线索与样例，尚未核验入驻。</p>
+    </div>
+    <section class="path">
       <div class="path-links">
         <NuxtLink class="btn btn-outline btn-sm" to="/chandi/origin">产地档案</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/wuchan">从物产看起</NuxtLink>
@@ -134,4 +128,7 @@ h2 {
     grid-template-columns: 1fr;
   }
 }
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.list .row{display:flex;flex-direction:column;justify-content:space-between;padding:24px;border-top:3px solid #3a664d}
+.list h2{font-size:21px;line-height:1.55}.path{margin:0 0 20px;padding:0}
 </style>

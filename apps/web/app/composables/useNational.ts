@@ -33,8 +33,22 @@ function nameTail(name: string) {
  */
 export function useNational() {
   const catalog = useCatalog()
-  const pilotProducts = catalog.products
+  const edits=useState<any>('v2-editorial').value?.edits || []
+  const pilotProducts = catalog.products.slice()
   const allProducts: SpecialtyProduct[] = [...pilotProducts, ...nationalProducts]
+  for(const edit of edits){
+    const index=allProducts.findIndex(p=>p.id===edit.id)
+    const old=allProducts[index]
+    const next={originIds:[],producerIds:[],mediaIds:[],dataMode:'DEMO',recordStatus:'published',sourceType:'PUBLIC_SOURCE',...old,...edit,
+      sources:[{title:'编辑参考资料',url:edit.url},...(old?.sources||[]).filter(s=>s.url!==edit.url)],
+      cityName:edit.cityName||'',countyName:edit.countyName||'',detail:old?.detail||edit.summary,
+      seasonStatus:edit.seasonMonths.length?'estimated':'unknown'} as SpecialtyProduct
+    if(index<0) allProducts.push(next)
+    else allProducts[index]=next
+    const pilot=pilotProducts.findIndex(p=>p.id===edit.id)
+    if(pilot>=0)pilotProducts.splice(pilot,1)
+    if(edit.provinceAdcode==='210000')pilotProducts.push(next)
+  }
   const categoryTree: ProductCategory[] = [
     ...catalog.categoryTree,
     ...(nationalCategoriesSeed.categories as ProductCategory[])
@@ -140,7 +154,10 @@ export function useNational() {
       if (input.month && !inSeasonInMonth(p, input.month)) return false
       if (q) {
         const hay = `${p.name}${aliasText(p.id)}${p.provinceName}${p.cityName}${p.countyName || ''}${p.categoryPath}${p.variety || ''}`
-        if (!hay.includes(q)) return false
+        if (!hay.includes(q)) {
+          const where=[p.provinceName,p.cityName,p.countyName].filter(Boolean).map(n=>n!.replace(/省|市|县$/g,'')).find(n=>n&&q.startsWith(n))
+          if(!where || !hay.includes(q.slice(where.length))) return false
+        }
       }
       return true
     })

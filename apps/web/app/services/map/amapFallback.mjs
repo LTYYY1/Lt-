@@ -5,14 +5,14 @@
 
 export function mapFallbackMessage(kind) {
   if (kind === 'missing-key') {
-    return '还没有配置高德地图密钥，底图暂时打不开。可以先从下面的省份进入。'
+    return '地图暂时不可用，请从下方选择省份。'
   }
   return '高德底图没有加载成功。可以先从下面的省份进入。'
 }
 
 export function districtFallbackMessage(code) {
   if (code === 'missing-service-key') {
-    return '还没有配置地图区划服务，暂时不能按边界放大到市、县。省份名单仍然可以进入。'
+    return '暂时无法显示市县边界，请从省份名单进入。'
   }
   return '行政区边界暂时取不到。可以先从省份名单进入。'
 }

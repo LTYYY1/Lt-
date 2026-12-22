@@ -74,6 +74,7 @@ export const VERIFICATION_LABELS = {
 }
 
 export const STAGE_LABELS = {
+  planting: '定植',
   preparation: '备耕',
   sowing: '播种',
   seedling: '育苗',

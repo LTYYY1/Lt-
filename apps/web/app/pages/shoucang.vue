@@ -4,6 +4,17 @@ import { v2Error, useSession } from '../composables/useSession'
 
 const { session, refresh } = useSession()
 const { items, loaded, storageOk, accountBacked, toggle, ensureLoaded, reload } = useInteractions()
+const inquiries = ref<any[]>([])
+const inquiryError = ref(false)
+watch(()=>session.value.user?.id,async userId=>{
+  inquiries.value=[]
+  inquiryError.value=false
+  if (!userId) return
+  try {
+    const result = await $fetch<{items:any[]}>('/api/v2/me/inquiries')
+    if (session.value.user?.id===userId) inquiries.value=result.items
+  } catch { inquiryError.value=true }
+},{immediate:import.meta.client})
 const history = ref<{ id: string; title: string; href: string; seenAt: string }[]>([])
 const feed = ref<{ records: { id: string; orgName: string; stageLabel: string; note: string; href: string }[]; supplies: { id: string; orgName: string; title: string; availability: string; href: string }[] }>({ records: [], supplies: [] })
 const displayName = ref('')
@@ -34,10 +45,23 @@ onMounted(async () => {
   }
 })
 
+const {allProducts,provinceRows,isShelved}=useNational()
+const hometown=ref('')
+const month=Number(new Intl.DateTimeFormat('en-US',{month:'numeric',timeZone:'Asia/Shanghai'}).format(new Date()))
+const homePicks=computed(()=>allProducts.filter(p=>p.provinceAdcode===hometown.value&&!isShelved(p.id)))
+const alerts=computed(()=>allProducts.filter(p=>!isShelved(p.id)&&p.seasonMonths.includes(month%12+1)&&!p.seasonMonths.includes(month)&&items.value.some(s=>s.kind==='product'&&s.id===p.id)))
+const placesSeen=computed(()=>new Set(history.value.map(h=>allProducts.find(p=>h.href==='/wuchan/'+p.id)?.provinceName).filter(Boolean)))
+watch(()=>session.value.user?.id,id=>{if(import.meta.client)try{hometown.value=localStorage.getItem('home:'+(id||'guest'))||''}catch{}},{immediate:true})
+function keepHome(){try{localStorage.setItem('home:'+(session.value.user?.id||'guest'),hometown.value)}catch{}}
+const scope = ref<'all'|'favorite'|'follow'>('all')
+const totals = computed(()=>({
+  favorite:items.value.filter(i=>i.mode==='favorite').length,
+  follow:items.value.filter(i=>i.mode==='follow').length
+}))
 const groups = computed(() => {
   const order: InteractionKind[] = ['product', 'origin', 'base', 'producer', 'topic', 'province']
   return order
-    .map((kind) => ({ kind, label: KIND_LABELS[kind], list: items.value.filter((item) => item.kind === kind) }))
+    .map((kind) => ({ kind, label: KIND_LABELS[kind], list: items.value.filter((item) => item.kind === kind && (scope.value==="all" || item.mode===scope.value)) }))
     .filter((group) => group.list.length)
 })
 
@@ -103,6 +127,8 @@ async function logout() {
   await refresh()
   await reload()
   history.value = []
+  feed.value = { records: [], supplies: [] }
+  scope.value = "all"
 }
 
 async function sendReport() {
@@ -130,14 +156,15 @@ useHead({ title: '我的 · 中国物产' })
 
 <template>
   <div class="container page">
-    <p class="eyebrow">我的</p>
-    <h1>个人中心</h1>
+    <header class="profile">
+    <div class="monogram"><img src="/brand/mark.svg" alt=""></div>
+    <h1>{{ session.user?.displayName || '我的风物收藏' }}</h1>
     <p v-if="session.user" class="soft lead">
-      {{ session.user.displayName }}，收藏、关注和浏览记录记在这个账号里。
-      <template v-if="!session.user.phoneVerified">当前没有接入短信，手机号还不能验证，不影响登录。</template>
+      收藏、关注和浏览记录随账号同步。
+      <template v-if="!session.user.phoneVerified">手机验证暂未开放，可正常登录。</template>
     </p>
     <p v-else class="soft lead">
-      登录之后，收藏和关注会记在账号里，换一台设备也能看到。还没登录时，它们只留在这台浏览器。
+      访客的收藏和关注保存在本机浏览器。登录后可在不同设备上查看。
     </p>
     <p v-if="!session.user" class="actions">
       <NuxtLink class="btn btn-primary" to="/denglu">登录</NuxtLink>
@@ -149,13 +176,59 @@ useHead({ title: '我的 · 中国物产' })
       <NuxtLink v-if="session.user.roles.includes('admin') || session.user.roles.includes('operator')" class="btn btn-ghost" to="/yunying/shouye">运营后台</NuxtLink>
       <button type="button" class="btn btn-ghost" @click="logout">退出</button>
     </div>
+    <small>山野示意图</small>
+    </header>
+    <section v-if="session.user && (inquiries.length || inquiryError)" id="inquiries" class="card block">
+      <h2>我的咨询</h2>
+      <p v-if="inquiryError">暂时无法读取咨询，请刷新重试。</p>
+      <article v-for="item in inquiries" :key="item.id">
+        <NuxtLink :to="'/zhuti/'+item.orgId">{{item.orgName}} ↗</NuxtLink>
+        <small>　{{item.offeringTitle || '主体咨询'}} · {{new Date(item.createdAt).toLocaleDateString('zh-CN')}}</small>
+        <p>{{item.message}}</p>
+        <p class="answer" v-if="item.reply">对方回复　{{item.reply}}</p>
+        <small v-else>{{item.read ? '对方已读' : '已送达，等待查看'}}</small>
+      </article>
+    </section>
+    <section class="roots card block">
+      <label>我的家乡　<select v-model="hometown" @change="keepHome"><option value="">选择省份</option><option v-for="pr in provinceRows" :key="pr.adcode" :value="pr.adcode">{{pr.name}}</option></select></label>
+      <div v-if="hometown"><NuxtLink v-for="p in homePicks.slice(0,5)" :key="p.id" :to="'/wuchan/'+p.id">{{p.name}}</NuxtLink><NuxtLink :to="'/shengfen/'+hometown">全部 {{homePicks.length}} 种 ↗</NuxtLink></div>
+      <p v-if="placesSeen.size">我的物产足迹　{{[...placesSeen].join(' · ')}}</p>
+      <p v-if="alerts.length">预计下月进入产季　<NuxtLink v-for="p in alerts" :key="p.id" :to="'/wuchan/'+p.id">{{p.name}}</NuxtLink></p>
+      <NuxtLink to="/riji">翻看生产日记 →</NuxtLink>
+    </section>
+    <nav class="stats"   aria-label="我的收藏和关注">
+      <button :aria-pressed="scope==='all'" @click="scope='all'">全部 <b>{{ items.length }}</b></button>
+      <button :aria-pressed="scope==='favorite'" @click="scope='favorite'">收藏 <b>{{ totals.favorite }}</b></button>
+      <button :aria-pressed="scope==='follow'" @click="scope='follow'">关注 <b>{{ totals.follow }}</b></button>
+    </nav>
     <p v-if="message" class="note" role="status">{{ message }}</p>
 
-    <section v-if="session.user" class="card block">
-      <h2>资料与安全</h2>
+    <p v-if="!storageOk && !accountBacked" class="warn" role="alert">当前浏览器禁用了本地存储，未登录时的收藏无法保存。</p>
+    <p v-if="!loaded" class="muted">正在读取收藏…</p>
+    <template v-else-if="groups.length">
+      <section v-for="group in groups" :key="group.kind" class="block">
+        <h2>{{ group.label }}</h2>
+        <ul>
+          <li v-for="item in group.list" :key="`${item.mode}:${item.id}`">
+            <NuxtLink :to="item.href">{{ item.label }}</NuxtLink>
+            <span class="muted">{{ item.mode === 'favorite' ? '收藏' : '关注' }}</span>
+            <button type="button" class="btn btn-ghost btn-sm" @click="remove(item)">取消</button>
+          </li>
+        </ul>
+      </section>
+    </template>
+    <div v-else class="empty">
+      <h2>{{ scope==='follow'?'还没有关注':'从喜欢的物产开始' }}</h2>
+      <p><span v-if="scope==='all'">还没有收藏或关注。</span>点击物产上的 ☆ 收藏，或在产地和生产者主页点「关注」。</p>
+      <NuxtLink to="/wuchan">发现物产　↗</NuxtLink>
+      <NuxtLink to="/shengchanzhe">生产者名录　↗</NuxtLink>
+      <NuxtLink to="/ditu">探索地图　↗</NuxtLink>
+    </div>
+    <details v-if="session.user" class="card block">
+      <summary>资料与安全</summary>
       <p class="muted">
         手机号 {{ session.user.phone }}。
-        {{ session.user.phoneVerified ? '已验证。' : '还没有验证。平台没有接入短信，不会把未验证号码标成已验证。' }}
+        {{ session.user.phoneVerified ? '已验证。' : '手机验证暂未开放。' }}
       </p>
       <button type="button" class="btn btn-ghost btn-sm" @click="askPhone">查看为什么还不能验证</button>
       <form class="stack" @submit.prevent="saveProfile">
@@ -187,23 +260,9 @@ useHead({ title: '我的 · 中国物产' })
         </label>
         <button class="btn btn-ghost btn-sm" type="submit">更换手机号</button>
       </form>
-    </section>
+    </details>
 
-    <p v-if="!storageOk && !accountBacked" class="warn" role="alert">当前浏览器禁用了本地存储，未登录时的收藏无法保存。</p>
-    <p v-if="!loaded" class="muted">正在读取收藏…</p>
-    <template v-else-if="groups.length">
-      <section v-for="group in groups" :key="group.kind" class="block">
-        <h2>{{ group.label }}</h2>
-        <ul>
-          <li v-for="item in group.list" :key="`${item.mode}:${item.id}`">
-            <NuxtLink :to="item.href">{{ item.label }}</NuxtLink>
-            <span class="muted">{{ item.mode === 'favorite' ? '收藏' : '关注' }}</span>
-            <button type="button" class="btn btn-ghost btn-sm" @click="remove(item)">取消</button>
-          </li>
-        </ul>
-      </section>
-    </template>
-    <p v-else class="muted">还没有收藏或关注。</p>
+
 
     <section v-if="session.user" class="block">
       <h2>关注的更新</h2>
@@ -255,4 +314,20 @@ li { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; }
 .note { color: var(--teal-deep); }
 .warn { color: var(--season); }
 h2 { font-size: 1.25rem; margin: 0.8rem 0; }
+.profile{position:relative;background:linear-gradient(90deg,#102e21ee,#19382760),url(/brand/brand-sky-field.jpg) center 65%/cover;color:white;padding:36px 5%;border-radius:18px}
+.profile .lead{color:#fff;max-width:32em}
+.profile small{position:absolute;right:12px;bottom:10px;font-size:11px}
+.profile .btn{background:white;color:#17402f;border:none;min-width:90px}.profile .btn-primary{background:#f6da9e}
+.monogram{background:#fff8e9;padding:9px;border-radius:50%;width:62px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stats button{cursor:pointer;border:1px solid #d3ded2;background:white;border-radius:12px;color:#1e4231;padding:14px 0}
+.stats b{font-size:21px;margin-left:8px}.stats button[aria-pressed=true]{background:#164b3b;color:white}
+.empty,.block{padding:24px;background:white;border:1px solid #e5e4d9;border-radius:14px}
+.empty p{color:#596859}.empty a{display:inline-block;margin:6px 18px 0 0;color:#9a4526}
+li{padding:12px 0;border-bottom:1px solid #e8eadf}li .btn{margin-left:auto}
+summary{cursor:pointer;font-weight:600}input,textarea,label{min-width:0}
+@media(max-width:680px){.profile{padding:24px 18px 18px}.profile .lead{font-size:14px}.stats{gap:6px}.stats button{font-size:14px}.stats b{font-size:18px}.block,.empty{padding:16px}}
+#inquiries{scroll-margin-top:110px;overflow-wrap:anywhere}#inquiries article{padding:16px 0;border-top:1px solid #dce3d4}
+#inquiries a{font-weight:bold;color:#184e3b}#inquiries p{white-space:pre-wrap}.answer{background:#edf3e9;color:#214f3a;padding:16px;border-radius:12px}
+.roots a{display:inline-block;margin:8px 14px 0 0;color:#24583b}.roots select{padding:10px 14px;border:1px solid #cbdbcb;border-radius:10px;background:white}
 </style>

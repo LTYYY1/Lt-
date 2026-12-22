@@ -19,7 +19,7 @@ const environmentRows = computed(() => {
   ].filter((row) => row[1])
 })
 
-useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽宁试点` })
+useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽宁风物` })
 </script>
 
 <template>
@@ -46,7 +46,7 @@ useHead({ title: () => `${origin.value?.name || '产地'} · 中国物产 · 辽
       <p>{{ origin.place }}</p>
       <p v-if="origin.locationLabel">{{ origin.locationLabel }}</p>
       <p v-if="origin.mapPoint">
-        坐标 {{ origin.mapPoint.longitude }}，{{ origin.mapPoint.latitude }}（国测局 GCJ-02，与高德底图一致）
+        坐标 {{ origin.mapPoint.longitude }}，{{ origin.mapPoint.latitude }}
       </p>
       <p v-else class="muted">还没有可展示的坐标。</p>
       <p v-if="origin.precisionNote" class="muted">{{ origin.precisionNote }}</p>

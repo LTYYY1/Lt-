@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { coverPhotos } from '../../utils/coverPhotos'
+import { hasReadableArchive } from '../../utils/featuredArchives'
 import { beijingMonth } from '../../utils/solarTerms'
 
 const route = useRoute()
@@ -22,6 +24,10 @@ const grouped = ref<{
   topics: { id: string; title: string; detail: string; href: string }[]
 } | null>(null)
 
+const complete = ref(false)
+const illustrated=ref(false)
+const { productFieldCover } = useCatalog()
+watch(()=>route.query.q, value=>{q.value=typeof value==='string'?value:''})
 let searchSeq = 0
 watch(q, async (value) => {
   const seq = ++searchSeq
@@ -33,27 +39,46 @@ watch(q, async (value) => {
   const result = await $fetch(`/api/v2/search?q=${encodeURIComponent(text)}`).catch(() => null)
   if (seq !== searchSeq) return
   grouped.value = result
-})
+}, { immediate:true })
 
 const provincesWithItems = computed(() => provinceRows.filter((r) => r.count > 0))
 
+const intent=computed(()=>{
+  const text=q.value.trim()
+  const keywords=text.replace(/现在|这个月|当季|目前|有什么|有哪些|正在|上市|推荐|值得买|时令|[？?，。 ]/g,'').replace('水果','果')
+  return {keywords,season:/现在|这个月|当季|目前|正在上市|时令/.test(text)}
+})
 const filtered = computed(() =>
   filterAll({
     provinceAdcode: province.value || null,
     rootCategoryId: category.value || null,
-    q: q.value || null,
-    month: onlySeason.value ? naturalMonth : requestedMonth.value
+    q: intent.value.keywords || null,
+    month: onlySeason.value || intent.value.season ? naturalMonth : requestedMonth.value
   })
 )
 
+const results = computed(()=>{
+  const score=(item:(typeof allProducts)[number])=>{
+    if(productFieldCover(item.id)) return 30
+    const idx=['ln-dd-donggang-strawberry','ln-bx-huanren-hazelnut','cn-xihu-longjing','ln-sy-dongling-red-raspberry','ln-pj-rice','ln-dl-dalian-cherry'].indexOf(item.id)
+    return idx>=0 ? 15-idx : coverPhotos[item.id]?2:hasReadableArchive(item)?1:0
+  }
+  return filtered.value
+    .filter(item => (!illustrated.value || !!coverPhotos[item.id] || !!productFieldCover(item.id)) && (!complete.value || hasReadableArchive(item)))
+    .map(item => ({ item, rank: score(item) }))
+    .sort((a,b) => b.rank - a.rank)
+    .map(row => row.item)
+})
 const filtersActive = computed(
-  () => !!(province.value || category.value || q.value || onlySeason.value || requestedMonth.value)
+  () => !!(illustrated.value || complete.value || province.value || category.value || q.value || onlySeason.value || requestedMonth.value)
 )
 
 let ignoreSeasonWatch = false
 
 function reset() {
   ignoreSeasonWatch = true
+  illustrated.value=false
+  complete.value=false
   province.value = ''
   category.value = ''
   q.value = ''
@@ -88,13 +113,13 @@ useHead({ title: '发现物产 · 中国物产' })
 
 <template>
   <div class="container page">
-    <p class="eyebrow">发现物产</p>
-    <h1>各地物产</h1>
-    <p class="soft lead">
-      目前收录 {{ allProducts.length }} 种物产样例，来自 {{ provincesWithItems.length }} 个省份。
-      每一条都标明了资料来源：多数是编辑选录或样例，尚未逐条核实，也不代表有货或可购买。
-    </p>
-
+    <header class="shelf">
+      <span>中国物产　 /　 风物图鉴</span>
+      <h1>寻味四方</h1>
+      <p>从 {{ provincesWithItems.length }} 个省份出发，探寻各地物产。</p>
+      <NuxtLink class="ln" to="/liaoning">辽宁风物志　↗</NuxtLink>
+      <small>丰收示意图</small>
+    </header>
     <div class="filters card">
       <label>
         <span>搜索</span>
@@ -125,10 +150,15 @@ useHead({ title: '发现物产 · 中国物产' })
     <p v-if="onlySeason" class="count muted">正在看 {{ naturalMonth }} 月的产季参考。这不是当月有货。</p>
     <p v-else-if="requestedMonth" class="count muted">正在按 {{ requestedMonth }} 月的产季参考筛选。这不是当月有货。</p>
     <p class="count muted">
-      显示 {{ filtered.length }} 条
+      <button type="button" class="filter-chip" :aria-pressed="!complete" @click="complete=false">全部物产</button>
+      <button type="button" class="filter-chip" :aria-pressed="complete" @click="complete=true">有详细介绍</button>
+      <button type="button" class="filter-chip" :aria-pressed="illustrated" @click="illustrated=!illustrated">仅看有图</button>
+      <span aria-live="polite">{{ results.length }} 种</span>
       <button v-if="filtersActive" type="button" class="link-btn" @click="reset">清除筛选</button>
     </p>
-    <div v-if="grouped" class="groups">
+    <p v-if="intent.season">按 {{naturalMonth}} 月参考产季筛选，实际供应请向农场确认。</p>
+    <NuxtLink v-if="q" class="btn btn-ghost" :to="{path:'/riji',query:{q:intent.keywords}}">在生产日记中查找 →</NuxtLink>
+    <div v-if="searchGroups.length"  class="groups">
       <section v-for="group in searchGroups" :key="group.label">
         <h2>{{ group.label }}</h2>
         <ul v-if="group.items.length">
@@ -141,8 +171,8 @@ useHead({ title: '发现物产 · 中国物产' })
         <p v-else class="muted">没有{{ group.label }}。</p>
       </section>
     </div>
-    <div v-if="filtered.length" class="grid-products">
-      <ProductCard v-for="item in filtered" :key="item.id" :product="item" />
+    <div v-if="results.length" class="grid-products">
+      <ProductCard v-for="item in results" :key="item.id" :product="item" />
     </div>
     <p v-else class="empty-block muted">没有符合条件的物产。换一个省份或品类试试，或清除筛选。</p>
   </div>
@@ -227,4 +257,18 @@ select {
     grid-template-columns: 1fr;
   }
 }
+.shelf{background:linear-gradient(90deg,#112e22 32%,#132b21b0 52%,transparent 90%),url(/brand/brand-harvest.jpg) right 49%/68% auto no-repeat,#112e22;color:white;border-radius:16px;padding:35px 5%;position:relative}
+.shelf h1{font-size:clamp(36px,4vw,60px);letter-spacing:.13em;margin:12px 0}
+.shelf span{letter-spacing:3px;color:#ffe2ae;font-size:13px}.shelf p{margin:0}.shelf small{position:absolute;bottom:10px;right:14px;font-size:12px;background:#10291699;padding:2px 6px}
+.filters{margin:16px 0 22px;padding:18px 22px}
+.filters input,.filters select,.filters label{min-width:0}
+.filters select,.filters input[type=search]{width:100%;border-radius:7px}
+.check{cursor:pointer;accent-color:#195640}
+.filter-chip{border:none;padding:8px 16px;border-radius:30px;color:#164632;background:transparent;cursor:pointer;margin-right:8px}
+.filter-chip[aria-pressed=true]{color:white;background:#194b38}
+.grid-products{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:860px){.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:8px}.filters label:first-child,.check{grid-column:1/-1}.check{min-height:32px}.shelf{padding:20px 16px 34px;background-size:cover,cover;font-size:13px}.grid-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid-products :deep(.body){padding:10px}.grid-products :deep(.excerpt){display:none}.filter-chip{padding:7px 10px;font-size:13px}}
+.ln{display:inline-block;margin-top:14px;border-bottom:1px solid #fffc;color:#fff}
+.count{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media(max-width:540px){.filter-chip{margin:0;font-size:12px;padding:9px}.count span{font-size:13px}}
 </style>

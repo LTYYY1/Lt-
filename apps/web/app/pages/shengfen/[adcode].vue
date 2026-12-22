@@ -73,12 +73,12 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
 
     <header class="head">
       <div>
-        <p class="eyebrow">{{ isPilot ? '先走通的一省' : items.length ? '从这个省看起' : '还没有收录' }}</p>
+        <p class="eyebrow">{{ isPilot ? '山海辽宁' : items.length ? '从这个省看起' : '还没有收录' }}</p>
         <h1>{{ province.name }}</h1>
         <Atmosphere :src="placePhoto" :note="placePhotoNote" tall />
         <p class="soft lead">
           <template v-if="isPilot">
-            辽宁可以按城市、产地和样例生产者继续往下走。别的省多数还只有几条物产。
+            辽东山林、黄渤海岸与辽西田野，三条线路串起十四座城。
           </template>
           <template v-else-if="readableCount && leadName">
             先从{{ leadName }}看起。{{ readableCount < items.length ? `另外 ${items.length - readableCount} 条还只有名字。` : '' }}这里还没有核验过的产地。
@@ -99,9 +99,9 @@ useHead({ title: `${province.name} · 物产 · 中国物产` })
     <p class="local-note">关注只保存在本机浏览器，不登录、不同步。</p>
 
     <section v-if="isPilot" class="pilot card">
-      <h2>继续深入辽宁</h2>
-      <p class="soft">按城市、产地和生产者往下走，这是平台想为每个省份做到的样子。</p>
-      <div class="pilot-links">
+      <h2>走进辽宁风物志</h2>
+      <p class="soft">按城市读物产导读，查阅区域公用品牌名录。</p>
+      <div class="pilot-links"><NuxtLink class="btn btn-primary" to="/liaoning">读辽宁风物志 →</NuxtLink>
         <NuxtLink class="btn btn-teal btn-sm" to="#liaoning-cities">十四城入口</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/chandi/origin">产地档案</NuxtLink>
         <NuxtLink class="btn btn-outline btn-sm" to="/shengchanzhe">样例生产者</NuxtLink>

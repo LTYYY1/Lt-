@@ -35,6 +35,7 @@ export default defineNuxtConfig({
         }
       ],
       link: [
+        { rel: 'icon', href: '/brand/mark.svg', type: 'image/svg+xml' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'preconnect', href: 'https://webapi.amap.com' },

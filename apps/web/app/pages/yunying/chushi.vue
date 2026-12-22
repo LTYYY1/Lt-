@@ -35,20 +35,20 @@ async function submit() {
   }
 }
 
-useHead({ title: '初始化运营账号 · 中国物产' })
+useHead({ title: '开通运营账号 · 中国物产' })
 </script>
 
 <template>
   <div class="container page narrow">
     <p class="eyebrow">运营</p>
-    <h1>第一个运营账号</h1>
+    <h1>开通运营中心</h1>
     <p v-if="!ready" class="muted">正在确认…</p>
-    <p v-else-if="closed">初始化已经完成。这个入口已永久关闭，请直接登录。页面藏起来也不能再创建。</p>
+    <p v-else-if="closed">运营中心已开通，请直接登录。</p>
     <form v-else class="card stack" @submit.prevent="submit">
       <p class="muted">
         需要事先放在服务器环境里的一次性授权。页面上不保存这个授权。创建成功之后，就不能再从这里创建起始运营账号。
       </p>
-      <label><span>一次性初始化授权</span><input v-model="authorization" type="password" autocomplete="off" required /></label>
+      <label><span>首次开通授权码</span><input v-model="authorization" type="password" autocomplete="off" required /></label>
       <label><span>称呼</span><input v-model="displayName" required /></label>
       <label><span>手机号</span><input v-model="phone" required /></label>
       <label><span>密码</span><input v-model="password" type="password" autocomplete="new-password" required minlength="8" /></label>

@@ -34,6 +34,7 @@ useHead({ title: '登录 · 中国物产' })
 
 <template>
   <div class="container page narrow">
+    <div class="land"><span>中国物产</span><strong>把产地的故事，<br>讲给每一张餐桌。</strong></div><div class="account">
     <p class="eyebrow">账号</p>
     <h1>登录</h1>
     <p class="soft">同一个账号可以收藏关注，也可以申请成为生产经营主体。</p>
@@ -50,7 +51,7 @@ useHead({ title: '登录 · 中国物产' })
       <p v-if="message" class="warn" role="alert">{{ message }}</p>
     </form>
     <p class="muted">还没有账号？<NuxtLink to="/zhuce">注册</NuxtLink></p>
-  </div>
+  </div></div>
 </template>
 
 <style scoped>
@@ -60,4 +61,10 @@ label { display: grid; gap: 0.3rem; }
 input { padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 10px; }
 .warn { color: var(--season); margin: 0; }
 h1 { font-size: 2rem; margin-bottom: 0.4rem; }
+
+.container.narrow{max-width:1000px;display:grid;grid-template-columns:43% 1fr;gap:5%;align-items:stretch}
+.land{background:linear-gradient(0deg,#123e31d9,transparent 80%),url(/brand/brand-orchard.jpg) center/cover;display:flex;flex-direction:column;justify-content:end;color:white;border-radius:22px;padding:9%;gap:16px}
+.land strong{font:500 clamp(24px,3vw,34px)/1.55 'Songti SC',SimSun,serif}.land span{letter-spacing:.3em}
+.account{align-self:center;min-width:0}.account input{width:100%;min-width:0}
+@media(max-width:740px){.container.narrow{display:block}.land{padding:20px;margin-bottom:20px}.land strong{font-size:21px}.land br{display:none}}
 </style>

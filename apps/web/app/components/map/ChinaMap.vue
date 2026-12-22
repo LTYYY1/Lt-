@@ -23,6 +23,7 @@ import {
 import { attachProductLayer, type ProductLayerHandle } from './ProductLayer'
 import { attachOriginLayer, type OriginLayerHandle } from './OriginLayer'
 import { originMatchesSelection } from '../../../server/origin/scope.mjs'
+import { demoBoundary } from '../../services/map/demoBoundary'
 import { districtFallbackMessage, mapFallbackMessage } from '../../services/map/amapFallback.mjs'
 import { attachProducerLayer } from './ProducerLayer'
 import { attachContentLayer } from './ContentLayer'
@@ -34,7 +35,42 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const { loadAmap, state, errorMessage } = useAmapLoader()
-const { provinceRows } = useNational()
+const { provinceRows, productsForProvince, allProducts, isShelved, timeline, productsForTerm } = useNational()
+import {coverPhotos} from '../../utils/coverPhotos'
+const modes=['全国物产','当季物产','分类探索','生产基地','生产者','采摘体验']
+const focusMode=ref(0)
+const family=ref('')
+const familyNames=[...new Set(allProducts.map(p=>p.categoryPath.split('·')[0]))]
+const seasonal=computed(()=>new Set(productsForTerm(timeline.current).map(p=>p.id)))
+const includeProduct=(p:any)=>focusMode.value===1?seasonal.value.has(p.id):focusMode.value===2&&family.value?p.categoryPath.split('·')[0]===family.value:focusMode.value<3
+const pageSize=ref(8)
+const nearby=ref<any[]>([])
+const locatingNearby=ref(false)
+const nearbyNote=ref('')
+let nearbyTimer:any
+onBeforeUnmount(()=>clearTimeout(nearbyTimer))
+async function locateNearby(){
+ const points=((baseIndex.value as any)?.items||[]).filter((b:any)=>b.mapPoint&&!b.demo)
+ if(!points.length){nearbyNote.value='暂时没有公开位置的真实基地，可以按地区浏览。';return}
+ locatingNearby.value=true
+ const end=(msg:string)=>{nearbyNote.value=msg;locatingNearby.value=false;clearTimeout(nearbyTimer)}
+ nearbyTimer=setTimeout(()=>end('暂时无法定位，请按地区浏览。'),16000)
+ try{
+ const A=await loadAmap()
+ if(!A)throw Error()
+ A.plugin('AMap.Geolocation',()=>{
+   if(!locatingNearby.value)return
+   new A.Geolocation({timeout:9000,enableHighAccuracy:false}).getCurrentPosition((status:string,info:any)=>{
+    if(!locatingNearby.value)return
+    if(status!=='complete'||!info.position){end('未取得当前位置，请按地区浏览。');return}
+    nearby.value=points.map((b:any)=>({...b,km:info.position.distance(new A.LngLat(b.mapPoint.longitude,b.mapPoint.latitude))/1000})).sort((a:any,b:any)=>a.km-b.km).slice(0,4)
+    end('按直线距离排序，仅供参考。')
+   })
+ })
+ }catch{end('地图暂时不能定位，请按地区浏览。')}
+}
+const {data:stories}=await useFetch<any>('/api/v2/public/journals')
+const storyIds=computed(()=>new Set(stories.value?.items.map((r:any)=>r.publicProductId)||[]))
 const { badgeLabel, isDemo } = useMapMode()
 const { products } = useCatalog()
 const { data: originIndex } = await useFetch('/api/origins', {
@@ -43,6 +79,49 @@ const { data: originIndex } = await useFetch('/api/origins', {
 })
 const { data: baseIndex } = await useFetch('/api/v2/public/map-bases', { key: 'v2-map-bases' })
 const editorial = useState<{ shelf?: { productId: string; shelf: string }[] } | null>('v2-editorial', () => null)
+
+// The catalogue remains usable even if the boundary service is unavailable.
+const province = ref('')
+const city = ref('')
+const county = ref('')
+const available = computed(()=>productsForProvince(province.value))
+const cities = computed(()=>new Map(available.value.filter(p=>p.cityAdcode && p.cityName)
+  .map(p=>[p.cityAdcode,p.cityName] as const)))
+const local = computed(()=>available.value.filter(p=>!city.value || p.cityAdcode===city.value))
+const counties = computed(()=>new Map(local.value.filter(p=>p.countyAdcode && p.countyName)
+  .map(p=>[p.countyAdcode!,p.countyName!] as const)))
+const matches=computed(()=>(province.value?local.value:allProducts).filter(p=>!isShelved(p.id)&&(!county.value||p.countyAdcode===county.value)&&includeProduct(p)))
+const baseList=computed(()=>((baseIndex.value as any)?.items||[]).filter((b:any)=>
+  (!province.value||b.provinceAdcode===province.value)&&(!city.value||b.cityAdcode===city.value)&&(!county.value||b.countyAdcode===county.value)&&(focusMode.value!==5||b.visit&&!b.demo)))
+const producerList=computed(()=>Array.from(new Map<string,any>(baseList.value.flatMap((b:any)=>b.farms.map((f:any)=>[f.id,{...f,place:b.place}]))).values()))
+watch([focusMode,province,city,county,family],()=>{pageSize.value=8})
+const locating = ref(false)
+const locateNote = ref('')
+
+async function locate(){
+  if(!province.value || locating.value) return
+  const p = provinceRows.find(row=>row.adcode===province.value)
+  if(!p) return
+  locating.value=true
+  locateNote.value=''
+  try{
+    await drillToProvince(p.adcode,p.name)
+    if(drillError.value || trail.value[0]?.adcode!==p.adcode) return
+    if(city.value && cities.value.has(city.value)){
+      await drillToCity(city.value,cities.value.get(city.value)!)
+      if(drillError.value || trail.value[1]?.adcode!==city.value) return
+      if(county.value && counties.value.has(county.value)){
+        await drillToCounty(county.value,counties.value.get(county.value)!)
+      }
+    }
+  } catch {
+    locateNote.value='地图定位暂不可用，仍可浏览下方物产。'
+  } finally{
+    if(!drillError.value && !locateNote.value && trail.value.length) locateNote.value='已定位至 '+trail.value.map(row=>row.name).join(' · ')
+    if(drillError.value) locateNote.value='行政区边界暂不可用，仍可浏览下方物产。'
+    locating.value=false
+  }
+}
 
 const mapEl = ref<HTMLElement | null>(null)
 const query = ref('')
@@ -79,7 +158,7 @@ const filteredRegionProducts = computed(() => {
   )
   return listProductsForSelection(products, selection.value, {
     mapFilterGroup: categoryId.value
-  }).filter((product) => !hidden.has(product.id))
+  }).filter((product) => !hidden.has(product.id)&&includeProduct(product))
 })
 
 const catalogMatchCount = computed(() => {
@@ -95,7 +174,7 @@ const visibleOrigins = computed(() => {
   const bases = ((baseIndex.value as { items?: Record<string, unknown>[] } | null)?.items || []).filter((item) =>
     originMatchesSelection(item, selection.value)
   )
-  return [...originItems, ...bases]
+  return focusMode.value>=3?bases.filter((b:any)=>focusMode.value!==5||b.visit&&!b.demo):[...originItems, ...bases]
 })
 
 const originCatalogTo = computed(() => {
@@ -187,6 +266,10 @@ async function loadBoundary(
   try {
     const res = await fetchDistrict({ keywords: adcode, subdistrict, extensions: 'all' })
     if (!res.ok) {
+      if(res.code==='missing-service-key' && isDemo.value && ['localhost','127.0.0.1'].includes(window.location.hostname)){
+        const fallback = await demoBoundary(adcode,subdistrict)
+        if(fallback) return fallback
+      }
       drillError.value = districtFallbackMessage(res.code)
       logDrillClient('drill-request-failed', { keywords: adcode, code: res.code })
       return null
@@ -402,6 +485,7 @@ async function onSearch() {
 }
 
 async function onReset() {
+  province.value=city.value=county.value=locateNote.value=''
   query.value = ''
   categoryId.value = 'all'
   await goCountry()
@@ -493,6 +577,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  navGeneration++
   admin?.destroy()
   stubLayers.forEach((l) => l.destroy())
   stubLayers = []
@@ -508,6 +593,59 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="china-map">
+    <section class="finder" aria-label="按地区找物产">
+      <div class="views">
+        <button v-for="(name,i) in modes" :key="name" :aria-pressed="focusMode===i" @click="focusMode=i">{{name}}</button>
+      </div>
+      <div class="levels">
+        <select v-if="focusMode===2" v-model="family" aria-label="物产品类"><option value="">全部品类</option><option v-for="name in familyNames" :key="name">{{name}}</option></select>
+        <strong>按地区找物产</strong>
+        <select aria-label="省份" v-model="province" :disabled="locating" @change="city=county=locateNote=''">
+          <option value="">全国 · 选省份</option>
+          <option v-for="r in provinceRows" :key="r.adcode" :value="r.adcode">{{ r.name }}</option>
+        </select>
+        <select aria-label="城市" v-model="city" :disabled="!cities.size || locating" @change="county=locateNote=''">
+          <option value="">全部城市</option>
+          <option v-for="[code,name] in cities" :key="code" :value="code">{{ name }}</option>
+        </select>
+        <select aria-label="区县" v-model="county" :disabled="!city || !counties.size || locating" @change="locateNote=''">
+          <option value="">{{ city && !counties.size?'暂无区县资料':'全部区县' }}</option>
+          <option v-for="[code,name] in counties" :key="code" :value="code">{{ name }}</option>
+        </select>
+        <button class="btn btn-primary" type="button" :disabled="!province || locating || state!=='ready'" @click="locate">{{ locating?'定位中…':'在地图上查看' }}</button>
+      </div>
+      <p v-if="locateNote" role="status">{{ locateNote }}</p>
+      <details v-if="focusMode===3"><summary>附近的基地</summary>
+        <p>同意后由高德获取本次位置，平台不保存你的定位。只展示同意公开位置的基地。</p>
+        <button class="btn btn-ghost" :disabled="locatingNearby" @click="locateNearby">{{locatingNearby?'正在定位…':'同意并查找附近基地'}}</button>
+        <p role="status">{{nearbyNote}}</p>
+        <p v-for="b in nearby" :key="b.id"><NuxtLink :to="b.href">{{b.name}} · 约 {{b.km.toFixed(1)}} 公里 ↗</NuxtLink></p>
+      </details>
+      <div class="list-title"  aria-live="polite">{{modes[focusMode]}} · {{focusMode<3?matches.length:focusMode===4?producerList.length:baseList.length}}
+        <small v-if="focusMode>=3">仅展示已公开资料，精确位置需经授权。</small>
+      </div>
+      <div class="find-grid" v-if="focusMode<3">
+        <div v-for="p in matches.slice(0,pageSize)" :key="p.id">
+          <img v-if="p.photo||coverPhotos[p.id]" :src="p.photo||coverPhotos[p.id]" alt="" loading="lazy">
+          <div><NuxtLink :to="'/wuchan/'+p.id">{{p.name}} ↗</NuxtLink><small>{{p.cityName||p.provinceName}}</small>
+          <NuxtLink v-if="storyIds.has(p.id)" class="red" :to="{path:'/riji',query:{product:p.id}}">生产日记 →</NuxtLink></div>
+        </div>
+        <p v-if="!matches.length">此地暂无符合条件的物产。</p>
+      </div>
+      <div v-else-if="focusMode===4" class="find-grid">
+        <div v-for="f in producerList.slice(0,pageSize)" :key="f.id"><div>
+        <NuxtLink :to="'/zhuti/'+f.id">{{f.name}} {{f.demo?'· 演示':''}} ↗</NuxtLink>
+        <small>{{f.place}}</small><NuxtLink class="red" :to="{path:'/riji',query:{farm:f.id}}">生产日记 →</NuxtLink></div></div>
+        <p v-if="!producerList.length">暂无与公开基地关联的生产者。</p>
+      </div>
+      <div v-else class="find-grid">
+        <div v-for="b in baseList.slice(0,pageSize)" :key="b.id"><div><NuxtLink :to="b.href">{{b.name}} {{b.demo?'· 演示':''}} ↗</NuxtLink>
+        <small>{{b.place}} {{b.mapPoint?'· 已公开位置':''}}</small>
+        <NuxtLink class="red" v-for="f in b.farms" :key="f.id" :to="'/zhuti/'+f.id+(focusMode===5?'#ask':'')">{{f.name}} {{focusMode===5?'· 咨询到访':'↗'}}</NuxtLink></div></div>
+        <p v-if="!baseList.length">{{focusMode===5?'当地暂时没有开放到访咨询的基地。':'暂无公开基地。'}}</p>
+      </div>
+      <button v-if="pageSize<(focusMode<3?matches.length:focusMode===4?producerList.length:baseList.length)" class="btn btn-ghost" @click="pageSize+=12">查看更多</button>
+    </section>
     <MapBreadcrumb :items="crumbs" @navigate="onBreadcrumbNavigate" />
     <MapToolbar
       v-model:query="query"
@@ -539,7 +677,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div v-else-if="drillLoading" class="map-chip subtle" role="status">
-            正在通过服务端拉取行政区边界…
+            正在展开地图…
           </div>
           <div v-else-if="drillError" class="map-chip error" role="alert">
             下钻 / 适配失败：{{ drillError }}
@@ -735,4 +873,16 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 2.15fr) minmax(280px, 1fr);
   }
 }
+.finder{background:#fff;border:1px solid #d5e0d6;padding:18px;border-radius:14px;margin:12px 0 20px}
+.levels{display:grid;grid-template-columns:auto 1fr 1fr 1fr auto;align-items:center;gap:12px}
+.levels select{min-width:0;width:100%;height:46px;color:#23483d;background:#f7faf6;border:1px solid #c8d8c9;padding:0 10px;border-radius:8px}
+.finder small{display:block;color:#546459;margin-top:12px}
+.regional{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;max-height:178px;overflow:auto}
+.regional a{color:#1b5446;background:#edf5ee;padding:8px 14px;border-radius:30px;font-size:14px}
+@media(max-width:850px){.levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.levels strong{grid-column:1/-1}.levels select,.levels button{padding:0 6px;font-size:14px;height:46px}}
+.views{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.views button{background:#e8eee2;border-radius:22px;color:#204639;padding:10px 16px;border:0;cursor:pointer}
+.views [aria-pressed=true]{background:#15503b;color:white}.list-title{margin:18px 0 12px;font-weight:600}.find-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,236px),1fr));gap:10px;margin-bottom:15px}
+.find-grid>div{display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px;background:#fffdf8;border:1px solid #e0e3d6}.find-grid img{width:72px;height:72px;border-radius:10px;object-fit:cover}
+.find-grid small,.find-grid a{display:block}.find-grid .red{font-size:14px;color:#a44125}
+@media(max-width:600px){.views{display:grid;grid-template-columns:repeat(3,1fr)}.views button{padding:11px 3px;font-size:14px}.find-grid{max-height:315px;overflow:auto}}
 </style>

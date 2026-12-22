@@ -1,0 +1,74 @@
+{
+  "ln-dd-donggang-strawberry": {
+    "question": "为什么冬天也能吃到东港草莓？",
+    "answer": "东港的草莓有一张温室里的日历。部分种植户给苗做低温预冷，再用日光温室接住秋冬的阳光。不同棚里的第一批果子能相差好几周。想知道手中这颗的风味，可以问问种的是什么品种、哪天采下。",
+    "links": [
+      {
+        "title": "辽宁日报：丹东草莓传统约12月–翌年6月；技术突破后10月尝鲜增多，7–9月仍多空白",
+        "url": "http://epaper.lnd.com.cn/lnrbepaper/pc/con/202510/14/content_303027.html",
+        "publisher": "辽宁日报",
+        "date": "2025-10-14"
+      },
+      {
+        "title": "辽宁日报：李家店低温预冷促早熟，11月中上旬上市、12月中上旬大批量",
+        "url": "http://epaper.lnd.com.cn/lnrbepaper/pc/con/202212/02/content_172055.html",
+        "publisher": "辽宁日报",
+        "date": "2022-12-02"
+      }
+    ]
+  },
+  "ln-pj-rice": {
+    "question": "盘锦的新米，什么时候尝？",
+    "answer": "盘锦的稻子通常在十月陆续收割。稻谷收下后还要脱壳、碾米，才到餐桌上。想尝当季新米，可以把包装上的加工日期和稻谷收获年份一起看。",
+    "links": [
+      {
+        "title": "辽宁盘锦稻香蟹肥迎丰收：约10月中上旬开割、预计10月底收完；新米电商上市",
+        "url": "https://www.ln.gov.cn/web/ywdt/zymtkln/2025102408515729122/",
+        "publisher": "辽宁省人民政府网站转载中新社",
+        "date": "2025-10-24"
+      }
+    ]
+  },
+  "ln-bx-huanren-icewine": {
+    "question": "为什么冰葡萄要留在枝头过冬？",
+    "answer": "桓仁的威代尔等冰葡萄要等到自然冻结后才采收。不同年份的寒冷来得有早有晚，资料中既有十二月，也有次年一月的采收记录。酒标上的年份，背后是葡萄在枝头等待的那个冬天。",
+    "links": [
+      {
+        "title": "辽宁名特优新农产品——桓仁冰酒（收获时间写12月）",
+        "url": "http://lsln.org.cn/nd.jsp?id=283",
+        "publisher": "辽宁省绿色食品协会",
+        "date": "2025-09-16"
+      },
+      {
+        "title": "2025年份桓仁冰葡萄采收：约1月中旬展开（中葡网）",
+        "url": "http://www.winechina.com/html/2026/01/202601325863.html",
+        "publisher": "中国葡萄酒信息网",
+        "date": "2026-01-22"
+      }
+    ]
+  },
+  "ln-dl-dalian-cherry": {
+    "question": "大连樱桃为什么能从冬末吃到夏天？",
+    "answer": "暖棚先开场，冷棚随后，露地果园接过最后一棒。大连有的设施樱桃二月就能上市，露地果的集中采收期则在六月到七月。挑选时可以先问栽培方式，再问品种和采摘日。",
+    "links": [
+      {
+        "title": "辽宁大连市大樱桃成为富民大产业（设施2月初–5月；露地6初–7中）",
+        "url": "https://nync.ln.gov.cn/nync/index/nyyw/zsqsnyxxlb/2DA58638B2E64287A334FD1A3009AF58/index.shtml",
+        "publisher": "辽宁省农业农村厅转载/地方信息",
+        "date": "2022-10-24"
+      },
+      {
+        "title": "大连大樱桃跑好「接力赛」（暖棚2月–冷棚–陆地至7月下旬）",
+        "url": "https://nync.ln.gov.cn/nync/index/nyyw/zsqsnyxxlb/2023060510421912807/index.shtml",
+        "publisher": "辽宁省农业农村厅转载/地方信息",
+        "date": "2023-06-05"
+      },
+      {
+        "title": "得利寺镇：双温双控/暖棚/冷棚/露地跨冬春夏",
+        "url": "https://www.stdaily.com/web/gdxw/2025-05/14/content_339238.html",
+        "publisher": "科技日报",
+        "date": "2025-05-14"
+      }
+    ]
+  }
+}

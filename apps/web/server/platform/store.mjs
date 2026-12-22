@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -56,7 +57,62 @@ async function tx(db, fn) {
   return fn(db)
 }
 
+const activeCatalog = new AsyncLocalStorage()
+export async function withEdits(db, execute) {
+  const edits = await db.query('select content from catalog_edits')
+  if (!edits.length) return execute()
+  const merged = new Map(catalog())
+  for (const {content} of edits) merged.set(content.id, {...merged.get(content.id),...content})
+  return activeCatalog.run(merged, execute)
+}
+export async function publishStory(db,actor,input){
+  assertStaff(actor)
+  const slot=textField(input.slot,'栏目',12,true)
+  let content
+  if(/^slide[012]$/.test(slot)){
+    if(!['sky-field','harvest','water','strawberry','northeast','winter','soil','orchard','orange'].includes(input.photo))fail(400,'请选择图片')
+    content={title:[0,1].map(i=>textField(input.title?.[i],'标题',8,true)),copy:textField(input.copy,'简介',40,true),label:textField(input.label,'栏目名',10,true),photo:input.photo}
+  }else{
+    if(!/^[一-龥]{2}$/.test(slot))fail(400,'请选择节气')
+    content={title:textField(input.title,'标题',18,true),intro:textField(input.intro,'简介',240,true),meal:textField(input.meal,'吃法',260,true),dish:textField(input.dish,'菜名',30,true)}
+  }
+  await tx(db,async d=>{
+    await d.query(`insert into editorial_stories(slot,content,editor) values($1,$2,$3) on conflict(slot) do update set content=excluded.content,editor=excluded.editor,updated_at=now()`,[slot,JSON.stringify(content),actor.id])
+    await addEvent(d,{entityType:'story',entityId:slot,action:'edit',actorId:actor.id})
+  })
+  return {ok:true}
+}
+export async function saveCatalogEdits(db, actor, input) {
+  assertStaff(actor)
+  if(!Array.isArray(input.items)||!input.items.length||input.items.length>100) fail(400,'每次请保存一至一百条物产。')
+  const results=[]
+  await tx(db,async d=>{
+    for (const item of input.items) {
+      const id=item.id ? requireProduct(item.id).id : nid('local')
+      const url=textField(item.url,'参考资料网址',600,true)
+      if(!/^https?:\/\/[^\s]+$/i.test(url))fail(400,'请填写可访问的资料网址')
+      const photo=textField(item.photo,'图片',180)
+      if(photo && !/^\/api\/v2\/illustrations\/[a-f0-9]{32}$/.test(photo) && !/^\/(photographs|brand)\/[a-zA-Z0-9_-]+\.(jpg|webp|png)$/.test(photo))fail(400,'请从图库选择封面')
+      const months=[...new Set(item.seasonMonths||[])]
+      if(months.some(m=>!Number.isInteger(m)||m<1||m>12))fail(400,'月份请填写 1 到 12')
+      const content={id,name:textField(item.name,'物产名称',60,true),
+        provinceName:textField(item.provinceName,'省份',30,true),provinceAdcode:cleanAdcode(item.provinceAdcode),
+        cityName:textField(item.cityName,'城市',40),cityAdcode:cleanAdcode(item.cityAdcode),
+        countyName:textField(item.countyName,'区县',40),countyAdcode:cleanAdcode(item.countyAdcode),
+        categoryId:textField(item.categoryId,'分类',80,true),categoryPath:textField(item.categoryPath,'分类名称',120,true),
+        categoryName:textField(item.categoryName,'分类名称',80,true),
+        summary:textField(item.summary,'物产介绍',1800,true),why:textField(item.why,'产地特色',1200),url,photo,seasonMonths:months.sort((a,b)=>a-b)}
+      if(!content.provinceAdcode)fail(400,'请选择省份。')
+      await d.query(`insert into catalog_edits(product_id,content,editor) values ($1,$2,$3)
+        on conflict(product_id) do update set content=excluded.content,editor=excluded.editor,updated_at=now()`,[id,JSON.stringify(content),actor.id])
+      await addEvent(d,{entityType:'catalog',entityId:id,action:item.id?'edit':'create',actorId:actor.id,opinion:content.name})
+      results.push(id)
+    }
+  })
+  return {ids:results}
+}
 function catalog() {
+  if(activeCatalog.getStore()) return activeCatalog.getStore()
   if (!catalogCache) {
     const map = new Map()
     for (const file of ['liaoning-catalog-seed.json', 'national-catalog-seed.json']) {
@@ -605,6 +661,7 @@ function basePrivate(row) {
     longitude: row.longitude,
     latitude: row.latitude,
     coordinateSystem: row.coordinate_system,
+    visitEnabled: row.visit_enabled,
     locationPublic: row.location_public,
     locationNote: row.location_note,
     isTest: row.is_test,
@@ -677,6 +734,7 @@ export async function createBase(db, user, input) {
         user.id
       ]
     )
+    if(input.visitEnabled===true) await tdb.query('update bases set visit_enabled=true where id=$1',[id])
     const roles = new Set(['creator', ...(input.partyRoles || [])])
     for (const role of roles) {
       if (!PARTY_LABELS[role]) fail(400, '基地角色无法识别')
@@ -726,6 +784,7 @@ export async function updateBase(db, user, id, input) {
         Boolean(creatorOrg?.is_test) || (input.isTest === undefined ? current.is_test : Boolean(input.isTest))
       ]
     )
+    if(typeof input.visitEnabled==='boolean') await tdb.query('update bases set visit_enabled=$2 where id=$1',[id,input.visitEnabled])
     if (next !== current.status) {
       await addEvent(tdb, {
         entityType: 'base',
@@ -1596,6 +1655,7 @@ async function canReadFile(db, user, row) {
 }
 
 async function entityPublic(db, entityType, entityId) {
+  if(entityType==='production_record') return Boolean(await one(db,`select r.id ${publicRecordFrom} and r.id=$1`,[entityId]))
   const table = {
     base: 'bases',
     offering: 'producer_offerings',
@@ -1832,8 +1892,14 @@ export async function listHistory(db, user) {
 export async function createInquiry(db, user, input) {
   if (!user) fail(401, '请先登录')
   const org = await one(db, 'select * from organizations where id = $1 and deleted_at is null', [input.orgId])
-  if (!org || org.status !== 'published') fail(404, '现在不能给这个主体留言')
+  if (!org || org.status !== 'published' || (org.is_test && org.id.startsWith('org_show_'))) fail(404, '当前农场不接受留言')
   const message = textField(input.message, '留言', 1000, true)
+  if (input.offeringId && !await one(db,
+    `select id from producer_offerings f where f.id=$1 and f.org_id=$2 and f.status='published'
+     and f.deleted_at is null and not exists (select 1 from catalog_shelf c
+       where c.product_id=f.public_product_id and c.shelf in ('off','archived'))`, [input.offeringId,org.id])) {
+    fail(400, '该产品当前不可咨询，请刷新主页。')
+  }
   const id = nid('inq')
   await db.query(
     `insert into inquiries (id, from_user_id, org_id, offering_id, message) values ($1,$2,$3,$4,$5)`,
@@ -1845,7 +1911,8 @@ export async function createInquiry(db, user, input) {
 export async function listMyInquiries(db, user) {
   if (!user) fail(401, '请先登录')
   const rows = await db.query(
-    `select i.*, o.display_name from inquiries i join organizations o on o.id = i.org_id
+    `select i.*, o.display_name, f.title from inquiries i join organizations o on o.id = i.org_id
+     left join producer_offerings f on f.id=i.offering_id and f.org_id=i.org_id and f.status='published' and f.deleted_at is null
      where i.from_user_id = $1 order by i.created_at desc`,
     [user.id]
   )
@@ -1853,7 +1920,11 @@ export async function listMyInquiries(db, user) {
     id: row.id,
     orgId: row.org_id,
     orgName: row.display_name,
+    read: Boolean(row.read_at),
     message: row.message,
+    offeringTitle: row.title,
+    reply: row.reply,
+    repliedAt: row.replied_at,
     createdAt: row.created_at
   }))
 }
@@ -1861,18 +1932,33 @@ export async function listMyInquiries(db, user) {
 export async function listOrgInquiries(db, user, orgId) {
   await assertMember(db, user, orgId)
   const rows = await db.query(
-    `select i.id, i.message, i.created_at, i.read_at, u.display_name
+    `select i.id, i.message, i.created_at, i.read_at, i.reply, i.replied_at, u.display_name, f.title
      from inquiries i join users u on u.id = i.from_user_id
+     left join producer_offerings f on f.id=i.offering_id and f.org_id=i.org_id
      where i.org_id = $1 order by i.created_at desc`,
     [orgId]
   )
   return rows.map((row) => ({
     id: row.id,
     message: row.message,
+    offeringTitle: row.title,
+    reply: row.reply,
+    repliedAt: row.replied_at,
     fromName: row.display_name,
     createdAt: row.created_at,
     read: Boolean(row.read_at)
   }))
+}
+
+export async function replyInquiry(db, user, id, input) {
+  const inquiry = await one(db, 'select org_id from inquiries where id=$1', [id])
+  if (!inquiry) fail(404, '没有这条留言')
+  await assertMember(db, user, inquiry.org_id)
+  const reply = textField(input.reply, '回复', 1000, true)
+  const saved = await one(db, `update inquiries set reply=$1, replied_at=now(), replied_by=$2,
+    read_at=coalesce(read_at,now()) where id=$3 and reply is null returning id`, [reply,user.id,id])
+  if (!saved) fail(409, '这条咨询已回复，请刷新查看。')
+  return { ok: true }
 }
 
 export async function markInquiryRead(db, user, id) {
@@ -1943,6 +2029,7 @@ async function shelvedIds(db) {
 }
 
 export async function editorialPayload(db) {
+  const edits = (await db.query('select content from catalog_edits order by updated_at')).map(r=>r.content)
   const shelf = await db.query('select * from catalog_shelf')
   const homepage = await db.query('select * from homepage_features order by sort_order, product_id')
   const topics = await db.query('select * from topic_items order by topic_slug, sort_order')
@@ -1956,6 +2043,8 @@ export async function editorialPayload(db) {
     topicMap[row.topic_slug].push({ productId: row.product_id, sortOrder: row.sort_order, enabled: row.enabled })
   }
   return {
+    edits,
+    stories:Object.fromEntries((await db.query('select slot, content from editorial_stories')).map(r=>[r.slot,r.content])),
     shelf: shelf.map((row) => ({
       productId: row.product_id,
       shelf: row.shelf,
@@ -2241,6 +2330,10 @@ export async function platformStats(db, actor) {
     return Number(row?.n || 0)
   }
   return {
+    newUsers: await count(`select count(*)::int as n from users where deleted_at is null and created_at>=now()-interval '7 days'`),
+    readers: await count(`select count(distinct user_id)::int as n from browse_events where seen_at>=now()-interval '7 days'`),
+    popular: await db.query(`select entity_id, count(*)::int as visits from browse_events where kind='product' and seen_at>=now()-interval '7 days' group by entity_id order by visits desc limit 5`),
+    recent: await db.query(`select id,entity_type,action,to_status,created_at from review_events order by created_at desc limit 24`),
     users: await count(`select count(*)::int as n from users where deleted_at is null`),
     organizations: await count(`select count(*)::int as n from organizations where deleted_at is null`),
     pendingOrganizations: await count(`select count(*)::int as n from organizations where status = 'pending_review' and deleted_at is null`),
@@ -2309,6 +2402,30 @@ async function pendingSupplies(db) {
   }))
 }
 
+export async function publicJournals(db, query = {}) {
+  const filters = [], params = []
+  for (const [key,col] of [['product','r.public_product_id'],['farm','r.org_id'],['base','r.base_id']]) {
+    if(query[key]) { params.push(String(query[key])); filters.push(' and '+col+'=$'+params.length) }
+  }
+  const rows = await db.query(`select r.*, o.display_name, o.verification_level as org_level,
+    o.is_test as sample_org, b.is_test as sample_base, b.name as base_name, b.city_name, b.county_name,
+    f.title, f.is_test as sample_product,
+    (select max(e.created_at) from review_events e where e.entity_type='record' and e.entity_id=r.id and e.to_status='published') as released
+    ${publicRecordFrom} ${filters.join('')} order by r.occurred_on desc,r.created_at desc, r.id`,params)
+  const files = rows.length ? await db.query(`select l.entity_id, f.* from platform_file_links l join platform_files f on l.file_id=f.id
+    where l.entity_type='production_record' and l.entity_id=any($1::text[]) and f.review_status='approved'
+    and f.media_type in ('image','video') and f.deleted_at is null order by f.created_at`,[rows.map(r=>r.id)]) : []
+  const byRecord = new Map()
+  for (const file of files) {
+    if(!byRecord.has(file.entity_id)) byRecord.set(file.entity_id,[])
+    byRecord.get(file.entity_id).push(fileView(file,{includeReview:false}))
+  }
+  return {items:rows.map(r=>({...recordView(r), title:r.title, orgName:r.display_name, baseName:r.base_name,
+    place:[r.city_name,r.county_name].filter(Boolean).join(' · '), released:r.released,
+    orgLevel:r.org_level, testData:Boolean(r.is_test || r.sample_org || r.sample_base || r.sample_product),
+    files:byRecord.get(r.id) || []}))}
+}
+
 export async function publicRecentRecords(db) {
   const rows = await db.query(
     `select r.*, o.display_name, b.name as base_name
@@ -2336,24 +2453,30 @@ export async function opsQueue(db, actor) {
   }
   return {
     organizations: await db.query(
-      `select id, display_name, subject_type, status, updated_at from organizations where status = 'pending_review' and deleted_at is null order by updated_at`
+      `select id, display_name, subject_type, intro, province_name, city_name, county_name, is_test, status, updated_at from organizations where status = 'pending_review' and deleted_at is null order by updated_at`
     ),
     bases: await db.query(
-      `select id, name, status, updated_at from bases where status = 'pending_review' and deleted_at is null order by updated_at`
+      `select id, name, summary, province_name, city_name, county_name, is_test, status, updated_at from bases where status = 'pending_review' and deleted_at is null order by updated_at`
     ),
     offerings: await db.query(
-      `select id, title, public_product_id, status, updated_at from producer_offerings where status = 'pending_review' and deleted_at is null order by updated_at`
+      `select id, title, description, variety_note, is_test, public_product_id, status, updated_at from producer_offerings where status = 'pending_review' and deleted_at is null order by updated_at`
     ),
     records: await pendingRecords(db),
     supplies: await pendingSupplies(db),
     relations: await db.query(
-      `select id, offering_id, base_id, note, status, updated_at from offering_base_relations where status = 'pending_review' and released_at is null order by updated_at`
+      `select r.id, r.offering_id, r.base_id, r.note, r.status, r.updated_at, b.name as base_name, o.title
+       from offering_base_relations r join bases b on r.base_id=b.id join producer_offerings o on r.offering_id=o.id
+       where r.status = 'pending_review' and r.released_at is null order by r.updated_at`
     ),
     regionLinks: await db.query(
-      `select id, base_id, region_origin_id, note, status from base_region_links where status = 'pending_review' order by updated_at`
+      `select r.id, r.base_id, r.region_origin_id, r.note, r.status, b.name as base_name, o.name as region_name
+       from base_region_links r join bases b on r.base_id=b.id join origins o on r.region_origin_id=o.id
+       where r.status = 'pending_review' order by r.updated_at`
     ),
     files: await db.query(
-      `select id, org_id, media_type, caption, created_at from platform_files where review_status = 'pending_review' and deleted_at is null order by created_at`
+      `select f.id, f.org_id, f.media_type, f.caption, f.created_at, o.display_name as source_name, o.is_test
+       from platform_files f left join organizations o on o.id=f.org_id
+       where f.review_status = 'pending_review' and f.deleted_at is null order by f.created_at`
     )
   }
 }
@@ -2433,6 +2556,9 @@ export async function producerDashboard(db, user, orgId) {
   const soonText = soon.toISOString().slice(0, 10)
   return {
     org,
+    activity: await one(db,`select
+      (select count(distinct user_id)::int from browse_events where kind='producer' and entity_id=$1 and (seen_at at time zone 'Asia/Shanghai')::date=(now() at time zone 'Asia/Shanghai')::date) as readers,
+      (select count(*)::int from user_saves where kind='producer' and entity_id=$1 and mode='follow' and active) as followers`,[orgId]),
     bases: await withLastOpinion(db, 'base', bases),
     offerings: await withLastOpinion(db, 'offering', offerings),
     records: await withLastOpinion(db, 'record', records),
@@ -2440,7 +2566,7 @@ export async function producerDashboard(db, user, orgId) {
     inquiries,
     reminders: {
       phoneUnverified: !user.phoneVerified,
-      phoneNote: user.phoneVerified ? '' : '当前没有接入短信服务，手机号还不能验证。不影响登录和使用。',
+      phoneNote: user.phoneVerified ? '' : '手机验证暂未开放。可正常登录，咨询请在站内查看。',
       rejected: [
         ...tag(offerings, '产品资料'),
         ...tag(bases.filter((item) => item.status), '基地'),
@@ -2596,15 +2722,16 @@ export async function publicOrg(db, id) {
     [id]
   )
   const offerings = await db.query(
-    `select * from producer_offerings where org_id = $1 and status = 'published' and deleted_at is null`,
+    `select * from producer_offerings f where org_id = $1 and status = 'published' and deleted_at is null
+     and not exists (select 1 from catalog_shelf c where c.product_id=f.public_product_id and c.shelf in ('off','archived'))`,
     [id]
   )
   const supplies = await db.query(
-    `select * from supply_listings where org_id = $1 and status = 'published' and deleted_at is null`,
+    `select s.* ${publicSupplyFrom} and s.org_id = $1 order by s.updated_at desc`,
     [id]
   )
   const timeline = await db.query(
-    `select r.* ${publicRecordFrom} and r.org_id = $1 order by r.occurred_on`,
+    `select r.* ${publicRecordFrom} and r.org_id = $1 order by r.occurred_on desc, r.id`,
     [id]
   )
   return {
@@ -2618,10 +2745,11 @@ export async function publicOrg(db, id) {
     publicContact: row.public_contact,
     testData: row.is_test,
     verificationLabel: VERIFICATION_LABELS[row.verification_level],
-    bases: bases.map((base) => ({ id: base.id, name: base.name, href: `/jidi/${base.id}`, place: placeOf(base) })),
+    bases: bases.map((base) => ({ id: base.id, name: base.name, href: `/jidi/${base.id}`, place: placeOf(base), verificationLabel: VERIFICATION_LABELS[base.verification_level], testData: base.is_test })),
     offerings: offerings.map((offering) => ({
       id: offering.id,
       title: offering.title,
+      testData: offering.is_test,
       description: offering.description,
       productId: offering.public_product_id,
       productName: catalog().get(offering.public_product_id)?.name || '',
@@ -2629,7 +2757,10 @@ export async function publicOrg(db, id) {
       href: `/wuchan/${offering.public_product_id}`
     })),
     supplies: supplies.map((item) => publicSupplyView(item)),
-    timeline: timeline.map(recordView)
+    timeline: await Promise.all(timeline.map(async row => ({
+      ...recordView(row),
+      files: await filesFor(db, 'production_record', row.id, { publicOnly: true })
+    })))
   }
 }
 
@@ -2649,7 +2780,7 @@ export async function publicBase(db, id) {
     [id]
   )
   const point =
-    row.location_public && row.coordinate_system === 'GCJ-02' && Number.isFinite(Number(row.longitude))
+    row.location_public && row.coordinate_system === 'GCJ-02' && row.longitude != null && row.latitude != null && Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))
       ? { longitude: row.longitude, latitude: row.latitude, coordinateSystem: 'GCJ-02' }
       : null
   return {
@@ -2679,17 +2810,21 @@ export async function publicBase(db, id) {
 
 export async function mapBases(db) {
   const rows = await db.query(
-    `select * from bases where status = 'published' and deleted_at is null`
+    `select b.*, (select json_agg(distinct jsonb_build_object('id',o.id,'name',o.display_name,'demo',o.is_test)) from base_parties p join organizations o on o.id=p.org_id
+      where p.base_id=b.id and o.status='published' and o.deleted_at is null) as farms from bases b where status = 'published' and deleted_at is null`
   )
   return {
     items: rows.map((row) => {
       const point =
-        row.location_public && row.coordinate_system === 'GCJ-02' && Number.isFinite(Number(row.longitude))
+        row.location_public && row.coordinate_system === 'GCJ-02' && row.longitude != null && row.latitude != null && Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))
           ? { longitude: Number(row.longitude), latitude: Number(row.latitude), coordinateSystem: 'GCJ-02' }
           : null
       return {
         id: row.id,
         name: row.name,
+        farms: row.farms || [],
+        place: placeOf(row),
+        visit: Boolean(row.visit_enabled),
         kind: '具体基地',
         provinceAdcode: row.province_adcode,
         cityAdcode: row.city_adcode,
