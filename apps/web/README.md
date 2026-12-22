@@ -1,5 +1,7 @@
 # 中国物产发现平台 · 辽宁试点（Nuxt）
 
+V2.0.1 的运行、架构和备份以仓库根目录的 `README.md`、`ARCHITECTURE.md`、`BACKUP-RESTORE.md` 为准。下面保留产地档案阶段的说明。
+
 ## Phase 2 · 特色物产
 
 - 书面模型：[`docs/specialty-product-model.md`](./docs/specialty-product-model.md)

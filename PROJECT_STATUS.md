@@ -1,6 +1,8 @@
 # 项目状态
 
-截止日期：2026-12-21（Asia/Shanghai）。当前工作在分支 `cursor/v2-producer-platform-a299`，从试点分支 `cursor/liaoning-discovery-publish-b453` 的 `04e93f9bc5042b986f2b5e91063426228382b0c4` 开出。那一笔是 PR #6 合进试点分支的 merge commit。正式 `main` 仍是 `eb411349b2ffa4405f3214cb82d168e4106a7264`，没有改。
+2026-12-22 起，稳定封存看仓库根目录的 `README.md`、`CHANGELOG.md` 和 `TODO.md`。版本是 V2.0.1，从标签 `v2.0-pilot` 开出。下面的文字保留当时的记录。
+
+截止日期：2026-12-21（Asia/Shanghai）。当时的工作在分支 `cursor/v2-producer-platform-a299`，从试点分支 `cursor/liaoning-discovery-publish-b453` 的 `04e93f9bc5042b986f2b5e91063426228382b0c4` 开出。那一笔是 PR #6 合进试点分支的 merge commit。正式 `main` 仍是 `eb411349b2ffa4405f3214cb82d168e4106a7264`，没有改。
 
 本文件记录状态。V2 的表、接口和验证界限见 `apps/web/docs/v2-platform.md`。
 

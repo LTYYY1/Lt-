@@ -172,6 +172,17 @@ const publicRecordFrom = `
     )
 `
 
+const publicSupplyFrom = `
+  from supply_listings s
+  join organizations o on o.id = s.org_id and o.status = 'published' and o.deleted_at is null
+  join producer_offerings f on f.id = s.offering_id and f.status = 'published' and f.deleted_at is null
+  where s.status = 'published' and s.deleted_at is null
+    and not exists (
+      select 1 from catalog_shelf c
+      where c.product_id = f.public_product_id and c.shelf in ('off', 'archived')
+    )
+`
+
 async function membership(db, userId, orgId) {
   return one(db, 'select * from organization_members where user_id = $1 and org_id = $2', [userId, orgId])
 }
@@ -327,8 +338,9 @@ export async function requestPhoneChallenge(db, user) {
   return {
     sent: false,
     channel: 'none',
+    smsConfigured: false,
     phoneVerified: false,
-    message: '手机号还没有完成验证。'
+    message: '当前没有接入短信服务，验证码发不出去。手机号会保持未验证，不影响登录。'
   }
 }
 
@@ -1896,11 +1908,11 @@ export async function followFeed(db, user) {
   )
   const supplies = await db.query(
     `select s.id, s.stock_state, s.available_until, s.updated_at, s.status, s.deleted_at, o.display_name, o.id as org_id, f.title
-     from supply_listings s
-     join organizations o on o.id = s.org_id
-     join producer_offerings f on f.id = s.offering_id
-     join user_saves u on u.entity_id = s.org_id and u.user_id = $1 and u.mode = 'follow' and u.kind = 'producer' and u.active
-     where s.status = 'published' and s.deleted_at is null
+     ${publicSupplyFrom}
+       and exists (
+         select 1 from user_saves u
+         where u.entity_id = s.org_id and u.user_id = $1 and u.mode = 'follow' and u.kind = 'producer' and u.active
+       )
      order by s.updated_at desc limit 20`,
     [user.id]
   )
@@ -2240,8 +2252,16 @@ export async function platformStats(db, actor) {
     publishedBases: await count(`select count(*)::int as n from bases where status = 'published' and deleted_at is null`),
     publishedOfferings: await count(`select count(*)::int as n from producer_offerings where status = 'published' and deleted_at is null`),
     publishedRecords: await count(`select count(*)::int as n ${publicRecordFrom}`),
-    inStockSupplies: await count(
-      `select count(*)::int as n from supply_listings where status = 'published' and deleted_at is null and stock_state = 'in_stock' and (available_until is null or available_until >= current_date)`
+    inStockSupplies: Number(
+      (
+        await one(
+          db,
+          `select count(*)::int as n ${publicSupplyFrom}
+           and s.stock_state = 'in_stock'
+           and (s.available_until is null or s.available_until >= $1)`,
+          [todayShanghai()]
+        )
+      )?.n || 0
     ),
     openReports: await count(`select count(*)::int as n from feedback_reports where status = 'open'`),
     note: '这些数字按平台里已经登记的业务来统计。目录里的样例物产不会算成已经入驻的生产者。'
@@ -2420,7 +2440,7 @@ export async function producerDashboard(db, user, orgId) {
     inquiries,
     reminders: {
       phoneUnverified: !user.phoneVerified,
-      phoneNote: user.phoneVerified ? '' : '手机号还没有验证。',
+      phoneNote: user.phoneVerified ? '' : '当前没有接入短信服务，手机号还不能验证。不影响登录和使用。',
       rejected: [
         ...tag(offerings, '产品资料'),
         ...tag(bases.filter((item) => item.status), '基地'),

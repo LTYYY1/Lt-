@@ -48,7 +48,7 @@ useHead({ title: '注册 · 中国物产' })
         <span>密码</span>
         <input v-model="password" type="password" autocomplete="new-password" required minlength="8" />
       </label>
-      <p class="muted">密码至少 8 位。注册后手机号会保持未验证。</p>
+      <p class="muted">密码至少 8 位。当前没有接入短信，注册后手机号会保持未验证，不影响登录。</p>
       <button class="btn btn-primary" type="submit" :disabled="pending">注册并登录</button>
       <p v-if="message" class="warn" role="alert">{{ message }}</p>
     </form>

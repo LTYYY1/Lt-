@@ -23,6 +23,7 @@ import {
 import { attachProductLayer, type ProductLayerHandle } from './ProductLayer'
 import { attachOriginLayer, type OriginLayerHandle } from './OriginLayer'
 import { originMatchesSelection } from '../../../server/origin/scope.mjs'
+import { districtFallbackMessage, mapFallbackMessage } from '../../services/map/amapFallback.mjs'
 import { attachProducerLayer } from './ProducerLayer'
 import { attachContentLayer } from './ContentLayer'
 import type { CrumbItem } from './MapBreadcrumb.vue'
@@ -186,7 +187,7 @@ async function loadBoundary(
   try {
     const res = await fetchDistrict({ keywords: adcode, subdistrict, extensions: 'all' })
     if (!res.ok) {
-      drillError.value = res.message
+      drillError.value = districtFallbackMessage(res.code)
       logDrillClient('drill-request-failed', { keywords: adcode, code: res.code })
       return null
     }
@@ -438,6 +439,7 @@ async function initMap() {
   const AMap = await loadAmap()
   if (!AMap || !mapEl.value) return
 
+  try {
   map = new AMap.Map(mapEl.value, {
     zoom: 4.2,
     center: [104.2, 35.8],
@@ -470,6 +472,20 @@ async function initMap() {
   ]
 
   admin.setSelectedAdcode(LIAONING_ADCODE)
+  } catch {
+    try {
+      map?.destroy()
+    } catch {
+      /* ignore */
+    }
+    map = null
+    admin = null
+    productLayer = null
+    originLayer = null
+    stubLayers = []
+    state.value = 'error'
+    errorMessage.value = mapFallbackMessage('error')
+  }
 }
 
 onMounted(() => {
@@ -506,7 +522,7 @@ onBeforeUnmount(() => {
         <div v-if="state === 'missing-key' || state === 'error'" class="map-fallback">
           <div class="fallback-head">
             <h3>按省份查看</h3>
-            <p class="soft">地图暂时打不开，先从省份名单进入。点一个省，看那里已经收录的物产。</p>
+            <p class="soft">{{ errorMessage || '地图暂时打不开，先从省份名单进入。点一个省，看那里已经收录的物产。' }}</p>
           </div>
           <ul class="province-fallback">
             <li v-for="row in provinceRows" :key="row.adcode">
