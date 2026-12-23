@@ -1,53 +1,57 @@
-# LT-物产 · 中国物产发现
+# 中国物产 V2.4.1 · 哈达铺当归版
 
-GitLab：[物产科技组 / LT-物产](https://gitlab.com/group7193150/lt)
+[甘肃风物志 · 启动与内容维护](./V2.4-启动与内容维护.md)
 
-一人验证版网站。发现物产、产地与真实生产者，首期不承接交易。
-China Specialty Discovery Platform~~
+## 历史说明 V2.3.1
 
-An independent platform dedicated to discovering China's unique agricultural products and regional specialties. It connects local products, geographic origins, seasonal information, and producer stories, helping people explore authentic products from across China.
+[三账号本机演示与启动说明](./V2.3.1-演示账号说明.md)
 
-# China Specialty Discovery Platform
+本轮启动和新增功能见 [V2.3.1 使用说明](V2.3.1-使用说明.md)。
 
-An independent project dedicated to discovering China's unique agricultural products and regional specialties.
+请先阅读 [启动与使用](V2.3-启动与使用.md)。下方保留前版资料。
 
-The platform connects geographic origins, seasonal products, local specialties, and producer stories, helping people discover authentic products from across China.
+# 中国物产发现平台
 
-**Key Features**
-- Nationwide interactive map and regional exploration
-- Structured database of China's agricultural products and specialties
-- Seasonal discovery based on China's 24 solar terms
-- Origin profiles and product-origin relationships
-- Consumer discovery experience and producer platform development
+从节气和地方出发，发现各地特色物产、产地和真实生产者。这不是商城，也不把审核通过说成实地核验。
 
-**Project Goal**
+当前封存版本是 **V2.0.1**。代码在 `apps/web`（Nuxt 4）。工作基线是试点分支，不要对着正式 `main` 改。
 
-To build a trusted platform that connects China's regional products with consumers through authentic origin information, seasonal discovery, and real producer stories.
+## 在自己电脑上运行
 
-**Development**
-
-Independently developed with AI-assisted tools, including Grok, for product design, coding, testing, and continuous improvement.
-
-## 运行
+需要 **Node.js 22 或 24**，以及 **pnpm 10**。锁定文件是 lockfile 9，pnpm 8 读不了。这台封存环境用的是 Node v22.24.0、pnpm 10.15.1。如果电脑上的全局 pnpm 仍是 8.15.5，请用下面的 corepack 临时换成 pnpm 10，不要改锁定文件。
 
 ```bash
-pnpm install
+corepack enable
+corepack prepare pnpm@10.15.1 --activate
+cd apps/web
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-浏览器打开提示的本地地址（默认 http://localhost:3000）。
+浏览器打开 http://127.0.0.1:3000 。
 
-## 演示账号
+其他命令（都在 `apps/web` 目录里执行）：
 
-| 身份 | 手机号 | 密码 | 主页 |
-| --- | --- | --- | --- |
-| 烟台果农 | 13800000001 | 123456 | 秋实果园 |
-| 安溪茶农 | 13800000002 | 123456 | 谷雨茶垄 |
+```bash
+pnpm test      # 自动化测试。没有 DATABASE_URL 时，生产 Postgres 那一项会跳过
+pnpm build     # 构建。没有数据库地址时，迁移脚本会跳过
+pnpm preview   # 用构建结果在 127.0.0.1:3000 预览
+```
 
-消费者可在登录页注册；生产者走「生产者入驻」。发布记录时可上传现场照片。
+没有 `DATABASE_URL` 时，业务数据放在本机文件库 `apps/web/.data/pglite`。上传的图片和视频放在 `apps/web/.data/media`。这两个目录不会提交到 Git。
 
-## 边界
+密钥放在 `apps/web/.env`（从 `apps/web/.env.example` 复制）。不要把真实密钥、口令或初始化授权写进仓库。
 
-- 样板数据只有两条物产档案，来源标为整理/待核实
-- 季节参考与生产者自报上市状态分开
-- 不包含支付、小程序、APP
+## 文档
+
+| 文件 | 内容 |
+| --- | --- |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | 技术架构和目录 |
+| [DATABASE.md](./DATABASE.md) | 数据库和数据关系 |
+| [API.md](./API.md) | 主要接口 |
+| [FRONTEND-GUIDE.md](./FRONTEND-GUIDE.md) | 页面、组件、样式和图片，给后续视觉升级用 |
+| [BACKUP-RESTORE.md](./BACKUP-RESTORE.md) | 备份、恢复和环境变量 |
+| [CHANGELOG.md](./CHANGELOG.md) | 版本记录 |
+| [TODO.md](./TODO.md) | 还没做完的事 |
+
+更早的阶段说明仍在 `PROJECT_HANDOFF.md`、`PROJECT_STATUS.md` 和 `apps/web/docs/`。以本目录这几份 V2.0.1 文档为准。

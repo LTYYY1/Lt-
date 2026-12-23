@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "全国样例补充品类",
+    "note": "仅补充辽宁品类树里没有的品类，不改动 liaoning-categories.json。"
+  },
+  "categories": [
+    { "id": "cat-tea", "name": "茶叶", "parentId": null, "sort": 40, "mapFilterGroup": null }
+  ]
+}

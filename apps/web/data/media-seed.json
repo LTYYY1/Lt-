@@ -1,0 +1,10 @@
+{
+  "meta": {
+    "title": "独立媒体实体与关联（全国可扩展）",
+    "version": "2026-12-07-phase2",
+    "note": "Phase 2 仅建模型；辽宁 DEMO 媒体与关联均为空。禁止编造影像或用库存图冒充产地实拍。",
+    "entityTypes": ["product", "origin", "producer", "production_record"]
+  },
+  "media": [],
+  "links": []
+}

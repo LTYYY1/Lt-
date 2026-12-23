@@ -1,0 +1,252 @@
+{
+  "cn-jingning-apple": {
+    "harvest": "10月10日至20日采果，冷库可延长供应",
+    "aliases": "",
+    "buy": "挑果皮紧实、没有褐色软斑的",
+    "keep": "冷藏，和容易串味的食物分开",
+    "eat": "薄切生吃，再试试撒一点肉桂烘烤",
+    "story": "静宁县的分选线上，大小、色泽和糖度都是分级依据。",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2958.html",
+    "group": 0
+  },
+  "cn-gs-huaniu-apple": {
+    "harvest": "8月下旬至10月上旬分批采果",
+    "aliases": "",
+    "buy": "看五棱，避开压痕和破皮",
+    "keep": "装入透气袋冷藏",
+    "eat": "切成厚瓣，先尝脆度再尝香味",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2916.html",
+    "group": 0
+  },
+  "cn-gs-lily": {
+    "harvest": "三年生成品于10月底至11月中旬或3月中下旬采挖",
+    "aliases": "",
+    "buy": "认准食用百合，鳞片紧合、无霉斑",
+    "keep": "鲜品冷藏，干品密封防潮",
+    "eat": "一瓣瓣洗净，和西芹快炒至熟",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2209.html",
+    "group": 2
+  },
+  "cn-gs-winter-pear": {
+    "harvest": "10月中下旬采收，冬季有储藏果",
+    "aliases": "",
+    "buy": "选果身饱满、果柄周围无软陷的",
+    "keep": "用纸包好冷藏，减少挤压",
+    "eat": "试试兰州热冬果，整梨去芯加水煮软",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2227.html",
+    "group": 1
+  },
+  "cn-gs-potato": {
+    "harvest": "9月中旬至10月中旬起薯",
+    "aliases": "洋芋、土豆",
+    "buy": "挑结实、无发绿发芽的薯块",
+    "keep": "阴凉通风避光，明显发绿或发芽的弃用",
+    "eat": "蒸透后捣成洋芋搅团，配蒜汁和油泼辣子",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id4049.html",
+    "group": 3
+  },
+  "cn-gs-guazhou-melon": {
+    "harvest": "7月中旬至9月底收获；当地另有设施种植，未按同一月份推算",
+    "aliases": "",
+    "buy": "挑外皮完整、无渗液和碰伤的",
+    "keep": "切开后及时密封冷藏",
+    "eat": "先洗瓜皮，再去籽切成大块",
+    "story": "酒泉市政府用“地因瓜而得名，瓜以地而得扬”讲述瓜与地名的关系。",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2133.html",
+    "group": 4
+  },
+  "cn-gs-liguang-apricot": {
+    "harvest": "6月下旬至7月上旬采摘",
+    "aliases": "李光杏",
+    "buy": "选有香气、无裂口的果",
+    "keep": "熟果浅盒冷藏，避免压叠",
+    "eat": "去核鲜吃，或去核煮杏酱",
+    "story": "酒泉市政府也称它为李光杏，记载其于2022年入选全国名特优新农产品目录。",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id4015.html",
+    "group": 5
+  },
+  "cn-gs-grape": {
+    "harvest": "无核白8月中旬至9月上旬，红地球9月中旬至10月上旬",
+    "aliases": "",
+    "buy": "提起果梗看有无霉果、裂果",
+    "keep": "干燥冷藏，吃前清洗",
+    "eat": "剪成小串鲜食，也可配原味酸奶",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3702.html",
+    "group": 6
+  },
+  "cn-gs-onion": {
+    "harvest": "早熟8月中旬至9月上旬，晚熟9月中旬至10月上旬",
+    "aliases": "",
+    "buy": "选收口干燥、无软心的",
+    "keep": "整颗干燥通风，切开后包好冷藏",
+    "eat": "切粗丝与羊肉、孜然同炒",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3268.html",
+    "group": 7
+  },
+  "cn-gs-tomato": {
+    "harvest": "等果实通体转红再采，月份待核",
+    "aliases": "西红柿",
+    "buy": "选着色均匀、无开裂霉点的",
+    "keep": "成熟后冷藏，切开尽快用完",
+    "eat": "切丁慢煮收汁，做一碗番茄拌面",
+    "story": "酒泉市政府记载，金塔早在20世纪50年代就已种植番茄。",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2149.html",
+    "group": 8
+  },
+  "cn-gs-goji": {
+    "harvest": "鲜红有弹性、果蒂松动时采摘，干果另计",
+    "aliases": "",
+    "buy": "干果挑干爽、不粘团、无霉味的",
+    "keep": "干品分装密封避光",
+    "eat": "洗净后在小米粥起锅前加几粒煮透",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2203.html",
+    "group": 9
+  },
+  "cn-gs-peppercorn": {
+    "harvest": "6月下旬至9月上旬采收",
+    "aliases": "",
+    "buy": "选果皮饱满、香味清晰的",
+    "keep": "密封避光，少量分装",
+    "eat": "小火煸香捞出，用椒油拌面",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3225.html",
+    "group": 10
+  },
+  "cn-gs-olive": {
+    "harvest": "10月下旬至11月中旬采果，瓶装油按压榨日期看",
+    "aliases": "",
+    "buy": "购油查看压榨日期和封口",
+    "keep": "拧紧瓶盖，避热避光",
+    "eat": "用少许橄榄油拌烫熟的时蔬",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2237.html",
+    "group": 11
+  },
+  "cn-gs-jujube": {
+    "harvest": "9月20日后适时采，结束月份待核",
+    "aliases": "",
+    "buy": "干枣看果身完整、没有虫眼",
+    "keep": "干品密封防潮，鲜果冷藏",
+    "eat": "洗净去核，搭配小米煮粥",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3570.html",
+    "group": 12
+  },
+  "cn-gs-minqin-melon": {
+    "harvest": "以果肉中心可溶性固形物达14.5%为采收标准，月份待核",
+    "aliases": "",
+    "buy": "先问品种，再看瓜皮是否有伤",
+    "keep": "完整瓜阴凉放，切开后冷藏",
+    "eat": "洗净去皮切块，配无糖酸奶",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2204.html",
+    "group": 4
+  },
+  "cn-gs-millet": {
+    "harvest": "籽粒硬化并显出品种本色后收获",
+    "aliases": "",
+    "buy": "选颗粒饱满、气味清新的",
+    "keep": "密闭避光防虫，少量购入",
+    "eat": "搭配南瓜慢熬，再焖一会儿",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2147.html",
+    "group": 13
+  },
+  "cn-gs-cherry": {
+    "harvest": "按品种和果实发育天数采收，未取得分设施月份",
+    "aliases": "",
+    "buy": "挑绿梗、表皮紧亮无裂口的",
+    "keep": "带梗浅盒冷藏，食前洗",
+    "eat": "去核鲜吃，或小火熬成果酱",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2216.html",
+    "group": 14
+  },
+  "cn-gs-chilli": {
+    "harvest": "10月上中旬初霜前采收",
+    "aliases": "",
+    "buy": "干椒看有无虫蛀或霉点",
+    "keep": "密封干燥避光",
+    "eat": "磨粗面做油泼辣子，配手擀面",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3509.html",
+    "group": 15
+  },
+  "cn-gs-walnut": {
+    "harvest": "9月上中旬采收",
+    "aliases": "",
+    "buy": "剥开检查核仁有无霉斑、油耗味",
+    "keep": "去壳后密封冷藏",
+    "eat": "轻烘后捣碎，加进面饼",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3696.html",
+    "group": 16
+  },
+  "cn-gs-wood-ear": {
+    "harvest": "分茬采摘晾晒，干货全年流通不代表全年采摘",
+    "aliases": "",
+    "buy": "挑干燥完整、没有异味的耳片",
+    "keep": "干品密封，泡发后尽快做熟，不长时间浸泡",
+    "eat": "现泡现煮熟，再和黄瓜同拌",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id3555.html",
+    "group": 17
+  },
+  "ln-dd-donggang-strawberry": {
+    "group": 18,
+    "buy": "选果蒂鲜绿、没有压伤的",
+    "keep": "浅盒冷藏，吃前再洗",
+    "eat": "洗净后配酸奶",
+    "harvest": "日光温室可在冬季供果，露地月份另核",
+    "aliases": "",
+    "story": "",
+    "geo": ""
+  },
+  "ln-pj-rice": {
+    "group": 19,
+    "buy": "看收获年份与加工日期",
+    "keep": "少量购入，密闭防潮",
+    "eat": "先煮白饭，再试蟹肉粥",
+    "harvest": "稻谷通常10月收割，碾米后上市",
+    "aliases": "",
+    "story": "",
+    "geo": ""
+  },
+  "ln-bx-huanren-icewine": {
+    "group": 20,
+    "buy": "核对产区与年份",
+    "keep": "依酒标避光存放",
+    "eat": "仅限成年人，饮酒后不要驾驶",
+    "harvest": "冬季采的是冰葡萄，成酒另需发酵",
+    "aliases": "",
+    "story": "",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2851.html"
+  },
+  "ln-dl-dalian-cherry": {
+    "group": 14,
+    "buy": "果梗新鲜，表皮无裂口",
+    "keep": "带梗冷藏，吃前清洗",
+    "eat": "去核配酸奶",
+    "harvest": "设施约2至5月，露地约6至7月",
+    "aliases": "",
+    "story": "",
+    "geo": ""
+  },
+  "cn-gs-hadapu-danggui": {
+    "group": 21,
+    "aliases": "",
+    "harvest": "田间采挖在10月底至11月上旬，干品供应不受这两个月限制。设施栽培时间暂无可靠记录",
+    "story": "当归的根可以分段看。粗大的上端叫归头，往下是长而肥壮的归身，旁边分出侧根。",
+    "buy": "核对品名、产地、批次与包装，避开霉变、虫蛀的产品。外观不能单独证明产地",
+    "keep": "按包装说明保存，注意密封防潮、防虫，远离异味",
+    "eat": "如作药用，请向医师或药师咨询。不要凭图片自行辨药或决定用量",
+    "geo": "https://www.zscqxxw.com/tool/dlbz/id2584.html"
+  }
+}

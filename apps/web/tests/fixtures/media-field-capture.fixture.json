@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "Isolated field-capture fixture (NOT official DEMO seed)",
+    "note": "Do not merge into liaoning-catalog-seed.json or media-seed.json. Used only by scripts/verify-field-capture.mjs."
+  },
+  "productId": "fixture-product-with-field-media",
+  "media": [
+    {
+      "mediaId": "fixture-stock-not-field",
+      "mediaType": "image",
+      "mediaUrl": "https://example.invalid/stock.jpg",
+      "sourceType": "DEMO",
+      "sourceUrl": null,
+      "capturedAt": null,
+      "reviewStatus": "draft",
+      "role": "cover",
+      "isFieldCapture": false,
+      "caption": "stock — must NOT show as field photo"
+    },
+    {
+      "mediaId": "fixture-field-cover",
+      "mediaType": "image",
+      "mediaUrl": "https://example.invalid/field-cover.jpg",
+      "sourceType": "PRODUCER_SUBMITTED",
+      "sourceUrl": "https://example.invalid/source",
+      "capturedAt": "2026-06-01T08:00:00+08:00",
+      "reviewStatus": "approved",
+      "role": "cover",
+      "isFieldCapture": true,
+      "caption": "field capture cover"
+    }
+  ],
+  "links": [
+    {
+      "mediaId": "fixture-stock-not-field",
+      "entityType": "product",
+      "entityId": "fixture-product-with-field-media",
+      "role": "cover",
+      "sort": 0
+    },
+    {
+      "mediaId": "fixture-field-cover",
+      "entityType": "product",
+      "entityId": "fixture-product-with-field-media",
+      "role": "cover",
+      "sort": 1
+    }
+  ],
+  "emptyProductId": "fixture-product-no-media"
+}

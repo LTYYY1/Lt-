@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "title": "全国特色物产专题（编辑编组）",
+    "version": "2026-12-14-phase4",
+    "rules": [
+      "专题只引用已存在的物产 id（辽宁试点 ln-* 与全国编辑样例 cn-*），不新增物产。",
+      "专题是编辑选编的发现入口，不是排名，不代表品质高低或供应情况。",
+      "成员的来源与季节标签沿用物产自身，页面不升级任何一条的核实状态。"
+    ]
+  },
+  "topics": [
+    {
+      "slug": "apple-map",
+      "title": "中国苹果地图",
+      "subtitle": "同一种水果，在不同的水土里长成不同的样子",
+      "intro": "苹果从渤海湾到黄土高原、从辽南到天山脚下都有产区。这里把不同省份的苹果样例放在一起，方便比较产地与产季。产季月份仍待核实，不是上市或有货的保证。",
+      "productIds": [
+        "cn-yantai-apple",
+        "cn-luochuan-apple",
+        "cn-lingbao-apple",
+        "cn-aksu-apple",
+        "cn-jingning-apple",
+        "ln-dl-apple",
+        "ln-dl-wafangdian-guoguang-apple",
+        "ln-sy-xinnong-hanfu-apple",
+        "ln-yk-gaizhou-apple"
+      ]
+    },
+    {
+      "slug": "good-rice",
+      "title": "好米",
+      "subtitle": "从东北黑土到津沽小站，一碗饭的来处",
+      "intro": "大米是最贴近日常的物产。这里收录几处以稻米闻名的地方，先认识它们在哪里，再慢慢补齐产地与生产者的真实资料。",
+      "productIds": [
+        "cn-wuchang-rice",
+        "cn-xiaozhan-rice",
+        "ln-pj-rice",
+        "ln-sy-shenbei-qingshui-rice",
+        "ln-bx-huanren-rice",
+        "ln-yk-rice"
+      ]
+    },
+    {
+      "slug": "spring-tea",
+      "title": "春茶",
+      "subtitle": "一杯茶，带着一座山的气候",
+      "intro": "江南、闽南、黔东南到恩施山地，各有各的茶。茶叶的采摘期因年份和海拔变化很大，这里的月份只是参考，未核实。",
+      "productIds": [
+        "cn-xihu-longjing",
+        "cn-anxi-tieguanyin",
+        "cn-xinyang-maojian",
+        "cn-duyun-maojian",
+        "cn-enshi-yulu",
+        "cn-puer-tea",
+        "cn-anhua-dark-tea"
+      ]
+    },
+    {
+      "slug": "sea-and-river",
+      "title": "海味与河鲜",
+      "subtitle": "从黄渤海到长江湖泊的水产样例",
+      "intro": "水产的上市时间受天气和水温影响很大。这里把沿海与内陆水域的样例放在一起，只作发现入口，不代表任何生产者当下有货。",
+      "productIds": [
+        "cn-yangcheng-crab",
+        "cn-qianjiang-crayfish",
+        "ln-pj-crab",
+        "ln-dl-sea-cucumber",
+        "ln-dd-donggang-swimming-crab",
+        "ln-yk-jellyfish",
+        "ln-dl-wakame"
+      ]
+    },
+    {
+      "slug": "grain-belt",
+      "title": "杂粮带",
+      "subtitle": "高原、草原与山地的小米与青稞",
+      "intro": "杂粮是许多地方最朴素的物产。这里把内蒙古、辽宁西部与西藏的样例并排，方便发现同类物产在不同地方的写法。",
+      "productIds": [
+        "cn-aohan-millet",
+        "ln-cy-millet",
+        "ln-cy-jianping-millet",
+        "ln-fx-huashige-millet",
+        "cn-shigatse-barley"
+      ]
+    },
+    {
+      "slug": "place-and-produce",
+      "title": "一方水土一方物产",
+      "subtitle": "每个省先认识一样",
+      "intro": "从北到南各取一例，作为走进各省的起点。这不是全国名录，也不是评选；每个省的完整内容仍在补充。",
+      "productIds": [
+        "cn-pinggu-peach",
+        "cn-xiaozhan-rice",
+        "cn-zhaoxian-snow-pear",
+        "cn-pingyao-beef",
+        "cn-aohan-millet",
+        "ln-pj-rice",
+        "cn-yanbian-apple-pear",
+        "cn-wuchang-rice",
+        "cn-nanhui-peach",
+        "cn-yangcheng-crab",
+        "cn-xihu-longjing",
+        "cn-dangshan-pear",
+        "cn-anxi-tieguanyin",
+        "cn-ganzhou-navel-orange",
+        "cn-yantai-apple",
+        "cn-xinyang-maojian",
+        "cn-qianjiang-crayfish",
+        "cn-anhua-dark-tea",
+        "cn-zengcheng-lychee",
+        "cn-lipu-taro",
+        "cn-sanya-mango",
+        "cn-fuling-zhacai",
+        "cn-anyue-lemon",
+        "cn-duyun-maojian",
+        "cn-puer-tea",
+        "cn-shigatse-barley",
+        "cn-luochuan-apple",
+        "cn-jingning-apple",
+        "cn-qaidam-goji",
+        "cn-zhongning-goji",
+        "cn-korla-fragrant-pear"
+      ]
+    }
+  ]
+}

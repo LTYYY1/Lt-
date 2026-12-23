@@ -1,0 +1,29 @@
+{
+  "name": "@zwf/web",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "demo": "node scripts/demo-roles.mjs",
+    "demo:build": "nuxt build && node scripts/demo-roles.mjs",
+    "build": "nuxt build && node scripts/migrate.mjs",
+    "dev": "nuxt dev --host 127.0.0.1 --port 3000",
+    "test": "node --test tests/field23.test.mjs tests/origin-archive.test.mjs tests/phase4-national.test.mjs tests/v2-platform.test.mjs tests/v2-integrity.test.mjs tests/v2-stable.test.mjs && node scripts/verify-field-capture.mjs && node scripts/verify-exact-adcode.mjs",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview --host 127.0.0.1 --port 3000",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "nuxt": "^4.7.1",
+    "pg": "^8.23.1",
+    "qrcode": "1.5.4",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@esbuild/linux-x64",
+      "esbuild"
+    ]
+  }
+}

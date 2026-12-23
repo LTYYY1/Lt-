@@ -1,0 +1,2437 @@
+{
+  "meta": {
+    "province": "辽宁省",
+    "provinceCode": "CN-21",
+    "title": "辽宁特色物产 DEMO 种子（adcode 筛选主键）",
+    "version": "2026-12-07-phase2",
+    "timezoneNote": "页面展示用中国标准时间；本文件不存业务事件时钟",
+    "totalProducts": 59,
+    "cityDistribution": {
+      "沈阳": 7,
+      "大连": 10,
+      "鞍山": 2,
+      "本溪": 4,
+      "丹东": 4,
+      "辽阳": 2,
+      "盘锦": 4,
+      "朝阳": 9,
+      "葫芦岛": 1,
+      "锦州": 1,
+      "营口": 6,
+      "铁岭": 3,
+      "抚顺": 1,
+      "阜新": 5
+    },
+    "reviewStatusDefault": "pending_manual_review",
+    "honestyRules": [
+      "禁止把媒体荣誉称号写成官方认证",
+      "季节 verificationStatus=estimated|unknown 时 UI 须标待核验",
+      "summary 仅在有 sourced 可核验叙述时展开；否则用「资料待补」",
+      "名录/地标状态≠生产者在产证明",
+      "冲突数据并存并带来源，不作单方裁定",
+      "全站展示须带来源标签 DEMO|PUBLIC_SOURCE|PRODUCER_SUBMITTED|PLATFORM_VERIFIED",
+      "筛选主键为 adcode，禁止长期依赖名称匹配",
+      "originIds 为空时详情产地关联位显示「待补充」，禁止用上级城市物产顶替"
+    ],
+    "primaryCatalogSource": {
+      "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+      "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+      "publisher": "辽宁省农业农村厅",
+      "date": "2026-02-06"
+    },
+    "alignmentNote": "城市条数对齐原型 V3 城市网格（合计59）；条目优先取自辽宁省农产品区域公用品牌名单，少数补充地标公开二次整理条目已单独标注。",
+    "phase": 2,
+    "sourceTypeDefault": "DEMO",
+    "dataModeDefault": "DEMO",
+    "filterKey": "adcode",
+    "adcodeNote": "provinceAdcode/cityAdcode/countyAdcode 为筛选主键（六位行政区划代码）；provinceName/cityName/countyName 仅展示。区县无 countyAdcode 匹配时诚实空态，不用上级城市条目顶替。",
+    "phase2Ops": {
+      "filterKey": "adcode",
+      "relations": "originIds/producerIds explicit only; no reverse seed auto-link",
+      "dimensions": [
+        "sourceType",
+        "recordStatus",
+        "dataMode"
+      ],
+      "media": "independent MediaRecord + MediaLink (media-seed.json); field-capture cover = isFieldCapture && mediaUrl via MediaLink entityType=product; not nested SpecialtyProduct.media[]"
+    },
+    "mediaModel": "independent MediaRecord + MediaLink (see media-seed.json); not nested on product",
+    "relations": "originIds/producerIds explicit only"
+  },
+  "products": [
+    {
+      "id": "ln-sy-kangping-sweetpotato",
+      "name": "康平甘薯（红地瓜）",
+      "categoryId": "cat-grain-tuber",
+      "categoryName": "薯类",
+      "categoryPath": "粮油·薯类",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": "210123",
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": "康平县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "康平县甘薯产业公开报道（二次整理）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅品牌名录入口",
+          "date": null
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "列入辽宁省农产品区域公用品牌名单（沈阳）。媒体常称红地瓜；非单独官方地理标志断言。"
+    },
+    {
+      "id": "ln-sy-kangping-peanut",
+      "name": "康平花生",
+      "categoryId": "cat-grain-oil",
+      "categoryName": "油料",
+      "categoryPath": "粮油·油料",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": "210123",
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": "康平县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。"
+    },
+    {
+      "id": "ln-sy-shenbei-qingshui-rice",
+      "name": "沈北清水大米",
+      "categoryId": "cat-grain-rice",
+      "categoryName": "粳米",
+      "categoryPath": "粮油·粳米",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": "210113",
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": "沈北新区",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "清水大米地理标志产品公开介绍（行业/百科二次整理，待回查公告原文）",
+          "url": "https://m.maigoo.com/goomai/740993.html",
+          "publisher": "榜中榜知识（二次整理）",
+          "date": "2026-05-26"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；公开资料亦称「清水大米」为国家地理标志产品（沈北新区）。名录≠在产证明。仓贮米全年可售，田间收获季待核验。"
+    },
+    {
+      "id": "ln-sy-xinmin-xiaoliangshan-watermelon",
+      "name": "新民小梁山西瓜",
+      "categoryId": "cat-fruit-melon",
+      "categoryName": "瓜类",
+      "categoryPath": "果蔬·瓜类",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": "210181",
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": "新民市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。"
+    },
+    {
+      "id": "ln-sy-xinnong-hanfu-apple",
+      "name": "新农寒富苹果",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）。与「辽中寒富苹果」等地标称谓相关但制度类型不同，勿混写为同一证书。"
+    },
+    {
+      "id": "ln-sy-yongle-grape",
+      "name": "永乐葡萄",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": "210111",
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": "苏家屯区",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（沈阳）；公开资料多指向苏家屯区永乐。"
+    },
+    {
+      "id": "ln-sy-dongling-red-raspberry",
+      "name": "东陵红树莓",
+      "categoryId": "cat-fruit-berry",
+      "categoryName": "浆果",
+      "categoryPath": "果蔬·浆果",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210100",
+      "countyAdcode": "210112",
+      "provinceName": "辽宁省",
+      "cityName": "沈阳",
+      "countyName": "浑南区",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁地理标志产品公开汇编中的东陵红树莓条目（待回查官方公告）",
+          "url": "https://m.maigoo.com/goomai/740993.html",
+          "publisher": "榜中榜知识（二次整理）",
+          "date": "2026-05-26"
+        },
+        {
+          "title": "淘农村辽宁地标产品大全（二次整理，非官方）",
+          "url": "https://www.taonongcun.com/%E8%BE%BD%E5%AE%81%E5%9C%B0%E6%A0%87%E4%BA%A7%E5%93%81%E5%A4%A7%E5%85%A8/",
+          "publisher": "淘农村",
+          "date": "2021-02-04"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "未见于本页引用的「辽宁省农产品区域公用品牌名单」表内；公开二次整理称国家地理标志保护产品（东陵/浑南相关）。入库作补充条目，须人工回查公告原文。"
+    },
+    {
+      "id": "ln-dl-dalian-cherry",
+      "name": "大连大樱桃",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "seasonStatus": "sourced",
+      "summary": "大连大樱桃为辽宁代表性鲜食樱桃产区条目。公开报道称设施樱桃可自约2月起市、冷棚接续，露地多自6月初至7月中下旬；具体以品种与栽培模式为准，季节参考≠某园当前有货。",
+      "detail": "大连大樱桃为辽宁代表性鲜食樱桃产区条目。公开报道称设施樱桃可自约2月起市、冷棚接续，露地多自6月初至7月中下旬；具体以品种与栽培模式为准，季节参考≠某园当前有货。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "辽宁大连市大樱桃成为富民大产业（设施2月初–5月；露地6初–7中）",
+          "url": "https://nync.ln.gov.cn/nync/index/nyyw/zsqsnyxxlb/2DA58638B2E64287A334FD1A3009AF58/index.shtml",
+          "publisher": "辽宁省农业农村厅转载/地方信息",
+          "date": "2022-10-24"
+        },
+        {
+          "title": "大连大樱桃跑好「接力赛」（暖棚2月–冷棚–陆地至7月下旬）",
+          "url": "https://nync.ln.gov.cn/nync/index/nyyw/zsqsnyxxlb/2023060510421912807/index.shtml",
+          "publisher": "辽宁省农业农村厅转载/地方信息",
+          "date": "2023-06-05"
+        },
+        {
+          "title": "得利寺镇：双温双控/暖棚/冷棚/露地跨冬春夏",
+          "url": "https://www.stdaily.com/web/gdxw/2025-05/14/content_339238.html",
+          "publisher": "科技日报",
+          "date": "2025-05-14"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌。设施与露地上市窗口不同：公开报道设施樱桃约2–5月，露地约6–7月；部分「空调休眠」技术可更早，并存争议月份见季节核验表。"
+    },
+    {
+      "id": "ln-dl-lvshun-cherry",
+      "name": "旅顺大樱桃",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": "210212",
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": "旅顺口区",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "大连反季樱桃报道中提及旅顺/金州温室约3月底上市（历史报道）",
+          "url": "http://www.moa.gov.cn/xw/qg/201403/t20140311_3810397.htm",
+          "publisher": "农业农村部网站转载大连农委材料",
+          "date": "2014-03-11"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌（大连）。与「大连大樱桃」存在产区/品牌层级重叠，页面应分开展示并链到市级条目。"
+    },
+    {
+      "id": "ln-dl-apple",
+      "name": "大连苹果",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
+    },
+    {
+      "id": "ln-dl-nectarine",
+      "name": "大连油桃",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
+    },
+    {
+      "id": "ln-dl-zhuanghe-blueberry",
+      "name": "庄河蓝莓",
+      "categoryId": "cat-fruit-berry",
+      "categoryName": "浆果",
+      "categoryPath": "果蔬·浆果",
+      "variety": null,
+      "seasonMonths": [
+        6,
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": "210283",
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": "庄河市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
+    },
+    {
+      "id": "ln-dl-zhuanghe-strawberry",
+      "name": "庄河草莓",
+      "categoryId": "cat-fruit-berry",
+      "categoryName": "浆果",
+      "categoryPath": "果蔬·浆果",
+      "variety": null,
+      "seasonMonths": [
+        12,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": "210283",
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": "庄河市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。勿与东港/丹东草莓混为同一保护范围。"
+    },
+    {
+      "id": "ln-dl-wafangdian-guoguang-apple",
+      "name": "瓦房店小国光苹果",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": "210281",
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": "瓦房店市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
+    },
+    {
+      "id": "ln-dl-sea-cucumber",
+      "name": "大连海参",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。鲜活/干制供应节奏复杂，季节月份标 unknown，禁止写成全年无条件鲜捕。"
+    },
+    {
+      "id": "ln-dl-wafangdian-sea-cucumber",
+      "name": "瓦房店海参",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": "210281",
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": "瓦房店市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。与「大连海参」可能重叠，分条著录。"
+    },
+    {
+      "id": "ln-dl-wakame",
+      "name": "大连裙带菜",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [
+        3,
+        4,
+        5
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210200",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "大连",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（大连）。"
+    },
+    {
+      "id": "ln-as-nanguo-pear",
+      "name": "鞍山南果梨",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4
+      ],
+      "seasonStatus": "sourced",
+      "summary": "鞍山南果梨属秋子梨系统地方名品。公开规程与报道称适宜采收约9月上中旬，采后需后熟出香；气调冷藏条件下可贮数月至翌春。季节参考区分采收窗与贮藏销售窗；不等于某果园当前可售。",
+      "detail": "鞍山南果梨属秋子梨系统地方名品。公开规程与报道称适宜采收约9月上中旬，采后需后熟出香；气调冷藏条件下可贮数月至翌春。季节参考区分采收窗与贮藏销售窗；不等于某果园当前可售。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210300",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "鞍山",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "原国家质检总局2005年第19号公告相关转载：鞍山南果梨原产地域保护（千山区、海城市）",
+          "url": "http://ln.people.com.cn/BIG5/n2/2020/0423/c378316-33970752-3.html",
+          "publisher": "人民网辽宁频道等公开报道/转载",
+          "date": "2020-04-23"
+        },
+        {
+          "title": "GB/T 19958 地理标志产品 鞍山南果梨（标准题录）",
+          "url": "https://nync.ln.gov.cn/nync/attachDir/2025/08/2025081416211550275.pdf",
+          "publisher": "辽宁省地方标准征求意见稿引用GB/T 19958",
+          "date": null
+        },
+        {
+          "title": "南果梨贮运保鲜技术规程（征求意见稿）：适宜采收期9月上中旬",
+          "url": "https://nync.ln.gov.cn/nync/attachDir/2025/08/2025081416211550275.pdf",
+          "publisher": "辽宁省农业农村厅公开附件",
+          "date": "2025-08"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；原产地域/地理标志产品保护公开范围常见表述为鞍山市千山区、海城市现辖行政区域（以公告原文为准）。气调可贮约5–7个月（公开科普/报道），冷藏期限另有4–6个月表述——并存于季节核验表。媒体「果中佳果」等为宣传用语，非官方认证。"
+    },
+    {
+      "id": "ln-as-xiuyan-huazimo",
+      "name": "岫岩滑子蘑",
+      "categoryId": "cat-fruit-mushroom",
+      "categoryName": "食用菌",
+      "categoryPath": "果蔬·食用菌",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210300",
+      "countyAdcode": "210323",
+      "provinceName": "辽宁省",
+      "cityName": "鞍山",
+      "countyName": "岫岩满族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（鞍山）。"
+    },
+    {
+      "id": "ln-bx-huanren-icewine",
+      "name": "桓仁冰酒",
+      "categoryId": "cat-processed-wine",
+      "categoryName": "酒类",
+      "categoryPath": "地方加工食品·酒类",
+      "variety": null,
+      "seasonMonths": [
+        12,
+        1
+      ],
+      "seasonStatus": "sourced",
+      "summary": "桓仁冰酒以威代尔等冰葡萄在自然冷冻条件下采收酿造。公开材料对采收月份表述不完全一致（12月 vs 翌年1月），请对照下列来源一并阅读；成品酒销售季与原料采收季不同。",
+      "detail": "桓仁冰酒以威代尔等冰葡萄在自然冷冻条件下采收酿造。公开材料对采收月份表述不完全一致（12月 vs 翌年1月），请对照下列来源一并阅读；成品酒销售季与原料采收季不同。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210500",
+      "countyAdcode": "210522",
+      "provinceName": "辽宁省",
+      "cityName": "本溪",
+      "countyName": "桓仁满族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "辽宁名特优新农产品——桓仁冰酒（收获时间写12月）",
+          "url": "http://lsln.org.cn/nd.jsp?id=283",
+          "publisher": "辽宁省绿色食品协会",
+          "date": "2025-09-16"
+        },
+        {
+          "title": "2025年份桓仁冰葡萄采收：约1月中旬展开（中葡网）",
+          "url": "http://www.winechina.com/html/2026/01/202601325863.html",
+          "publisher": "中国葡萄酒信息网",
+          "date": "2026-01-22"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌。冰葡萄采收公开说法并存：协会材料写「收获时间12月」；产业报道常见1月中旬至春节前集中采收压榨。二者均保留，不作单一官方裁定。"
+    },
+    {
+      "id": "ln-bx-huanren-ginseng",
+      "name": "桓仁山参",
+      "categoryId": "cat-herb",
+      "categoryName": "中药材",
+      "categoryPath": "中药材",
+      "variety": null,
+      "seasonMonths": [],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210500",
+      "countyAdcode": "210522",
+      "provinceName": "辽宁省",
+      "cityName": "本溪",
+      "countyName": "桓仁满族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。采挖/采收季节未在本批核验，月份留空。"
+    },
+    {
+      "id": "ln-bx-huanren-rice",
+      "name": "桓仁大米",
+      "categoryId": "cat-grain-rice",
+      "categoryName": "粳米",
+      "categoryPath": "粮油·粳米",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210500",
+      "countyAdcode": "210522",
+      "provinceName": "辽宁省",
+      "cityName": "本溪",
+      "countyName": "桓仁满族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（本溪）。"
+    },
+    {
+      "id": "ln-bx-huanren-hazelnut",
+      "name": "桓仁大榛子",
+      "categoryId": "cat-fruit-nut",
+      "categoryName": "坚果",
+      "categoryPath": "果蔬·坚果",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210500",
+      "countyAdcode": "210522",
+      "provinceName": "辽宁省",
+      "cityName": "本溪",
+      "countyName": "桓仁满族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（本溪）。"
+    },
+    {
+      "id": "ln-dd-donggang-strawberry",
+      "name": "东港草莓",
+      "categoryId": "cat-fruit-berry",
+      "categoryName": "浆果",
+      "categoryPath": "果蔬·浆果",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "seasonStatus": "sourced",
+      "summary": "东港/丹东草莓为辽宁设施草莓代表产区。公开报道对起市时间并存多种说法：约10月上旬起市并11月下旬大批量；亦有传统偏12月起市、预冷技术提前至11月等。7–9月本地鲜果多仍稀缺。季节参考≠生产者可售自报。",
+      "detail": "东港/丹东草莓为辽宁设施草莓代表产区。公开报道对起市时间并存多种说法：约10月上旬起市并11月下旬大批量；亦有传统偏12月起市、预冷技术提前至11月等。7–9月本地鲜果多仍稀缺。季节参考≠生产者可售自报。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210600",
+      "countyAdcode": "210681",
+      "provinceName": "辽宁省",
+      "cityName": "丹东",
+      "countyName": "东港市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "国家知识产权局第646号公告相关报道：丹东草莓等地理标志产品认定",
+          "url": "https://ipr.mofcom.gov.cn/article/gnxw/dlbz/202510/1993443.html",
+          "publisher": "中国保护知识产权网转载丹东市场监管信息",
+          "date": "2025-10"
+        },
+        {
+          "title": "东港草莓鲜果上市时间长：日光温室约10月上旬起市、11月下旬大批量至翌年6月末",
+          "url": "https://jdonline.com.hk/content_55416.html",
+          "publisher": "香港商报/产业报道转载（二次）",
+          "date": "2020-11-30"
+        },
+        {
+          "title": "辽宁日报：丹东草莓传统约12月–翌年6月；技术突破后10月尝鲜增多，7–9月仍多空白",
+          "url": "http://epaper.lnd.com.cn/lnrbepaper/pc/con/202510/14/content_303027.html",
+          "publisher": "辽宁日报",
+          "date": "2025-10-14"
+        },
+        {
+          "title": "辽宁日报：李家店低温预冷促早熟，11月中上旬上市、12月中上旬大批量",
+          "url": "http://epaper.lnd.com.cn/lnrbepaper/pc/con/202212/02/content_172055.html",
+          "publisher": "辽宁日报",
+          "date": "2022-12-02"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌「东港草莓」；国知局第646号公告相关公开报道亦列「丹东草莓」地理标志产品认定。农产品地理标志「丹东草莓」登记保护范围公开介绍常含东港等县区——运营可下沉东港，但不得把全市农户自动标为在产。「全国草莓看丹东」等为媒体标题用语，≠政府认证。"
+    },
+    {
+      "id": "ln-dd-donggang-swimming-crab",
+      "name": "东港梭子蟹",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        10,
+        11,
+        12
+      ],
+      "seasonStatus": "sourced",
+      "summary": "东港梭子蟹为黄海北部渔场野生三疣梭子蟹地方名产。公开材料称除伏季禁渔期外可捕，冬季洄游季节个体较壮；具体开捕与规格以当年管理规定为准。",
+      "detail": "东港梭子蟹为黄海北部渔场野生三疣梭子蟹地方名产。公开材料称除伏季禁渔期外可捕，冬季洄游季节个体较壮；具体开捕与规格以当年管理规定为准。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210600",
+      "countyAdcode": "210681",
+      "provinceName": "辽宁省",
+      "cityName": "丹东",
+      "countyName": "东港市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "国知局第646号公告相关报道含东港梭子蟹地理标志产品认定",
+          "url": "https://ipr.mofcom.gov.cn/article/gnxw/dlbz/202510/1993443.html",
+          "publisher": "中国保护知识产权网",
+          "date": "2025-10"
+        },
+        {
+          "title": "东港梭子蟹公开介绍：除伏季禁渔期外可捕；冬季洄游期个体较健壮",
+          "url": "https://baike.baidu.com/item/%E4%B8%9C%E6%B8%AF%E6%A2%AD%E5%AD%90%E8%9F%B9/23218911",
+          "publisher": "百度百科（二次整理，待回查农产品地理标志公告）",
+          "date": null
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；亦见地理标志产品认定公开报道。捕捞受伏季休渔约束：公开介绍称约6月16日–9月1日禁渔（以当年主管机关通告为准）。"
+    },
+    {
+      "id": "ln-dd-donggang-clam",
+      "name": "东港杂色蛤",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210600",
+      "countyAdcode": "210681",
+      "provinceName": "辽宁省",
+      "cityName": "丹东",
+      "countyName": "东港市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "国知局第646号公告相关报道含东港杂色蛤",
+          "url": "https://ipr.mofcom.gov.cn/article/gnxw/dlbz/202510/1993443.html",
+          "publisher": "中国保护知识产权网",
+          "date": "2025-10"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；地理标志产品认定公开报道已列名。收获/采捕月份本批未核验。"
+    },
+    {
+      "id": "ln-dd-fengcheng-blueberry",
+      "name": "凤城蓝莓",
+      "categoryId": "cat-fruit-berry",
+      "categoryName": "浆果",
+      "categoryPath": "果蔬·浆果",
+      "variety": null,
+      "seasonMonths": [
+        6,
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210600",
+      "countyAdcode": "210682",
+      "provinceName": "辽宁省",
+      "cityName": "丹东",
+      "countyName": "凤城市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（丹东）。"
+    },
+    {
+      "id": "ln-ly-dengta-grape",
+      "name": "灯塔葡萄",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211000",
+      "countyAdcode": "211081",
+      "provinceName": "辽宁省",
+      "cityName": "辽阳",
+      "countyName": "灯塔市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（辽阳）。"
+    },
+    {
+      "id": "ln-ly-hazelnut",
+      "name": "辽阳大果榛子",
+      "categoryId": "cat-fruit-nut",
+      "categoryName": "坚果",
+      "categoryPath": "果蔬·坚果",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211000",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "辽阳",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（辽阳）。"
+    },
+    {
+      "id": "ln-pj-rice",
+      "name": "盘锦大米",
+      "categoryId": "cat-grain-rice",
+      "categoryName": "粳米",
+      "categoryPath": "粮油·粳米",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11,
+        12,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "seasonStatus": "sourced",
+      "summary": "盘锦大米为滨海盐碱地粳稻代表公用品牌。公开报道称秋收约10月中上旬开割、下旬前后基本结束，新米随即上市；成品米仓贮可全年销售。田间收获季与货架可售季须分层展示。",
+      "detail": "盘锦大米为滨海盐碱地粳稻代表公用品牌。公开报道称秋收约10月中上旬开割、下旬前后基本结束，新米随即上市；成品米仓贮可全年销售。田间收获季与货架可售季须分层展示。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "盘锦",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "原国家质检总局盘锦大米原产地域保护公开介绍（保护范围：盘锦市现辖行政区域）",
+          "url": "https://ipr.mofcom.gov.cn/hwwq_2/chn_eu_gi/chn/chn-cat-02-1.6.html",
+          "publisher": "中国保护知识产权网/中欧地理标志相关公开页（入口，待核对清单项）",
+          "date": null
+        },
+        {
+          "title": "辽宁盘锦稻香蟹肥迎丰收：约10月中上旬开割、预计10月底收完；新米电商上市",
+          "url": "https://www.ln.gov.cn/web/ywdt/zymtkln/2025102408515729122/",
+          "publisher": "辽宁省人民政府网站转载中新社",
+          "date": "2025-10-24"
+        },
+        {
+          "title": "二次整理：盘锦大米约10月中下旬至11月上旬批量上市（非公告）",
+          "url": "https://m.maigoo.com/goomai/319142.html",
+          "publisher": "榜中榜知识",
+          "date": null
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；原产地域/地理标志与中欧协定中方清单公开材料常见「盘锦大米／Panjin Da Mi」。保护范围为盘锦市现辖行政区域（以公告为准）。蹭名风险高：名录≠某加工厂仓库所在地即正宗。"
+    },
+    {
+      "id": "ln-pj-crab",
+      "name": "盘锦河蟹",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11
+      ],
+      "seasonStatus": "sourced",
+      "summary": "盘锦河蟹与稻蟹共生模式常被公开报道。协会及开捕节信息给出的起市时间略有年份表述差（上旬 vs 中下旬），均作来源并列；活蟹季短于大米仓贮季。",
+      "detail": "盘锦河蟹与稻蟹共生模式常被公开报道。协会及开捕节信息给出的起市时间略有年份表述差（上旬 vs 中下旬），均作来源并列；活蟹季短于大米仓贮季。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "盘锦",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        },
+        {
+          "title": "2023盘锦河蟹开捕节：协会称约9月上旬上市，早于部分长江水系",
+          "url": "https://hkcd.com.hk/hkcdweb/content_p/2023/09/06/content_158906.html",
+          "publisher": "香港商报网",
+          "date": "2023-09-06"
+        },
+        {
+          "title": "2026第四届盘锦河蟹开捕节：协会称9月中旬进入成熟捕捞、下旬集中上市",
+          "url": "http://www.panjin.gov.cn/html/3059/2026-09-16/content-153390.html",
+          "publisher": "盘锦市人民政府网站/盘锦发布",
+          "date": "2026-09-16"
+        },
+        {
+          "title": "辽宁盘锦稻香蟹肥迎丰收（稻蟹共生公开报道）",
+          "url": "https://www.ln.gov.cn/web/ywdt/zymtkln/2025102408515729122/",
+          "publisher": "辽宁省人民政府网站转载中新社",
+          "date": "2025-10-24"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "区域公用品牌；亦见地理标志产品公开介绍。开捕/集中上市公开说法含「9月上旬上市」与「9月中旬成熟捕捞、下旬高峰」——并存保留。「中国河蟹第一市」等为媒体/活动用语，≠法定认证。"
+    },
+    {
+      "id": "ln-pj-alkali-tomato",
+      "name": "盘锦碱地柿子",
+      "categoryId": "cat-fruit-veggie",
+      "categoryName": "蔬菜",
+      "categoryPath": "果蔬·蔬菜",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8,
+        9
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "盘锦",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（盘锦）。「柿子」在此为番茄地方俗称语境，展示时建议括注番茄。"
+    },
+    {
+      "id": "ln-pj-puffer",
+      "name": "盘锦河豚",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211100",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "盘锦",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "淘农村等二次整理将盘锦河豚列为国家地理标志产品（待回查公告原文）",
+          "url": "https://www.taonongcun.com/%E8%BE%BD%E5%AE%81%E5%9C%B0%E6%A0%87%E4%BA%A7%E5%93%81%E5%A4%A7%E5%85%A8/",
+          "publisher": "淘农村",
+          "date": "2021-02-04"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "未见于本批引用的区域公用品牌名单表；二次整理称地理标志产品。补入以满足盘锦样例宽度，须人工回查公告；加工/养殖安全表述敏感，禁止暗示平台质量担保。"
+    },
+    {
+      "id": "ln-cy-millet",
+      "name": "朝阳小米",
+      "categoryId": "cat-grain-misc",
+      "categoryName": "杂粮",
+      "categoryPath": "粮油·杂粮",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-jianping-millet",
+      "name": "建平小米",
+      "categoryId": "cat-grain-misc",
+      "categoryName": "杂粮",
+      "categoryPath": "粮油·杂粮",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211322",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "建平县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-jianping-buckwheat",
+      "name": "建平荞麦",
+      "categoryId": "cat-grain-misc",
+      "categoryName": "杂粮",
+      "categoryPath": "粮油·杂粮",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211322",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "建平县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-beipiao-tomato",
+      "name": "北票番茄",
+      "categoryId": "cat-fruit-veggie",
+      "categoryName": "蔬菜",
+      "categoryPath": "果蔬·蔬菜",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        11,
+        12
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211381",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "北票市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-lingyuan-cucumber",
+      "name": "凌源黄瓜",
+      "categoryId": "cat-fruit-veggie",
+      "categoryName": "蔬菜",
+      "categoryPath": "果蔬·蔬菜",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        11,
+        12
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211382",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "凌源市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-lingyuan-shiitake",
+      "name": "凌源香菇",
+      "categoryId": "cat-fruit-mushroom",
+      "categoryName": "食用菌",
+      "categoryPath": "果蔬·食用菌",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        10,
+        11,
+        12
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211382",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "凌源市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-lingyuan-lily",
+      "name": "凌源百合",
+      "categoryId": "cat-other-flower",
+      "categoryName": "花卉",
+      "categoryPath": "其他·花卉",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211382",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "凌源市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-beipiao-honey",
+      "name": "北票荆条蜜",
+      "categoryId": "cat-other-bee",
+      "categoryName": "蜂产品",
+      "categoryPath": "其他·蜂产品",
+      "variety": null,
+      "seasonMonths": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211381",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "北票市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-cy-kazuo-vinegar",
+      "name": "喀左陈醋",
+      "categoryId": "cat-processed-seasoning",
+      "categoryName": "调味品",
+      "categoryPath": "地方加工食品·调味品",
+      "variety": null,
+      "seasonMonths": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211300",
+      "countyAdcode": "211324",
+      "provinceName": "辽宁省",
+      "cityName": "朝阳",
+      "countyName": "喀喇沁左翼蒙古族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（朝阳）。季节为编辑估计，待核验。"
+    },
+    {
+      "id": "ln-hld-hongyazi-peanut",
+      "name": "红崖子花生",
+      "categoryId": "cat-grain-oil",
+      "categoryName": "油料",
+      "categoryPath": "粮油·油料",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211400",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "葫芦岛",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（葫芦岛）。"
+    },
+    {
+      "id": "ln-jz-beizhen-grape",
+      "name": "北镇葡萄",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210700",
+      "countyAdcode": "210782",
+      "provinceName": "辽宁省",
+      "cityName": "锦州",
+      "countyName": "北镇市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（锦州）。"
+    },
+    {
+      "id": "ln-yk-gaizhou-grape",
+      "name": "盖州葡萄",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210800",
+      "countyAdcode": "210881",
+      "provinceName": "辽宁省",
+      "cityName": "营口",
+      "countyName": "盖州市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
+    },
+    {
+      "id": "ln-yk-gaizhou-apple",
+      "name": "盖州苹果",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210800",
+      "countyAdcode": "210881",
+      "provinceName": "辽宁省",
+      "cityName": "营口",
+      "countyName": "盖州市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
+    },
+    {
+      "id": "ln-yk-gaizhou-watermelon",
+      "name": "盖州西瓜",
+      "categoryId": "cat-fruit-melon",
+      "categoryName": "瓜类",
+      "categoryPath": "果蔬·瓜类",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210800",
+      "countyAdcode": "210881",
+      "provinceName": "辽宁省",
+      "cityName": "营口",
+      "countyName": "盖州市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
+    },
+    {
+      "id": "ln-yk-gaizhou-peach",
+      "name": "盖州桃",
+      "categoryId": "cat-fruit-fruit",
+      "categoryName": "果品",
+      "categoryPath": "果蔬·果品",
+      "variety": null,
+      "seasonMonths": [
+        7,
+        8,
+        9
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210800",
+      "countyAdcode": "210881",
+      "provinceName": "辽宁省",
+      "cityName": "营口",
+      "countyName": "盖州市",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
+    },
+    {
+      "id": "ln-yk-jellyfish",
+      "name": "营口海蜇",
+      "categoryId": "cat-aquatic",
+      "categoryName": "水产品",
+      "categoryPath": "水产品",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210800",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "营口",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
+    },
+    {
+      "id": "ln-yk-rice",
+      "name": "营口大米",
+      "categoryId": "cat-grain-rice",
+      "categoryName": "粳米",
+      "categoryPath": "粮油·粳米",
+      "variety": null,
+      "seasonMonths": [
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210800",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "营口",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（营口）。"
+    },
+    {
+      "id": "ln-tl-hazelnut",
+      "name": "铁岭榛子",
+      "categoryId": "cat-fruit-nut",
+      "categoryName": "坚果",
+      "categoryPath": "果蔬·坚果",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211200",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "铁岭",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。"
+    },
+    {
+      "id": "ln-tl-xifeng-sika",
+      "name": "西丰梅花鹿",
+      "categoryId": "cat-livestock",
+      "categoryName": "畜产品",
+      "categoryPath": "畜产品",
+      "variety": null,
+      "seasonMonths": [],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211200",
+      "countyAdcode": "211223",
+      "provinceName": "辽宁省",
+      "cityName": "铁岭",
+      "countyName": "西丰县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。活体/鹿产品季节不适用简单月份数组。"
+    },
+    {
+      "id": "ln-tl-changtu-black-pig",
+      "name": "昌图黑猪",
+      "categoryId": "cat-livestock",
+      "categoryName": "畜产品",
+      "categoryPath": "畜产品",
+      "variety": null,
+      "seasonMonths": [],
+      "seasonStatus": "unknown",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "211200",
+      "countyAdcode": "211224",
+      "provinceName": "辽宁省",
+      "cityName": "铁岭",
+      "countyName": "昌图县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（铁岭）。"
+    },
+    {
+      "id": "ln-fs-black-fungus",
+      "name": "抚顺单片黑木耳",
+      "categoryId": "cat-fruit-mushroom",
+      "categoryName": "食用菌",
+      "categoryPath": "果蔬·食用菌",
+      "variety": null,
+      "seasonMonths": [
+        8,
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210400",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "抚顺",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（抚顺）。"
+    },
+    {
+      "id": "ln-fx-zhangwu-peanut",
+      "name": "彰武花生",
+      "categoryId": "cat-grain-oil",
+      "categoryName": "油料",
+      "categoryPath": "粮油·油料",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210900",
+      "countyAdcode": "210922",
+      "provinceName": "辽宁省",
+      "cityName": "阜新",
+      "countyName": "彰武县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
+    },
+    {
+      "id": "ln-fx-zhangwu-black-bean",
+      "name": "彰武黑豆",
+      "categoryId": "cat-grain-bean",
+      "categoryName": "豆类",
+      "categoryPath": "粮油·豆类",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210900",
+      "countyAdcode": "210922",
+      "provinceName": "辽宁省",
+      "cityName": "阜新",
+      "countyName": "彰武县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
+    },
+    {
+      "id": "ln-fx-zhangwu-sweetpotato",
+      "name": "彰武地瓜",
+      "categoryId": "cat-grain-tuber",
+      "categoryName": "薯类",
+      "categoryPath": "粮油·薯类",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10,
+        11
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210900",
+      "countyAdcode": "210922",
+      "provinceName": "辽宁省",
+      "cityName": "阜新",
+      "countyName": "彰武县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
+    },
+    {
+      "id": "ln-fx-huashige-millet",
+      "name": "化石戈小米",
+      "categoryId": "cat-grain-misc",
+      "categoryName": "杂粮",
+      "categoryPath": "粮油·杂粮",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210900",
+      "countyAdcode": "210921",
+      "provinceName": "辽宁省",
+      "cityName": "阜新",
+      "countyName": "阜新蒙古族自治县",
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
+    },
+    {
+      "id": "ln-fx-peanut",
+      "name": "阜新花生",
+      "categoryId": "cat-grain-oil",
+      "categoryName": "油料",
+      "categoryPath": "粮油·油料",
+      "variety": null,
+      "seasonMonths": [
+        9,
+        10
+      ],
+      "seasonStatus": "estimated",
+      "summary": "资料待补",
+      "detail": "更完整的介绍仍在整理。本条目前列入辽宁试点样例目录，非正式统计。",
+      "provinceAdcode": "210000",
+      "cityAdcode": "210900",
+      "countyAdcode": null,
+      "provinceName": "辽宁省",
+      "cityName": "阜新",
+      "countyName": null,
+      "originIds": [],
+      "producerIds": [],
+      "sourceType": "DEMO",
+      "sourceNote": "辽宁试点样例目录草稿；条目整理自公开品牌名录等可溯源线索，非正式入驻核验。",
+      "sources": [
+        {
+          "title": "辽宁省农产品区域公用品牌名单（2018–2025）",
+          "url": "https://nync.ln.gov.cn/nync/index/rdzt/lnyppwlx/ppml/2026020611263275151/index.shtml",
+          "publisher": "辽宁省农业农村厅",
+          "date": "2026-02-06"
+        }
+      ],
+      "recordStatus": "draft",
+      "dataMode": "DEMO",
+      "catalogNotes": "辽宁省农产品区域公用品牌名单（阜新）。"
+    }
+  ]
+}

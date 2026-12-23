@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "真实产地实体预留（全国可扩展）",
+    "version": "2026-12-07-phase2",
+    "note": "Phase 2 不填充真实产地业务数据。物产 originIds 为空；有 ID 时详情按槽位展示，不由市级目录顶替。"
+  },
+  "origins": [],
+  "productOriginRelations": []
+}

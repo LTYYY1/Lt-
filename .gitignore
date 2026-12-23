@@ -1,11 +1,16 @@
 node_modules
 .nuxt
 .output
+.nitro
+.cache
 dist
-data/*.json
-!data/.gitkeep
-public/uploads/*
-!public/uploads/.gitkeep
-.DS_Store
+.data
 *.log
+.DS_Store
 .env
+.env.*
+!.env.example
+
+# pnpm
+pnpm-lock.yaml
+!apps/web/pnpm-lock.yaml

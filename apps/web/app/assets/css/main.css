@@ -1,0 +1,351 @@
+:root {
+  --app-header-height: 4.25rem;
+  --bg: #f4faf6;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #e7f3ea;
+  --ink: #1b2c24;
+  --ink-soft: #3a5144;
+  --ink-muted: #6b7f74;
+  --line: #d3e4da;
+  --line-strong: #b7cfc2;
+  --teal: #2f7a45;
+  --teal-deep: #1d5630;
+  --teal-soft: #e5f4e9;
+  --sky: #d7eef8;
+  --sky-deep: #3c8eb4;
+  --season: #b86a32;
+  --season-bg: #f8efe4;
+  --sample: #8a5e34;
+  --sample-bg: #f7f0e6;
+  --fiction: #6d6458;
+  --fiction-bg: #eef2ef;
+  --paper-deep: #d9eef8;
+  --shadow: 0 1px 0 rgba(28, 70, 48, 0.04), 0 12px 28px rgba(36, 92, 64, 0.06);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --max: 1240px;
+  --space-section: clamp(3rem, 6vw, 4.5rem);
+  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  --font-serif: 'Noto Serif SC', 'Songti SC', STSong, SimSun, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #faf9f4;
+}
+
+.page-main {
+  flex: 1;
+}
+
+/* Inner pages clear the fixed header (height synced from AppHeader) */
+.page {
+  padding: calc(var(--app-header-height) + 1.5rem) 0 2.5rem;
+}
+
+.container {
+  width: min(100% - 2.5rem, var(--max));
+  margin-inline: auto;
+}
+
+.eyebrow {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  line-height: 1.28;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  background: var(--bg-subtle);
+  color: var(--ink-soft);
+}
+
+.tag-season {
+  background: var(--season-bg);
+  color: var(--season);
+}
+
+.tag-sample {
+  background: var(--sample-bg);
+  color: var(--sample);
+}
+
+.tag-fiction {
+  background: var(--fiction-bg);
+  color: var(--fiction);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.7rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.btn:hover {
+  filter: brightness(0.98);
+}
+
+.btn-primary {
+  background: var(--teal);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--teal-deep);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-ghost:hover {
+  border-color: var(--teal);
+  color: var(--teal-deep);
+}
+
+.btn-sm {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.chip:hover,
+.chip.on {
+  border-color: var(--teal);
+  color: var(--teal-deep);
+  background: var(--teal-soft);
+}
+
+.section-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1.25rem;
+  margin-bottom: 1.4rem;
+}
+
+.section-head-row h2 {
+  font-size: clamp(1.5rem, 3vw, 1.85rem);
+  margin-bottom: 0.35rem;
+}
+
+.section-head-row .lead {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.local-note {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.sr-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+@media (max-width: 720px) {
+  .section-head-row {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+.btn-teal {
+  background: var(--teal);
+  color: #fff;
+}
+
+.btn-teal:hover {
+  background: var(--teal-deep);
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.btn-outline:hover {
+  border-color: var(--teal);
+  color: var(--teal-deep);
+}
+
+.grid-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1.15rem;
+}
+
+.site-footer {
+  margin-top: var(--space-section);
+  padding: 2.25rem 0 2.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.anim-rise {
+  animation: rise-in 0.55s ease both;
+}
+
+.anim-fade {
+  animation: fade-in 0.65s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-fade {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .container {
+    width: min(100% - 1.35rem, var(--max));
+  }
+}
+
+/* Public producer profiles use landscape artwork only as a labelled backdrop. */
+.grower{
+  position:relative;
+  border-radius:16px;
+  margin:16px 0 22px;
+  padding:clamp(30px,5vw,70px) 5%;
+  background:linear-gradient(90deg,#0c251ff2,#0e30249e 55%,#102b2033),url(/brand/brand-soil.jpg) center 52%/cover;
+  color:#fff;
+}
+.grower h1{font:600 clamp(30px,3.8vw,56px)/1.35 var(--font-serif);margin:16px 0;max-width:18em;text-wrap:balance}
+.grower span{font-size:14px;letter-spacing:2px;color:#ffdda4}
+.grower small{position:absolute;right:14px;bottom:10px;background:#10291699;padding:2px 6px;font-size:12px}
+.grower p{font-size:15px;max-width:80%;margin:0}
+@media(max-width:600px){.grower{padding-bottom:44px}.grower p{max-width:100%;font-size:13px}.grower span{letter-spacing:1px}}
+
+#meal { scroll-margin-top: calc(var(--app-header-height) + 16px); }
